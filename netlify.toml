@@ -1,0 +1,26 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# The site you open is this port. Vite itself runs on 41719 behind it.
+[dev]
+  command = "npm run dev"
+  framework = "vite"
+  targetPort = 41719
+  port = 47921
+  autoLaunch = false
+
+# Function routes first, then the SPA fallback.
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

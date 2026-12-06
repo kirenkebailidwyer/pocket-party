@@ -1,0 +1,40 @@
+{
+  "name": "pocket-party",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 41719 --strictPort",
+    "build": "node --experimental-strip-types scripts/check-mazes.ts && node --experimental-strip-types scripts/check-board.ts && tsc -b && vite build",
+    "start": "node --experimental-strip-types server.mjs",
+    "lint": "oxlint",
+    "preview": "vite preview --host 127.0.0.1 --port 41719 --strictPort",
+    "party": "netlify dev",
+    "check": "node --experimental-strip-types scripts/check-mazes.ts"
+  },
+  "dependencies": {
+    "@fontsource/lilita-one": "^5.2.8",
+    "@fontsource/nunito": "^5.2.7",
+    "@netlify/blobs": "^10.7.4",
+    "@netlify/functions": "^5.2.2",
+    "cannon-es": "^0.20.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "netlify-cli": "^23.15.1",
+    "oxlint": "^1.90.0",
+    "playwright": "^1.57.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.3.6"
+  }
+}

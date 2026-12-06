@@ -1,0 +1,642 @@
+/**
+ * Player-facing name. Change this string to rename the game in the app.
+ * If you rename it, also update public/manifest.webmanifest and the <title> in index.html.
+ */
+export const GAME_NAME = "Monoparty";
+
+export const GAME_IDS = [
+  "shake",
+  "marble",
+  "draw",
+  "balance",
+  "stack",
+  "bugs",
+  "cut",
+  "simon",
+  "memory",
+  "frog",
+  "fast",
+  "numbers",
+  "count",
+  "prompt",
+  "pattern",
+  "holdtime",
+  "swipe",
+  "memgrid",
+] as const;
+export type GameId = (typeof GAME_IDS)[number];
+export type BoardId = GameId | "tournament";
+export type Difficulty = "easy" | "medium" | "hard";
+export type PickMode = "random" | "host" | "vote";
+export type RoundCount = 3 | 5 | 8;
+export type RoomStatus = "lobby" | "active" | "podium";
+export type Gate = "play" | "pick" | "vote";
+
+export const BEAT_MS = 700;
+export const COUNTDOWN_MS = BEAT_MS * 4;
+export const SUBMIT_GRACE_MS = 15000;
+export const DISCONNECT_MS = 12000;
+export const ROOM_TTL_MS = 4 * 60 * 60 * 1000;
+export const MAX_PLAYERS = 8;
+export const NUMBER_MS = 30000;
+
+export type Better = "lower" | "higher";
+
+export type ScoreLine = { label: string; text: string };
+
+/** Native result shown to the player, plus 0–100 points used only by the single-player tournament. */
+export type GameOutcome = {
+  native: number;
+  text: string;
+  better: Better;
+  lines: ScoreLine[];
+  points: number;
+};
+
+export type GameMeta = {
+  id: GameId;
+  code: string;
+  name: string;
+  blurb: string;
+  how: string;
+  durationMs: Record<Difficulty, number>;
+  needsMotion: boolean;
+  hue: string;
+  /** Hidden from menus. Flip to false to bring the game back. */
+  parked: boolean;
+  better: Better;
+};
+
+const D = (easy: number, medium: number, hard: number): Record<Difficulty, number> => ({ easy, medium, hard });
+
+export const GAMES: Record<GameId, GameMeta> = {
+  shake: { id: "shake", code: "A1", name: "Shake Off", blurb: "Shake the dog clean", how: "Shake hard until the dog is clean.", durationMs: D(6000, 5500, 5000), needsMotion: true, hue: "red", parked: true, better: "higher" },
+  marble: { id: "marble", code: "A2", name: "Vault Tilt", blurb: "Three vault times", how: "After motion is on, a 3-2-1 starts each maze. Tilt the gold coin to the goal. Lowest average time wins.", durationMs: D(50000, 44000, 38000), needsMotion: true, hue: "gold", parked: false, better: "lower" },
+  draw: { id: "draw", code: "A3", name: "Turn Off the Alarm", blurb: "Three reaction times", how: "Wait for the alarm to turn red, then hit ALARM. Three tries. Lowest average time wins.", durationMs: D(24000, 20000, 16000), needsMotion: false, hue: "gold", parked: false, better: "lower" },
+  balance: { id: "balance", code: "A4", name: "Balance", blurb: "Keep the stack standing", how: "Keep the stack of blocks upright.", durationMs: D(16000, 14000, 12000), needsMotion: true, hue: "green", parked: true, better: "higher" },
+  stack: { id: "stack", code: "A5", name: "Stack", blurb: "Drop blocks, trim the overhang", how: "Tap to drop the sliding block. Overhang is cut off.", durationMs: D(32000, 28000, 24000), needsMotion: false, hue: "red", parked: true, better: "higher" },
+  bugs: { id: "bugs", code: "B1", name: "Counterfeit Drop", blurb: "Tap the green notes", how: "Tap the green notes. Leave the red notes. You have 30 seconds.", durationMs: D(30000, 30000, 30000), needsMotion: false, hue: "green", parked: false, better: "higher" },
+  cut: { id: "cut", code: "B2", name: "Signature Trace", blurb: "Trace match percent", how: "Trace the glowing signature. Lift your finger to see the match. Three designs, 50 seconds. Highest average wins.", durationMs: D(50000, 50000, 50000), needsMotion: false, hue: "gold", parked: true, better: "higher" },
+  simon: { id: "simon", code: "B3", name: "Simon Says", blurb: "Do the prompt in time", how: "Do what the prompt says before time runs out. Skip the trick ones.", durationMs: D(22000, 20000, 18000), needsMotion: true, hue: "green", parked: true, better: "higher" },
+  memory: { id: "memory", code: "B4", name: "Memory Match", blurb: "Accuracy percent", how: "Memorise the layout, then drag the shapes back. Three rounds.", durationMs: D(80000, 70000, 60000), needsMotion: false, hue: "red", parked: true, better: "higher" },
+  frog: { id: "frog", code: "B5", name: "Frog Hop", blurb: "Jump the rope", how: "Tap to hop the frog over the rope.", durationMs: D(26000, 22000, 18000), needsMotion: false, hue: "blue", parked: true, better: "higher" },
+  fast: { id: "fast", code: "C1", name: "Cash Count Frenzy", blurb: "10 seconds of cash", how: "One finger. Every tap throws a bill or a coin. You have 10 seconds. Most cash wins.", durationMs: D(12000, 12000, 12000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
+  numbers: { id: "numbers", code: "C2", name: "Rent Count", blurb: "Correct answers in 30s", how: "Work out the two receipts. A wrong answer costs 1 point. You have 30 seconds.", durationMs: D(NUMBER_MS, NUMBER_MS, NUMBER_MS), needsMotion: false, hue: "green", parked: false, better: "higher" },
+  count: { id: "count", code: "C3", name: "Money Count", blurb: "Closest coin count", how: "The vault light shows the coins, then the door shuts. Enter how many. Closest guess wins the round. Most rounds out of 3 wins.", durationMs: D(70000, 60000, 40000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
+  prompt: { id: "prompt", code: "D1", name: "Number Prompt", blurb: "Vault code times", how: "Memorise the 4-digit code, then enter it. Three rounds. Fastest average correct time wins.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "lower" },
+  pattern: { id: "pattern", code: "D2", name: "Code Buster", blurb: "Repeat the lights", how: "Watch the vault lights, then tap them in order. Patterns of 3, 5, then 7. Most patterns completed wins.", durationMs: D(50000, 50000, 50000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
+  holdtime: { id: "holdtime", code: "D3", name: "Time Hold", blurb: "Match the glow", how: "Watch how long the dial glows, then hold the button for that long. Three rounds. Lowest average difference wins.", durationMs: D(40000, 40000, 40000), needsMotion: false, hue: "gold", parked: false, better: "lower" },
+  swipe: { id: "swipe", code: "D4", name: "Direction Swipe", blurb: "Swipe the safe door", how: "Swipe the arrow sequence. Lengths 4, then 6, then 8. Most correct swipes wins, with a small speed bonus.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
+  memgrid: { id: "memgrid", code: "D5", name: "Memory Grid", blurb: "Find the gold bars", how: "Memorise the gold bars, then tap where they were. 3x3, then 4x4, then 5x5. Highest accuracy wins. A tie on a round goes to the faster player.", durationMs: D(50000, 50000, 50000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
+};
+
+export const GAME_LIST: GameMeta[] = GAME_IDS.map((id) => GAMES[id]);
+export const ACTIVE_LIST: GameMeta[] = GAME_LIST.filter((game) => !game.parked);
+export const ACTIVE_IDS: GameId[] = ACTIVE_LIST.map((game) => game.id);
+
+export function isGameId(value: unknown): value is GameId {
+  return typeof value === "string" && (GAME_IDS as readonly string[]).includes(value);
+}
+
+export function isActiveId(value: unknown): value is GameId {
+  return isGameId(value) && !GAMES[value].parked;
+}
+
+export function isBoardId(value: unknown): value is BoardId {
+  return value === "tournament" || isGameId(value);
+}
+
+export function isDifficulty(value: unknown): value is Difficulty {
+  return value === "easy" || value === "medium" || value === "hard";
+}
+
+export function isPickMode(value: unknown): value is PickMode {
+  return value === "random" || value === "host" || value === "vote";
+}
+
+export function isRoundCount(value: unknown): value is RoundCount {
+  return value === 3 || value === 5 || value === 8;
+}
+
+export function clampScore(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+export function roundDuration(game: GameId, difficulty: Difficulty): number {
+  return GAMES[game].durationMs[difficulty];
+}
+
+const SHAKE_CURVE: Record<Difficulty, number> = { easy: 4200, medium: 7800, hard: 12000 };
+
+/** 100 needs a long, very hard shake. Desktop taps use the same curve and land much lower. */
+export function scoreShake(energy: number, difficulty: Difficulty = "medium"): number {
+  if (!Number.isFinite(energy) || energy <= 0) return 0;
+  return clampScore(100 * (1 - Math.exp(-energy / SHAKE_CURVE[difficulty])));
+}
+
+export function shakeMs(difficulty: Difficulty): number {
+  return GAMES.shake.durationMs[difficulty];
+}
+
+export function scoreMarble(finished: boolean, timeLeftMs: number, timeLimitMs: number, progress: number): number {
+  if (finished) return clampScore((100 * Math.max(0, timeLeftMs)) / timeLimitMs);
+  return clampScore(30 * Math.max(0, Math.min(1, progress)));
+}
+
+export function marbleLimit(difficulty: Difficulty): number {
+  if (difficulty === "easy") return 12000;
+  if (difficulty === "hard") return 8000;
+  return 10000;
+}
+
+export function reactionBounds(difficulty: Difficulty): { fastest: number; slowest: number } {
+  if (difficulty === "easy") return { fastest: 220, slowest: 980 };
+  if (difficulty === "hard") return { fastest: 130, slowest: 450 };
+  return { fastest: 150, slowest: 700 };
+}
+
+export function scoreReaction(ms: number, foul: boolean, difficulty: Difficulty = "medium"): number {
+  if (foul || !Number.isFinite(ms)) return 0;
+  const { fastest, slowest } = reactionBounds(difficulty);
+  if (ms <= fastest) return 100;
+  if (ms >= slowest) return 0;
+  return clampScore((100 * (slowest - ms)) / (slowest - fastest));
+}
+
+export function bestScore(scores: number[]): number {
+  return scores.reduce((best, score) => Math.max(best, clampScore(score)), 0);
+}
+
+export function averageScore(scores: number[]): number {
+  if (scores.length === 0) return 0;
+  return clampScore(scores.reduce((sum, score) => sum + clampScore(score), 0) / scores.length);
+}
+
+export function scoreBalance(survivedMs: number, maxMs: number): number {
+  if (!Number.isFinite(survivedMs) || survivedMs <= 0 || maxMs <= 0) return 0;
+  return clampScore((100 * survivedMs) / maxMs);
+}
+
+export function balanceTune(difficulty: Difficulty): { wobble: number; speed: number; deadzone: number; fall: number; hold: number; maxMs: number } {
+  if (difficulty === "easy") return { wobble: 0.62, speed: 0.42, deadzone: 0.36, fall: 0.55, hold: 1.1, maxMs: 16000 };
+  if (difficulty === "hard") return { wobble: 0.95, speed: 0.9, deadzone: 0.1, fall: 0.9, hold: 0.4, maxMs: 12000 };
+  return { wobble: 0.68, speed: 0.66, deadzone: 0.24, fall: 1.05, hold: 0.62, maxMs: 14000 };
+}
+
+export function stackTarget(difficulty: Difficulty): number {
+  if (difficulty === "easy") return 6;
+  if (difficulty === "hard") return 10;
+  return 8;
+}
+
+export function scoreHeight(placed: number, target: number): number {
+  if (target <= 0) return 0;
+  return clampScore((100 * Math.max(0, placed)) / target);
+}
+
+export function bugTune(difficulty: Difficulty): { ms: number; life: number; gap: number; greenChance: number } {
+  if (difficulty === "easy") return { ms: 30000, life: 1500, gap: 780, greenChance: 0.34 };
+  if (difficulty === "hard") return { ms: 30000, life: 520, gap: 300, greenChance: 0.6 };
+  return { ms: 30000, life: 950, gap: 480, greenChance: 0.46 };
+}
+
+export function scoreBugs(redHits: number, greenHits: number, redTotal: number): number {
+  if (redTotal <= 0) return 0;
+  return clampScore((100 * Math.max(0, redHits - greenHits)) / redTotal);
+}
+
+export function scoreTrace(avgDist: number, coverage: number, tolerance: number): number {
+  const closeness = Math.max(0, Math.min(1, 1 - avgDist / Math.max(0.02, tolerance)));
+  const cover = Math.max(0, Math.min(1, coverage));
+  if (cover < 0.82 || avgDist > tolerance) return clampScore(28 * closeness * cover);
+  return clampScore(100 * closeness * cover);
+}
+
+export function cutTolerance(difficulty: Difficulty): number {
+  if (difficulty === "easy") return 0.055;
+  if (difficulty === "hard") return 0.026;
+  return 0.038;
+}
+
+export const SIMON_ACTIONS = ["left", "right", "both", "shake", "up", "down", "dont", "tilt-left", "tilt-right", "hold"] as const;
+export type SimonAction = (typeof SIMON_ACTIONS)[number];
+
+export function simonPlan(seed: number, difficulty: Difficulty): { actions: SimonAction[]; ms: number } {
+  const count = difficulty === "easy" ? 6 : difficulty === "hard" ? 10 : 8;
+  const ms = difficulty === "easy" ? 2400 : difficulty === "hard" ? 1200 : 1700;
+  const rand = mulberry32(seed || 1);
+  const actions = Array.from({ length: count }, () => SIMON_ACTIONS[Math.floor(rand() * SIMON_ACTIONS.length)]);
+  return { actions, ms };
+}
+
+export function scoreSimon(correct: number, total: number): number {
+  if (total <= 0) return 0;
+  return clampScore((100 * correct) / total);
+}
+
+export function memoryTune(difficulty: Difficulty): { pieces: number; showMs: number; placeMs: number } {
+  if (difficulty === "easy") return { pieces: 3, showMs: 2600, placeMs: 12000 };
+  if (difficulty === "hard") return { pieces: 5, showMs: 1200, placeMs: 8000 };
+  return { pieces: 4, showMs: 1800, placeMs: 10000 };
+}
+
+export function scorePlacement(errors: number[], radius: number): number {
+  if (errors.length === 0) return 0;
+  const mean = errors.reduce((sum, error) => sum + Math.max(0, Math.min(1, 1 - error / radius)), 0) / errors.length;
+  return clampScore(100 * mean);
+}
+
+export function frogTarget(difficulty: Difficulty): number {
+  if (difficulty === "easy") return 6;
+  if (difficulty === "hard") return 12;
+  return 8;
+}
+
+export function fastFingers(difficulty: Difficulty): number {
+  if (difficulty === "hard") return 3;
+  if (difficulty === "medium") return 2;
+  return 1;
+}
+
+export function fastTune(_difficulty: Difficulty): { ms: number; fingers: number } {
+  return { ms: 10000, fingers: 1 };
+}
+
+export function scoreTaps(taps: number, target: number): number {
+  if (target <= 0) return 0;
+  return clampScore((100 * Math.max(0, taps)) / target);
+}
+
+export function numberTarget(difficulty: Difficulty): number {
+  if (difficulty === "easy") return 12;
+  if (difficulty === "hard") return 8;
+  return 10;
+}
+
+export type NumberQuestion = { prompt: string; choices: number[]; answer: number };
+
+export function numberQuestion(seed: number, index: number, difficulty: Difficulty): NumberQuestion {
+  const rand = mulberry32((seed || 1) + index * 97);
+  const roll = Math.floor(rand() * 4);
+  let prompt = "";
+  let answer = 0;
+  if (difficulty === "easy") {
+    const a = 18 + Math.floor(rand() * 70);
+    const b = 12 + Math.floor(rand() * 50);
+    if (roll % 2 === 0) {
+      prompt = `${a} + ${b}`;
+      answer = a + b;
+    } else {
+      prompt = `${a + b} − ${b}`;
+      answer = a;
+    }
+  } else if (difficulty === "medium") {
+    if (roll < 2) {
+      const a = 40 + Math.floor(rand() * 160);
+      const b = 25 + Math.floor(rand() * 90);
+      prompt = roll === 0 ? `${a} + ${b}` : `${a + b} − ${a}`;
+      answer = roll === 0 ? a + b : b;
+    } else {
+      const left = 6 + Math.floor(rand() * 12);
+      const right = 4 + Math.floor(rand() * 8);
+      prompt = `${left} × ${right}`;
+      answer = left * right;
+    }
+  } else {
+    const a = 8 + Math.floor(rand() * 14);
+    const b = 3 + Math.floor(rand() * 8);
+    const c = 12 + Math.floor(rand() * 40);
+    if (roll === 0) {
+      prompt = `${a} × ${b} + ${c}`;
+      answer = a * b + c;
+    } else if (roll === 1) {
+      prompt = `${c + a * b} − ${a} × ${b}`;
+      answer = c;
+    } else if (roll === 2) {
+      const big = 120 + Math.floor(rand() * 380);
+      const small = 40 + Math.floor(rand() * 80);
+      prompt = `${big} + ${small}`;
+      answer = big + small;
+    } else {
+      prompt = `${a + 6} × ${b} − ${c}`;
+      answer = (a + 6) * b - c;
+    }
+  }
+  const choices = [answer];
+  let guard = 0;
+  while (choices.length < 4 && guard < 30) {
+    guard += 1;
+    const drift = answer + guard * (guard % 2 === 0 ? 1 : -1);
+    if (!choices.includes(drift)) choices.push(drift);
+  }
+  for (let i = choices.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    const swap = choices[i];
+    choices[i] = choices[j] ?? choices[i];
+    choices[j] = swap;
+  }
+  return { prompt, choices, answer };
+}
+
+export function countTune(difficulty: Difficulty): { flashMs: number; min: number; max: number } {
+  if (difficulty === "easy") return { flashMs: 3250, min: 3, max: 5 };
+  if (difficulty === "hard") return { flashMs: 325, min: 6, max: 10 };
+  return { flashMs: 2600, min: 4, max: 7 };
+}
+
+export function scoreCount(guess: number, actual: number): number {
+  const miss = Math.abs(guess - actual);
+  if (miss === 0) return 100;
+  if (miss === 1) return 55;
+  if (miss === 2) return 25;
+  return 0;
+}
+
+export function sumScores(scores: number[]): number {
+  return scores.reduce((sum, score) => sum + clampScore(score), 0);
+}
+
+export function tournamentTotal(scores: Partial<Record<GameId, number>>): number {
+  return GAME_IDS.reduce((sum, id) => sum + clampScore(scores[id] ?? 0), 0);
+}
+
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function drawDelays(seed: number, difficulty: Difficulty = "medium"): number[] {
+  const rand = mulberry32(seed || 1);
+  const span = difficulty === "easy" ? [1600, 2600] : difficulty === "hard" ? [700, 1400] : [1300, 2400];
+  return [0, 1, 2].map(() => span[0] + Math.floor(rand() * span[1]));
+}
+
+export function balanceWobble(tSec: number, seed: number): number {
+  const rand = mulberry32(seed || 1);
+  const p1 = rand() * Math.PI * 2;
+  const p2 = rand() * Math.PI * 2;
+  const p3 = rand() * Math.PI * 2;
+  const ramp = Math.min(1, tSec / 1.4);
+  return ramp * (Math.sin(tSec * 1.15 + p1) * 0.7 + Math.sin(tSec * 2.2 + p2) * 0.45 + Math.sin(tSec * 0.55 + p3) * 0.3);
+}
+
+export function planRoundGames(count: number, seed: number): GameId[] {
+  const rand = mulberry32(seed || 1);
+  const bag = [...ACTIVE_IDS];
+  for (let i = bag.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    const swap = bag[i];
+    bag[i] = bag[j] ?? bag[i];
+    bag[j] = swap;
+  }
+  const planned: GameId[] = [];
+  while (planned.length < count) planned.push(...bag);
+  return planned.slice(0, count);
+}
+
+export const MAZE_ROWS: string[][] = [
+  ["#########", "#S......#", "#######.#", "#.......#", "#.#######", "#.......#", "#######.#", "#......G#", "#########"],
+  ["#########", "#S#.....#", "#.#.###.#", "#.#...#.#", "#.###.#.#", "#.....#.#", "#####...#", "#......G#", "#########"],
+  ["#########", "#S......#", "#.####..#", "#.#.....#", "#.#.###.#", "#.#.#...#", "#...#...#", "#......G#", "#########"],
+  ["#########", "#S..#...#", "###.#.#.#", "#...#.#.#", "#.###.#.#", "#.#...#.#", "#.#.###.#", "#...#..G#", "#########"],
+  ["#########", "#S#.#...#", "#.#.#.#.#", "#...#.#.#", "###.#.#.#", "#.....#.#", "#.#####.#", "#......G#", "#########"],
+  ["#########", "#S......#", "#.#####.#", "#.#...#.#", "#.#.###.#", "#.#.....#", "#.#####.#", "#......G#", "#########"],
+  ["#########", "#S..###.#", "###.#...#", "#...#.#.#", "#.###.#.#", "#.....#.#", "#####.#.#", "#......G#", "#########"],
+  ["#########", "#S#.....#", "#.#.###.#", "#.#.#...#", "#.#.#.###", "#...#...#", "#.###.#.#", "#.....#G#", "#########"],
+];
+
+export function moneyLayouts(seed: number): { count: number; lightMs: number; coins: { shelf: number; x: number }[] }[] {
+  const rand = mulberry32(seed || 1);
+  const specs = [
+    { min: 4, max: 9, lightMs: 2500 },
+    { min: 6, max: 12, lightMs: 2000 },
+    { min: 8, max: 15, lightMs: 1800 },
+  ];
+  return specs.map((spec) => {
+    const count = spec.min + Math.floor(rand() * (spec.max - spec.min + 1));
+    const coins: { shelf: number; x: number }[] = [];
+    let guard = 0;
+    while (coins.length < count && guard < 500) {
+      guard += 1;
+      const shelf = Math.floor(rand() * 4);
+      const x = 10 + Math.floor(rand() * 76);
+      if (coins.some((coin) => coin.shelf === shelf && Math.abs(coin.x - x) < 12)) continue;
+      coins.push({ shelf, x });
+    }
+    return { count: coins.length, lightMs: spec.lightMs, coins };
+  });
+}
+
+export function encodeGuesses(guesses: number[]): number {
+  const pack = (value: number) => Math.max(0, Math.min(999, Math.round(value)));
+  return pack(guesses[0] ?? 0) * 1_000_000 + pack(guesses[1] ?? 0) * 1000 + pack(guesses[2] ?? 0);
+}
+
+export function decodeGuesses(native: number): number[] {
+  const n = Math.max(0, Math.floor(native));
+  return [Math.floor(n / 1_000_000) % 1000, Math.floor(n / 1000) % 1000, n % 1000];
+}
+
+export type Maze = { grid: string[]; cols: number; rows: number; start: { x: number; y: number }; goal: { x: number; y: number } };
+
+export function buildMaze(seed: number): Maze {
+  const safe = Math.abs(Math.floor(seed)) || 1;
+  const index = safe % MAZE_ROWS.length;
+  const flip = Math.floor(safe / MAZE_ROWS.length) % 2 === 1;
+  const grid = MAZE_ROWS[index].map((row) => (flip ? [...row].reverse().join("") : row));
+  let start = { x: 1, y: 1 };
+  let goal = { x: 1, y: 1 };
+  for (let y = 0; y < grid.length; y += 1) {
+    for (let x = 0; x < grid[y].length; x += 1) {
+      if (grid[y][x] === "S") start = { x, y };
+      if (grid[y][x] === "G") goal = { x, y };
+    }
+  }
+  return { grid, cols: grid[0]?.length ?? 0, rows: grid.length, start, goal };
+}
+
+const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+export function makeRoomCode(): string {
+  const bytes = new Uint32Array(4);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (n) => ROOM_ALPHABET[n % ROOM_ALPHABET.length]).join("");
+}
+
+export function normalizeCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/.test(code)) return null;
+  return code;
+}
+
+export function validPlayerId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
+export function sanitizeName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.replace(/[^a-zA-Z0-9 ' -]/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
+  return name.length > 0 ? name : null;
+}
+
+export function sanitizeInitials(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const initials = value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+  return initials.length === 3 ? initials : null;
+}
+
+export type ScoreMark = { round: number; game: GameId; native: number; text: string; better: Better };
+
+export function formatMs(ms: number): string {
+  return `${Math.max(0, Math.round(ms))} ms`;
+}
+
+export function formatSeconds(ms: number, digits = 2): string {
+  return `${(Math.max(0, ms) / 1000).toFixed(digits)}s`;
+}
+
+export function fromPoints(points: number, text = String(clampScore(points))): GameOutcome {
+  const safe = clampScore(points);
+  return { native: safe, text, better: "higher", lines: [{ label: "Score", text }], points: safe };
+}
+
+export function bugPoints(net: number, difficulty: Difficulty): number {
+  const target = difficulty === "easy" ? 40 : difficulty === "hard" ? 22 : 30;
+  return clampScore((100 * Math.max(0, net)) / target);
+}
+
+export function fastPoints(taps: number, difficulty: Difficulty): number {
+  const target = difficulty === "easy" ? 70 : difficulty === "hard" ? 28 : 45;
+  return scoreTaps(taps, target);
+}
+
+export function numberPoints(correct: number, difficulty: Difficulty): number {
+  const target = difficulty === "easy" ? 14 : difficulty === "hard" ? 6 : 9;
+  return scoreTaps(correct, target);
+}
+
+export function countPoints(exact: number): number {
+  return clampScore((100 * exact) / 3);
+}
+
+export function gameWinners(players: Player[], roundIndex: number, game: GameId): string[] {
+  const marks = players
+    .map((player) => ({ id: player.id, mark: player.scores.find((score) => score.round === roundIndex) }))
+    .filter((entry): entry is { id: string; mark: ScoreMark } => Boolean(entry.mark));
+  if (marks.length === 0) return [];
+  const higher = GAMES[game].better === "higher";
+  const best = marks.reduce((top, entry) => (higher ? Math.max(top, entry.mark.native) : Math.min(top, entry.mark.native)), marks[0].mark.native);
+  return marks.filter((entry) => entry.mark.native === best).map((entry) => entry.id);
+}
+
+export function playerWins(player: Player, players: Player[], history: GameId[]): number {
+  return history.reduce((wins, game, round) => wins + (gameWinners(players, round, game).includes(player.id) ? 1 : 0), 0);
+}
+export type Player = { id: string; name: string; joinedAt: number; lastSeen: number; scores: ScoreMark[] };
+export type RoundState = { index: number; game: GameId; seed: number; startedAt: number };
+export type Vote = { playerId: string; game: GameId };
+export type RoomSettings = { rounds: RoundCount; pick: PickMode; difficulty: Difficulty };
+
+export type Room = {
+  code: string;
+  createdAt: number;
+  expiresAt: number;
+  hostId: string;
+  status: RoomStatus;
+  settings: RoomSettings | null;
+  gate: Gate;
+  playlist: GameId[] | null;
+  history: GameId[];
+  votes: Vote[];
+  round: RoundState | null;
+  players: Player[];
+};
+
+export type Phase = "lobby" | "pick" | "vote" | "countdown" | "playing" | "results" | "podium";
+
+export function playerTotal(player: Player): number {
+  return player.scores.length;
+}
+
+export function roundMark(player: Player, roundIndex: number): ScoreMark | null {
+  return player.scores.find((score) => score.round === roundIndex) ?? null;
+}
+
+export function connectedPlayers(room: Room, now: number): Player[] {
+  return room.players.filter((player) => now - player.lastSeen < DISCONNECT_MS);
+}
+
+export function playersExpectedToScore(room: Room, now: number): Player[] {
+  if (!room.round) return [];
+  const start = room.round.startedAt;
+  return room.players.filter((player) => {
+    if (player.joinedAt > start + 800) return false;
+    // Anyone in the room when the round started has until the deadline to score.
+    return player.lastSeen <= now + DISCONNECT_MS;
+  });
+}
+
+export function roomPhase(room: Room, now: number): Phase {
+  if (room.status === "podium") return "podium";
+  if (room.status !== "active") return "lobby";
+  const gate = room.gate ?? "play";
+  if (!room.round) {
+    if (gate === "pick") return "pick";
+    if (gate === "vote") return "vote";
+    return "lobby";
+  }
+  const playAt = room.round.startedAt + COUNTDOWN_MS;
+  if (now < playAt) return "countdown";
+  const difficulty = room.settings?.difficulty ?? "medium";
+  const deadline = playAt + roundDuration(room.round.game, difficulty) + SUBMIT_GRACE_MS;
+  const expected = playersExpectedToScore(room, now);
+  const allIn = expected.length > 0 && expected.every((player) => player.scores.some((score) => score.round === room.round!.index));
+  if (allIn || now >= deadline) return "results";
+  return "playing";
+}
+
+export function effectiveHostId(room: Room, now: number): string {
+  const live = connectedPlayers(room, now);
+  if (live.some((player) => player.id === room.hostId)) return room.hostId;
+  return live[0]?.id ?? room.hostId;
+}
+
+export function countdownLabel(msUntilPlay: number): "3" | "2" | "1" | "GO" {
+  if (msUntilPlay > BEAT_MS * 3) return "3";
+  if (msUntilPlay > BEAT_MS * 2) return "2";
+  if (msUntilPlay > BEAT_MS) return "1";
+  return "GO";
+}
+
+export function randomSeed(): number {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return buf[0] || 1;
+}
+
+export function openRound(index: number, game: GameId, now: number): RoundState {
+  return { index, game, seed: randomSeed(), startedAt: now };
+}
+
+export type BoardEntry = { initials: string; score: number; at: number };
+
+export function utcMidnight(now: number): number {
+  const date = new Date(now);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
+export function rankEntries(entries: BoardEntry[], period: "all" | "today", now: number): BoardEntry[] {
+  const start = period === "today" ? utcMidnight(now) : 0;
+  return entries
+    .filter((entry) => entry.at >= start && Number.isFinite(entry.score))
+    .sort((a, b) => b.score - a.score || a.at - b.at)
+    .slice(0, 50);
+}

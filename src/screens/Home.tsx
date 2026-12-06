@@ -1,0 +1,164 @@
+import { useEffect, useState } from "react";
+import { actTable, ApiError, createRoom, joinRoom } from "../api.ts";
+import { MuteButton } from "../components/ui.tsx";
+import { press } from "../feedback.ts";
+import { normalizeCode } from "../shared/party.ts";
+
+type Panel = "menu" | "single" | "create" | "join" | "rules";
+
+export function Home({
+  initialCode,
+  playerId,
+  onRoom,
+  onPrivacy,
+  onTest,
+}: {
+  initialCode: string;
+  playerId: string;
+  onRoom: (code: string, name: string) => void;
+  onPrivacy: () => void;
+  onTest: () => void;
+}) {
+  const [panel, setPanel] = useState<Panel>(initialCode ? "join" : "menu");
+  const [name, setName] = useState("");
+  const [code, setCode] = useState(initialCode);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<"create" | "join" | "bots" | "">("");
+  const [bots, setBots] = useState(panel === "create" ? 0 : 1);
+
+  useEffect(() => {
+    document.body.dataset.mode = "menu";
+    document.documentElement.dataset.mode = "menu";
+    return () => { delete document.body.dataset.mode; delete document.documentElement.dataset.mode; };
+  }, []);
+
+  function back() {
+    press();
+    setError("");
+    setPanel("menu");
+  }
+
+  function needName() {
+    if (name.trim()) return true;
+    setError("Enter a name, up to 12 letters.");
+    return false;
+  }
+
+  async function create(start: boolean) {
+    if (!needName()) return;
+    setError("");
+    setBusy(start ? "bots" : "create");
+    try {
+      const data = await createRoom(name, playerId, bots);
+      if (!data.room) throw new ApiError(500, "Couldn't open a room.");
+      if (start) await actTable(data.room.code, playerId, { type: "start" });
+      onRoom(data.room.code, name.trim());
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Couldn't open a room.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function join() {
+    if (!needName()) return;
+    setError("");
+    const normalized = normalizeCode(code);
+    if (!normalized) {
+      setError("Check the code. Rooms use 4 letters or numbers.");
+      return;
+    }
+    setBusy("join");
+    try {
+      await joinRoom(normalized, name, playerId);
+      onRoom(normalized, name.trim());
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Couldn't join that room.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <>
+      <div className="menu-bg" aria-hidden="true" />
+      <div className="screen menu" data-testid="home">
+      <div className="top-row">
+        {panel === "menu" ? <span /> : <button type="button" className="text-link" data-testid="menu-back" onClick={back}>Back</button>}
+        <MuteButton />
+      </div>
+      {panel === "menu" ? (
+        <>
+          <div className="menu-sign">
+            <img src="/logo-menu.webp" alt="Monoparty" />
+          </div>
+          <div className="menu-list">
+            <button type="button" className="menu-btn" data-testid="menu-single" onClick={() => { press(); setBots(1); setError(""); setPanel("single"); }}>Single player</button>
+            <button type="button" className="menu-btn" data-testid="menu-create" onClick={() => { press(); setBots(0); setError(""); setPanel("create"); }}>Create game</button>
+            <button type="button" className="menu-btn" data-testid="menu-join" onClick={() => { press(); setError(""); setPanel("join"); }}>Join game</button>
+            <button type="button" className="menu-btn" data-testid="menu-rules" onClick={() => { press(); setPanel("rules"); }}>How to play</button>
+          </div>
+          <div className="menu-links">
+            <button type="button" className="text-link" data-testid="test-games" onClick={() => { press(); onTest(); }}>Test mini games</button>
+            <button type="button" className="text-link" data-testid="privacy" onClick={() => { press(); onPrivacy(); }}>Privacy</button>
+          </div>
+        </>
+      ) : null}
+      {panel === "single" || panel === "create" ? (
+        <section className="card stack">
+          <h2>{panel === "single" ? "Single player" : "Create game"}</h2>
+          <label>
+            Your name
+            <input data-testid="player-name" maxLength={12} value={name} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+          </label>
+          <p>Bots</p>
+          <div className="chips" data-testid="bot-count">
+            {(panel === "single" ? [1, 2, 3, 4] : [0, 1, 2, 3, 4]).map((count) => (
+              <button key={count} type="button" className={bots === count ? "chip is-on" : "chip"} onClick={() => { press(); setBots(count); }}>{count}</button>
+            ))}
+          </div>
+          <p className="note">{panel === "single" ? "They roll, buy, and play the mini games with you." : "Zero bots waits for friends. Add bots if you want them at the table."}</p>
+          <button
+            type="button"
+            className="menu-btn"
+            data-testid={panel === "single" ? "play-bots" : "create-game"}
+            disabled={busy !== ""}
+            onClick={() => { press(); void create(panel === "single"); }}
+          >
+            {busy !== "" ? "Opening…" : panel === "single" ? "Play" : "Create game"}
+          </button>
+        </section>
+      ) : null}
+      {panel === "join" ? (
+        <section className="card stack">
+          <h2>Join game</h2>
+          <label>
+            Your name
+            <input data-testid="player-name" maxLength={12} value={name} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+          </label>
+          <label>
+            Room code
+            <input data-testid="join-code" maxLength={4} value={code} autoCapitalize="characters" autoComplete="off" onChange={(event) => setCode(event.target.value.toUpperCase())} />
+          </label>
+          <button type="button" className="menu-btn" data-testid="join-go" disabled={busy !== ""} onClick={() => { press(); void join(); }}>
+            {busy === "join" ? "Joining…" : "Join"}
+          </button>
+        </section>
+      ) : null}
+      {panel === "rules" ? (
+        <section className="card stack">
+          <h2>How to play</h2>
+          <p>Roll the die and move that many spaces. Roll a 6 and you go again.</p>
+          <p>Land on an unsold city or shop and you can buy it. Other players pay you rent when they land there. Own a whole colour to build.</p>
+          <p>Party Chest starts a mini game. Everyone plays, and the winner takes the prize on the reels.</p>
+          <p>Fortune draws a card: cash, a shop, a trip, or a twist.</p>
+          <p>Walkies: take Arlo for a walk, or pay a dog walker and roll on. Auctions are a trade. They wait if the other player is on walkies.</p>
+          <p>First to the net-worth goal wins. Last player standing wins if everyone else is out.</p>
+          <button type="button" className="menu-btn" onClick={back}>Back</button>
+        </section>
+      ) : null}
+      {error ? <p className="error" data-testid="home-error">{error}</p> : null}
+    </div>
+    </>
+  );
+}

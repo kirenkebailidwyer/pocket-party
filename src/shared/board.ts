@@ -1,0 +1,1652 @@
+import { ACTIVE_IDS, GAMES, decodeGuesses, encodeGuesses, isActiveId, moneyLayouts, roundDuration, type GameId } from "./party.ts";
+
+export const TURN_MS = 45000;
+export const CHEST_GRACE_MS = 15000;
+export const START_SALARY = 200;
+export const JAIL_FINE = 150;
+export const CHEST_PRIZES = [100, 150, 200] as const;
+export const CHEST_SPIN_MS = 2200;
+export const CHEST_PRIZE_HOLD_MS = 800;
+export const CHEST_COUNT_MS = 3000;
+export const TRADE_BONUS = 100;
+export const PUBLIC_RENT = 35;
+export type Floor = -250 | -500 | -1000 | null;
+export type ChestInstead = "fortune" | "tax" | "gone";
+
+export type Group = "green" | "sky" | "pink" | "orange" | "teal" | "brown" | "purple" | "red";
+export type Goal = 3000 | 5000 | 7000;
+export type RoundCap = 0 | 30 | 50;
+export type Phase = "lobby" | "turn" | "buy" | "debt" | "auction" | "offer" | "bids" | "pick" | "card" | "chest" | "chest-done" | "over";
+
+export type Space =
+  | { kind: "start" | "fortune" | "jail" | "auction" | "chest" | "tax"; name: string }
+  | { kind: "city"; name: string; group: Group; price: number; rent: [number, number, number, number]; build: number }
+  | { kind: "public"; name: string; price: number };
+
+const city = (name: string, group: Group, price: number, rent: [number, number, number, number], build: number): Space => ({ kind: "city", name, group, price, rent, build });
+const pub = (name: string, price: number): Space => ({ kind: "public", name, price });
+const mark = (kind: "start" | "fortune" | "jail" | "auction" | "chest" | "tax", name: string): Space => ({ kind, name });
+
+export const SPACES: Space[] = [
+  mark("start", "Start"),
+  city("Brixton", "green", 100, [10, 50, 110, 180], 50),
+  mark("chest", "Party Chest"),
+  city("Delhi", "green", 100, [10, 50, 110, 180], 50),
+  city("Bangkok", "sky", 130, [15, 85, 225, 345], 70),
+  pub("Aldi", 100),
+  city("Grenoble", "sky", 150, [15, 105, 275, 395], 80),
+  city("Madrid", "sky", 150, [15, 105, 275, 395], 80),
+  mark("fortune", "Fortune"),
+  city("Punjab", "pink", 170, [20, 100, 160, 400], 90),
+  mark("tax", "Tax"),
+  city("Berlin", "pink", 180, [20, 110, 220, 440], 100),
+  city("Moscow", "orange", 200, [30, 170, 280, 660], 120),
+  pub("Tesco", 150),
+  city("Toronto", "orange", 200, [30, 180, 290, 660], 120),
+  city("Cardiff", "orange", 200, [30, 180, 290, 660], 120),
+  mark("jail", "Walkies"),
+  city("Istanbul", "teal", 250, [35, 200, 320, 590], 140),
+  mark("chest", "Party Chest"),
+  city("Wapping", "teal", 250, [35, 200, 320, 590], 140),
+  city("Sydney", "brown", 300, [40, 270, 420, 840], 170),
+  pub("Waitrose", 200),
+  city("Beijing", "brown", 300, [40, 270, 420, 840], 170),
+  city("Dubai", "brown", 300, [40, 270, 420, 840], 170),
+  mark("auction", "Auction"),
+  city("Paris", "purple", 350, [45, 235, 445, 745], 200),
+  mark("tax", "Tax"),
+  city("Hong Kong", "purple", 350, [50, 235, 445, 745], 200),
+  city("London", "red", 420, [70, 420, 720, 1120], 200),
+  pub("M&S", 250),
+  city("Tokyo", "red", 420, [70, 420, 720, 1120], 200),
+  city("Radlett", "red", 450, [80, 470, 870, 1220], 200),
+];
+
+export const GROUP_INK: Record<Group, string> = {
+  green: "#1fa85a",
+  sky: "#1a8fd4",
+  pink: "#e84380",
+  orange: "#ef7a12",
+  teal: "#0e9e98",
+  brown: "#b06a32",
+  purple: "#8a4fd6",
+  red: "#e03131",
+};
+
+/** Unbiased 1–6. Bytes 252–255 are rejected so each face has exactly 42 values. */
+export function faceFromByte(value: number): number | null {
+  if (value < 0 || value > 255 || value >= 252) return null;
+  return (value % 6) + 1;
+}
+
+export function fairDie(): number {
+  const buf = new Uint8Array(1);
+  for (;;) {
+    crypto.getRandomValues(buf);
+    const face = faceFromByte(buf[0] ?? 255);
+    if (face) return face;
+  }
+}
+
+export const COUNTER_COLORS = [
+  { id: "red", label: "Red", hue: "#e53935" },
+  { id: "yellow", label: "Yellow", hue: "#f5c400" },
+  { id: "green", label: "Green", hue: "#2eaf4a" },
+  { id: "blue", label: "Blue", hue: "#1a73e8" },
+  { id: "purple", label: "Purple", hue: "#8e44d6" },
+] as const;
+const HUES = COUNTER_COLORS.map((color) => color.hue);
+
+const STARTING = [1000, 1050, 1100, 1150];
+
+export type Seat = {
+  id: string;
+  name: string;
+  joinedAt: number;
+  lastSeen: number;
+  cash: number;
+  pos: number;
+  jail: number;
+  freeCard: boolean;
+  missed: number;
+  out: boolean;
+  justJailed: boolean;
+  hue: string;
+  chestWins: number;
+  worthLog: number[];
+  bot?: boolean;
+};
+
+export type Lot = { owner: string | null; buildings: number; annex?: number; summer?: boolean };
+export type CardKind = "shop" | "heist" | "swap" | "annex" | "summer";
+export type FortuneState =
+  | { text: string }
+  | { text: string; kind: CardKind; step: "pick" | "theirs"; pick: number | null; mine: number | null };
+export type Due = { from: string; amount: number; to: string | "bank" };
+export type ChestScore = { playerId: string; native: number; text: string };
+export type Auction = {
+  landerId: string;
+  partnerId: string | null;
+  step: "who" | "lander" | "partner" | "accept";
+  pick: number | null;
+  landerSpace: number | null;
+  partnerSpace: number | null;
+};
+export type Flick = { x: number; y: number; seed: number };
+export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick };
+export type React = { playerId: string; text: string; at: number };
+export const REACTIONS = ["😂", "😭", "😤", "🔥", "👏", "Pay up!", "Nice one", "Unlucky", "Buy it!"] as const;
+
+export type Table = {
+  hostId: string;
+  phase: Phase;
+  settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[] };
+  seats: Seat[];
+  turn: number;
+  lap: number;
+  lots: Lot[];
+  die: number | null;
+  held: boolean;
+  locked: boolean;
+  turnStartedAt: number;
+  dues: Due[];
+  log: string[];
+  winnerId: string | null;
+  endNote: string;
+  auction: Auction | null;
+  fortune: FortuneState | null;
+  chest: { id: number; game: GameId; seed: number; startedAt: number; doneAt: number | null; result: string; ready: string[]; playAt: number | null; prize: number | null } | null;
+  chestSeq: number;
+  chestScores: ChestScore[];
+  rolls: number;
+  rev: number;
+  tax: number;
+  moves: Move[];
+  reacts: React[];
+};
+
+export type SavedRoom = {
+  code: string;
+  createdAt: number;
+  expiresAt: number;
+  hostId: string;
+  table: Table;
+};
+
+export type Command =
+  | { type: "settings"; goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames?: GameId[] }
+  | { type: "start" }
+  | { type: "build"; space: number }
+  | { type: "sell"; space: number }
+  | { type: "sellBuilding"; space: number }
+  | { type: "roll"; flick?: Flick }
+  | { type: "buy" }
+  | { type: "pass" }
+  | { type: "jailPay" }
+  | { type: "jailCard" }
+  | { type: "jailStay" }
+  | { type: "auctionWho"; playerId: string }
+  | { type: "auctionSelect"; space: number }
+  | { type: "auctionConfirm" }
+  | { type: "auctionPass" }
+  | { type: "cardPick"; space: number }
+  | { type: "cardConfirm" }
+  | { type: "cardPass" }
+  | { type: "chestNext" }
+  | { type: "ready" }
+  | { type: "forfeit" }
+  | { type: "again" }
+  | { type: "react"; text: string }
+  | { type: "color"; hue: string };
+
+export class BoardError extends Error {}
+export type Rng = () => number;
+
+export function isGoal(value: unknown): value is Goal {
+  return value === 3000 || value === 5000 || value === 7000;
+}
+export function isRoundCap(value: unknown): value is RoundCap {
+  return value === 0 || value === 30 || value === 50;
+}
+export function isFloor(value: unknown): value is Floor {
+  return value === -250 || value === -500 || value === -1000 || value === null;
+}
+export function isChestInstead(value: unknown): value is ChestInstead {
+  return value === "fortune" || value === "tax" || value === "gone";
+}
+
+/** 75% of price plus buildings, rounded to the nearest £5. */
+export function saleValue(total: number): number {
+  return Math.round((total * 0.75) / 5) * 5;
+}
+
+export function money(value: number): string {
+  const sign = value < 0 ? "-" : "";
+  return `${sign}£${Math.abs(value).toLocaleString("en-US")}`;
+}
+
+// Title shown above a fortune announcement, inside the same bubble, for the
+// six named fortune cards only. Money and travel fortunes have no title.
+export function fortuneTitle(line: string): string | null {
+  if (line.includes(" draws ")) {
+    const drawn = line.slice(line.indexOf(" draws ") + " draws ".length).split(/[.,]/)[0]?.trim() ?? "";
+    const names: Record<string, string> = {
+      "Online shop": "Online Shop",
+      Heist: "Heist",
+      "Forced auction": "Forced Auction",
+      Annex: "Annex",
+      "Summer house": "Summer House",
+    };
+    return names[drawn] ?? null;
+  }
+  if (line.includes("goes back to the bank") || line.includes("is in luck")) return "Repossession";
+  if (line.includes(" steals ")) return "Heist";
+  return null;
+}
+
+/** Slot position for the shared chest prize. Every client can replay the same spin from the clock. */
+export function chestReel(elapsedMs: number, prize: number): { value: number; next: number; shift: number; step: number; done: boolean } {
+  const found = CHEST_PRIZES.indexOf(prize as (typeof CHEST_PRIZES)[number]);
+  const prizeIndex = found < 0 ? 0 : found;
+  const total = 6 * CHEST_PRIZES.length + prizeIndex;
+  const p = Math.min(1, Math.max(0, elapsedMs / CHEST_SPIN_MS));
+  const eased = 1 - (1 - p) ** 3;
+  const pos = eased * total;
+  const done = p >= 1;
+  const step = done ? total : Math.floor(pos);
+  const shift = done ? 0 : pos - step;
+  const value = done ? CHEST_PRIZES[prizeIndex] : (CHEST_PRIZES[step % CHEST_PRIZES.length] ?? CHEST_PRIZES[0]);
+  const next = CHEST_PRIZES[(step + 1) % CHEST_PRIZES.length] ?? CHEST_PRIZES[0];
+  return { value, next, shift, step, done };
+}
+
+/** Grid slot for a space. 9 by 9. Each side has 7 tiles between the corners. */
+export function spotCell(index: number): { column: number; row: number } {
+  if (index <= 8) return { column: 1, row: 9 - index };
+  if (index <= 16) return { column: index - 7, row: 1 };
+  if (index <= 24) return { column: 9, row: index - 15 };
+  return { column: 33 - index, row: 9 };
+}
+
+export function spaceIndex(kind: Space["kind"], name?: string): number {
+  const index = SPACES.findIndex((space) => space.kind === kind && (name == null || space.name === name));
+  if (index < 0) throw new BoardError("Missing space.");
+  return index;
+}
+
+export function emptyTable(hostId: string, name: string, now: number): Table {
+  return {
+    hostId,
+    phase: "lobby",
+    settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS] },
+    seats: [makeSeat(hostId, name, now, 0)],
+    turn: 0,
+    lap: 0,
+    lots: SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false })),
+    die: null,
+    held: false,
+    locked: false,
+    turnStartedAt: now,
+    dues: [],
+    log: ["Waiting for players."],
+    winnerId: null,
+    endNote: "",
+    auction: null,
+    fortune: null,
+    chest: null,
+    chestSeq: 0,
+    chestScores: [],
+    rolls: 0,
+    rev: 0,
+    tax: 25,
+    moves: [],
+    reacts: [],
+  };
+}
+
+export function addSeat(table: Table, id: string, name: string, now: number): void {
+  if (table.phase !== "lobby") throw new BoardError("This game already started.");
+  if (table.seats.some((seat) => seat.id === id)) {
+    const seat = table.seats.find((item) => item.id === id);
+    if (seat) {
+      seat.name = name;
+      seat.lastSeen = now;
+    }
+    return;
+  }
+  if (table.seats.length >= 4) throw new BoardError("This table is full (4 players).");
+  const taken = new Set(table.seats.map((seat) => seat.hue));
+  const hue = HUES.find((color) => !taken.has(color)) ?? HUES[0];
+  const seat = makeSeat(id, name, now, table.seats.length);
+  seat.hue = hue ?? HUES[0];
+  table.seats.push(seat);
+}
+
+const BOT_NAMES = ["Rita", "Omar", "Nia", "Leo"];
+
+/** Seat 1–4 automatic players. A human plus four bots uses the fifth chair. */
+export function addBots(table: Table, count: number, now: number): void {
+  if (table.phase !== "lobby") throw new BoardError("This game already started.");
+  const n = Math.max(0, Math.min(4, Math.floor(count)));
+  const taken = new Set(table.seats.map((seat) => seat.hue));
+  for (let i = 0; i < n; i += 1) {
+    if (table.seats.length >= 5) break;
+    const hue = HUES.find((color) => !taken.has(color)) ?? HUES[i % HUES.length];
+    taken.add(hue);
+    const seat = makeSeat(`bot-${i + 1}`, BOT_NAMES[i] ?? `Bot ${i + 1}`, now, table.seats.length);
+    seat.bot = true;
+    seat.hue = hue;
+    table.seats.push(seat);
+  }
+}
+
+export function netWorth(table: Table, seat: Seat): number {
+  let worth = seat.cash;
+  table.lots.forEach((lot, index) => {
+    if (lot.owner !== seat.id) return;
+    const space = SPACES[index];
+    if (space.kind !== "city" && space.kind !== "public") return;
+    worth += space.price;
+    if (space.kind === "city") worth += lot.buildings * space.build;
+  });
+  return worth;
+}
+
+export function propertyCount(table: Table, seatId: string): number {
+  return table.lots.filter((lot, index) => lot.owner === seatId && (SPACES[index].kind === "city" || SPACES[index].kind === "public")).length;
+}
+
+export function rentAmount(table: Table, index: number): number {
+  const lot = table.lots[index];
+  const space = SPACES[index];
+  if (!lot?.owner) return 0;
+  const owner = byId(table, lot.owner);
+  if (!owner || owner.out) return 0;
+  if (owner.jail > 0 && !table.settings.rentInJail) return 0;
+  const extra = (lot.annex ?? 0) * 25 + (lot.summer ? 75 : 0);
+  if (space.kind === "public") return PUBLIC_RENT * publicCount(table, owner.id) + extra;
+  if (space.kind !== "city") return 0;
+  if (lot.buildings > 0) return (space.rent[Math.max(0, Math.min(3, lot.buildings))] ?? space.rent[0]) + extra;
+  const owned = groupOwned(table, owner.id, index);
+  if (space.group === "red") return (owned >= 3 ? 220 : owned === 2 ? 150 : space.rent[0]) + extra;
+  if (space.group === "purple") return (owned >= 2 ? 95 : space.rent[0]) + extra;
+  return space.rent[0] * owned + extra;
+}
+
+export function buildChoices(table: Table, seatId: string): number[] {
+  if (table.phase !== "turn") return [];
+  const seat = byId(table, seatId);
+  if (!seat || seat.out || seat.jail > 0) return [];
+  const choices: number[] = [];
+  SPACES.forEach((space, index) => {
+    const lot = table.lots[index];
+    if (space.kind !== "city" || !lot || lot.owner !== seatId || lot.buildings >= 3) return;
+    if (!ownsSet(table, seatId, index) || seat.cash < space.build) return;
+    choices.push(index);
+  });
+  return choices;
+}
+
+export function apply(table: Table, playerId: string, command: Command, now: number, rng: Rng, roll: () => number = () => 1 + Math.floor(rng() * 6)): void {
+  if (command.type === "again") return again(table, playerId, now, rng);
+  if (table.phase === "over" && command.type !== "forfeit") throw new BoardError("This game is over.");
+  if (command.type === "settings") return settings(table, playerId, command);
+  if (command.type === "color") return pickColor(table, playerId, command.hue);
+  if (command.type === "start") return start(table, playerId, now, rng);
+  if (command.type === "react") return reactTo(table, playerId, command.text, now);
+  if (command.type === "forfeit") return forfeit(table, playerId, now);
+  if (command.type === "chestNext") return chestNext(table, playerId, now);
+  if (command.type === "ready") return markReady(table, playerId, now, rng);
+  const seat = byId(table, playerId);
+  if (!seat || seat.out) throw new BoardError("You're out of this game.");
+  if (command.type === "auctionWho" || command.type === "auctionSelect" || command.type === "auctionConfirm" || command.type === "auctionPass") {
+    return runAuction(table, seat, command, now);
+  }
+  if (command.type === "cardPick" || command.type === "cardConfirm" || command.type === "cardPass") {
+    return runCard(table, seat, command, now);
+  }
+  if (table.dues.length && table.dues[0]?.from === playerId && (command.type === "sell" || command.type === "sellBuilding")) {
+    sell(table, seat, command, now);
+    return;
+  }
+  const actor = current(table);
+  if (actor.id !== playerId) throw new BoardError("It's not your turn.");
+  if (command.type === "build" || command.type === "sell" || command.type === "sellBuilding") sellOrBuild(table, seat, command, now);
+  else if (command.type === "roll" || command.type === "jailPay" || command.type === "jailCard" || command.type === "jailStay") jailOrRoll(table, seat, command, now, rng, roll);
+  else if (command.type === "buy" || command.type === "pass") decideBuy(table, seat, command.type === "buy", now);
+  else throw new BoardError("That move isn't available.");
+}
+
+export function tick(table: Table, now: number, scores: ChestScore[] = [], roll: () => number = () => 1 + Math.floor(Math.random() * 6)): boolean {
+  const played = fillBotScores(table, scores, now);
+  scores = played;
+  table.chestScores = scores;
+  if (table.phase === "chest" && table.chest?.playAt && chestReady(table, scores, now)) {
+    awardChest(table, scores, now);
+    return true;
+  }
+  if (table.phase === "chest-done" && table.chest?.doneAt && now - table.chest.doneAt > 20000) {
+    chestNext(table, table.hostId, now);
+    return true;
+  }
+  if (runBots(table, now, Math.random, roll)) return true;
+  if (!timed(table.phase)) return false;
+  if (now - table.turnStartedAt < TURN_MS) return false;
+  expire(table, now, roll);
+  return true;
+}
+
+export function chestReady(table: Table, scores: ChestScore[], now: number): boolean {
+  if (table.phase !== "chest" || !table.chest) return false;
+  const need = living(table).map((seat) => seat.id);
+  const have = new Set(scores.map((score) => score.playerId));
+  if (!table.chest.playAt || now < table.chest.playAt) return false;
+  if (need.length > 0 && need.every((id) => have.has(id))) return true;
+  return now >= table.chest.playAt + roundDuration(table.chest.game, "medium") + CHEST_GRACE_MS;
+}
+
+export function awardChest(table: Table, scores: ChestScore[], now: number): void {
+  if (!table.chest || table.phase !== "chest") return;
+  const game = table.chest.game;
+  const better = GAMES[game].better;
+  const live = new Set(living(table).map((seat) => seat.id));
+  const unique = new Map<string, ChestScore>();
+  for (const score of scores.filter((item) => live.has(item.playerId))) unique.set(score.playerId, score);
+  const marks = [...unique.values()];
+  let result = "No scores. Nobody collects.";
+  if (marks.length > 0) {
+    if (game === "count") scoreMoneyRounds(table.chest.seed, marks);
+    const memory = game === "memgrid" ? scoreMemoryRounds(marks) : null;
+    const best = marks.reduce((top, score) => (better === "higher" ? Math.max(top, score.native) : Math.min(top, score.native)), marks[0]?.native ?? 0);
+    const winners = memory ?? marks.filter((score) => score.native === best);
+    const names: string[] = [];
+    const rolled = table.chest.prize;
+    const prize = rolled === 100 || rolled === 150 || rolled === 200 ? rolled : (CHEST_PRIZES[Math.abs(table.chest.seed) % CHEST_PRIZES.length] ?? 100);
+    table.chest.prize = prize;
+    const seenWinners = new Set<string>();
+    for (const winner of winners) {
+      if (seenWinners.has(winner.playerId)) continue;
+      seenWinners.add(winner.playerId);
+      const seat = byId(table, winner.playerId);
+      if (!seat) continue;
+      seat.cash += prize;
+      seat.chestWins = (seat.chestWins ?? 0) + 1;
+      names.push(seat.name);
+      checkGoal(table, seat);
+    }
+    result = `${names.join(" and ")} won the Party Chest and ${money(prize)}`;
+    pushLog(table, result);
+  } else pushLog(table, result);
+  if (!table.winnerId) table.phase = "chest-done";
+  table.chest.doneAt = now;
+  table.chest.result = result;
+  table.chestScores = marks;
+}
+
+function scoreMoneyRounds(seed: number, marks: ChestScore[]): void {
+  const layouts = moneyLayouts(seed);
+  const guesses = new Map(marks.map((mark) => [mark.playerId, decodeGuesses(mark.native)]));
+  const wins = new Map(marks.map((mark) => [mark.playerId, 0]));
+  layouts.forEach((layout, index) => {
+    const dists = marks.map((mark) => ({ id: mark.playerId, gap: Math.abs((guesses.get(mark.playerId)?.[index] ?? 999) - layout.count) }));
+    const best = Math.min(...dists.map((item) => item.gap));
+    dists.filter((item) => item.gap === best).forEach((item) => wins.set(item.id, (wins.get(item.id) ?? 0) + 1));
+  });
+  for (const mark of marks) {
+    const rounds = wins.get(mark.playerId) ?? 0;
+    mark.native = rounds;
+    mark.text = `${rounds}/3`;
+  }
+}
+
+function scoreMemoryRounds(marks: ChestScore[]): ChestScore[] {
+  const parsed = marks.map((mark) => {
+    const rounds = mark.text.split(" ").map((part) => {
+      const [acc, ds] = part.split("/").map(Number);
+      return { acc: Number.isFinite(acc) ? acc : 0, ds: Number.isFinite(ds) ? ds : 9999 };
+    });
+    const count = Math.max(1, rounds.length);
+    const acc = rounds.reduce((sum, round) => sum + round.acc, 0) / count;
+    const ds = rounds.reduce((sum, round) => sum + round.ds, 0);
+    return { mark, acc, ds };
+  });
+  const bestAcc = Math.max(...parsed.map((row) => row.acc));
+  const fastest = Math.min(...parsed.filter((row) => row.acc === bestAcc).map((row) => row.ds));
+  const winners = parsed.filter((row) => row.acc === bestAcc && row.ds === fastest);
+  for (const row of parsed) {
+    // Nudge a tied-on-accuracy loser a hair below the rounded accuracy so
+    // the results screen (which picks winners from the score alone) shows
+    // the same single winner the server awarded, while the displayed %
+    // still rounds to the same number.
+    const won = winners.includes(row);
+    row.mark.native = Math.round(row.acc) - (row.acc === bestAcc && !won ? 0.001 : 0);
+    row.mark.text = `${Math.round(row.acc)}% · ${(row.ds / 10).toFixed(1)}s`;
+  }
+  return winners.map((row) => row.mark);
+}
+
+function pickColor(table: Table, playerId: string, hue: string): void {
+  if (table.phase !== "lobby") throw new BoardError("Pick a colour before the game starts.");
+  const seat = byId(table, playerId);
+  if (!seat) throw new BoardError("You're not at this table.");
+  if (!HUES.includes(hue as (typeof HUES)[number])) throw new BoardError("Pick a colour from the row.");
+  if (table.seats.some((other) => other.id !== playerId && other.hue === hue)) throw new BoardError("That colour is taken.");
+  seat.hue = hue;
+}
+
+function settings(table: Table, playerId: string, command: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive?: boolean; partyChest?: boolean; chestInstead?: ChestInstead; chestGames?: GameId[] }): void {
+  if (table.phase !== "lobby") throw new BoardError("The game already started.");
+  if (playerId !== table.hostId) throw new BoardError("Only the host sets the table.");
+  if (!isGoal(command.goal) || !isRoundCap(command.rounds) || typeof command.rentInJail !== "boolean" || !isFloor(command.floor)) throw new BoardError("Pick the table settings.");
+  if (command.chestInstead != null && !isChestInstead(command.chestInstead)) throw new BoardError("Pick the table settings.");
+  const chestGames = (command.chestGames ?? table.settings.chestGames ?? ACTIVE_IDS).filter(isActiveId);
+  table.settings = {
+    goal: command.goal,
+    rounds: command.rounds,
+    rentInJail: command.rentInJail,
+    floor: command.floor,
+    sellToSurvive: typeof command.sellToSurvive === "boolean" ? command.sellToSurvive : false,
+    partyChest: typeof command.partyChest === "boolean" ? command.partyChest : true,
+    chestInstead: isChestInstead(command.chestInstead) ? command.chestInstead : "fortune",
+    chestGames: chestGames.length ? [...new Set(chestGames)] : [...ACTIVE_IDS],
+  };
+}
+
+function cashFloor(table: Table): number {
+  return table.settings.floor ?? Number.NEGATIVE_INFINITY;
+}
+
+function start(table: Table, playerId: string, now: number, rng: Rng): void {
+  if (table.phase !== "lobby") throw new BoardError("The game already started.");
+  if (playerId !== table.hostId) throw new BoardError("Only the host can start.");
+  if (table.seats.length < 2) throw new BoardError("Wait for at least 2 players.");
+  freshMatch(table, now, rng);
+}
+
+function again(table: Table, playerId: string, now: number, rng: Rng): void {
+  if (!byId(table, playerId)) throw new BoardError("You're not at this table.");
+  if (table.phase !== "over") return;
+  if (table.seats.length < 2) throw new BoardError("Wait for at least 2 players.");
+  table.log = [];
+  freshMatch(table, now, rng);
+}
+
+function freshMatch(table: Table, now: number, rng: Rng): void {
+  const order = [...table.seats];
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    const swap = order[i];
+    order[i] = order[j] ?? order[i];
+    order[j] = swap;
+  }
+  order.forEach((seat, index) => {
+    seat.cash = STARTING[index] ?? 1000;
+    seat.pos = 0;
+    seat.jail = 0;
+    seat.justJailed = false;
+    seat.out = false;
+    seat.missed = 0;
+    seat.freeCard = false;
+    seat.chestWins = 0;
+    seat.worthLog = [];
+  });
+  table.seats = order;
+  table.turn = 0;
+  table.lap = 0;
+  table.phase = "turn";
+  table.turnStartedAt = now;
+  table.locked = false;
+  table.held = false;
+  table.die = null;
+  table.lots = SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false }));
+  table.dues = [];
+  table.auction = null;
+  table.fortune = null;
+  table.chest = null;
+  table.chestScores = [];
+  table.rolls = 0;
+  table.tax = 25;
+  table.moves = [];
+  table.winnerId = null;
+  table.endNote = "";
+  table.reacts = [];
+  pushLog(table, `${order[0]?.name ?? "Player"} goes first.`);
+  snapshotWorth(table);
+}
+
+function reactTo(table: Table, playerId: string, text: string, now: number): void {
+  if (table.phase === "lobby") throw new BoardError("The game hasn't started.");
+  const seat = byId(table, playerId);
+  if (!seat) throw new BoardError("You're not at this table.");
+  if (!(REACTIONS as readonly string[]).includes(text)) throw new BoardError("Unknown reaction.");
+  const reacts = table.reacts ?? [];
+  if (reacts.some((react) => react.playerId === playerId && now - react.at < 3000)) throw new BoardError("Wait a moment.");
+  table.reacts = [...reacts, { playerId, text, at: now }].slice(-8);
+}
+
+function snapshotWorth(table: Table): void {
+  for (const seat of table.seats) {
+    if (!seat.worthLog) seat.worthLog = [];
+    seat.worthLog.push(netWorth(table, seat));
+  }
+}
+
+function forfeit(table: Table, playerId: string, now: number): void {
+  const seat = byId(table, playerId);
+  if (!seat || seat.out) return;
+  if (table.phase === "lobby") {
+    table.seats = table.seats.filter((item) => item.id !== playerId);
+    if (table.hostId === playerId) table.hostId = table.seats[0]?.id ?? table.hostId;
+    return;
+  }
+  pushLog(table, `${seat.name} left the table.`);
+  eliminate(table, seat);
+  if (table.phase === "over") return;
+  if (current(table).id === playerId || table.dues[0]?.from === playerId) {
+    table.dues = table.dues.filter((due) => due.from !== playerId);
+    table.held = false;
+    table.auction = null;
+    nextPlayer(table, now);
+  }
+}
+
+function sellOrBuild(table: Table, seat: Seat, command: Command, now: number): void {
+  if (table.phase !== "turn") throw new BoardError("You can't trade right now.");
+  if (seat.jail > 0) throw new BoardError("Settle walkies before you buy a property.");
+  if (command.type === "build") build(table, seat, command.space);
+  else sell(table, seat, command, now);
+}
+
+function jailOrRoll(table: Table, seat: Seat, command: Command, now: number, rng: Rng, roll: () => number): void {
+  if (table.phase !== "turn") throw new BoardError("You can't roll right now.");
+  if (command.type === "jailStay") {
+    if (seat.jail <= 0 || !seat.justJailed) throw new BoardError("You're not choosing walkies.");
+    seat.justJailed = false;
+    seat.jail = 3;
+    seat.missed = 0;
+    pushLog(table, `${seat.name} takes Arlo for a walk.`);
+    nextPlayer(table, now);
+    return;
+  }
+  if (command.type === "jailPay" || command.type === "jailCard") {
+    if (seat.jail <= 0 || !seat.justJailed) throw new BoardError("You can only pay on the turn you arrive at walkies.");
+    if (command.type === "jailCard") {
+      if (!seat.freeCard) throw new BoardError("You don't have a free pass.");
+      seat.freeCard = false;
+    } else {
+      if (seat.cash < JAIL_FINE) throw new BoardError("You need £150 cash to leave.");
+      seat.cash -= JAIL_FINE;
+    }
+    seat.jail = 0;
+    seat.justJailed = false;
+    if (command.type === "jailCard") {
+      table.locked = true;
+      doRoll(table, seat, roll(), now, rng);
+      return;
+    }
+    // Paying for a dog walker does not roll straight away. The announcement
+    // ("pays for a dog walker.") is the latest log line, so the bubble shows
+    // it, and the player then presses Roll themselves once it has played.
+    // The roll button is gated on the announcement in Table.tsx.
+    table.locked = false;
+    table.held = false;
+    table.turnStartedAt = now;
+    pushLog(table, `${seat.name} pays for a dog walker.`);
+    return;
+  }
+  if (seat.jail > 0) throw new BoardError("Pay for a dog walker or take Arlo for a walk.");
+  if (command.type === "roll" && table.held && now - table.turnStartedAt < 1500) return;
+  doRoll(table, seat, roll(), now, rng, command.type === "roll" ? command.flick : undefined);
+}
+
+function tidyFlick(flick: Flick | undefined, rng: Rng): Flick {
+  const usable = flick && [flick.x, flick.y, flick.seed].every((value) => typeof value === "number" && Number.isFinite(value));
+  if (usable && flick) {
+    return {
+      x: Math.max(-1, Math.min(1, flick.x)),
+      y: Math.max(-1, Math.min(1, flick.y)),
+      seed: Math.abs(Math.floor(flick.seed)) % 1_000_000_000,
+    };
+  }
+  const angle = rng() * Math.PI * 2;
+  const power = 0.45 + rng() * 0.5;
+  return { x: Math.cos(angle) * power, y: Math.sin(angle) * power, seed: Math.floor(rng() * 1_000_000_000) };
+}
+
+function doRoll(table: Table, seat: Seat, pip: number, now: number, rng: Rng, flick?: Flick): void {
+  table.fortune = null;
+  table.die = pip;
+  table.rolls = (table.rolls ?? 0) + 1;
+  table.locked = true;
+  table.held = pip === 6;
+  pushLog(table, `${seat.name} rolled ${pip}.`);
+  const prev = seat.pos;
+  seat.pos = (prev + pip) % SPACES.length;
+  table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: pip, from: prev, to: seat.pos, flick: tidyFlick(flick, rng) }].slice(-16);
+  if (seat.pos < prev) {
+    seat.cash += START_SALARY;
+    pushLog(table, `${seat.name} received ${money(START_SALARY)}.`);
+    checkGoal(table, seat);
+  }
+  if (table.phase === "over") return;
+  resolve(table, seat, now, rng);
+  finishLanding(table, now);
+}
+
+function decideBuy(table: Table, seat: Seat, take: boolean, now: number): void {
+  if (table.phase !== "buy") throw new BoardError("Nothing is for sale.");
+  const space = SPACES[seat.pos];
+  const lot = table.lots[seat.pos];
+  if ((space.kind !== "city" && space.kind !== "public") || !lot || lot.owner) throw new BoardError("Nothing is for sale.");
+  if (take) {
+    if (seat.cash < space.price) throw new BoardError("You can't afford that.");
+    seat.cash -= space.price;
+    lot.owner = seat.id;
+    lot.buildings = 0;
+    pushLog(table, `${seat.name} bought ${space.name} for ${money(space.price)}.`);
+    checkGoal(table, seat);
+  }
+  if (table.winnerId) return;
+  table.phase = "turn";
+  finishLanding(table, now);
+}
+
+function build(table: Table, seat: Seat, index: number): void {
+  const space = SPACES[index];
+  const lot = table.lots[index];
+  if (!space || space.kind !== "city" || !lot || lot.owner !== seat.id) throw new BoardError("You don't own that city.");
+  if (!ownsSet(table, seat.id, index)) throw new BoardError("Own the whole colour first.");
+  if (lot.buildings >= 3) throw new BoardError("That city is full.");
+  if (seat.cash < space.build) throw new BoardError("Not enough cash.");
+  seat.cash -= space.build;
+  lot.buildings += 1;
+  pushLog(table, `${seat.name} buys property on ${space.name}.`);
+}
+
+function sell(table: Table, seat: Seat, command: Command, now: number): void {
+  if (command.type !== "sell" && command.type !== "sellBuilding") return;
+  const lot = table.lots[command.space];
+  const space = SPACES[command.space];
+  if (!lot || lot.owner !== seat.id || (space.kind !== "city" && space.kind !== "public")) throw new BoardError("You don't own that.");
+  if (command.type === "sellBuilding") {
+    if (space.kind !== "city" || lot.buildings <= 0) throw new BoardError("No property to sell.");
+    seat.cash += Math.floor(space.build * 0.8);
+    lot.buildings -= 1;
+  } else {
+    const buildings = space.kind === "city" ? lot.buildings * space.build : 0;
+    const paid = saleValue(space.price + buildings);
+    seat.cash += paid;
+    lot.owner = null;
+    lot.buildings = 0;
+    lot.annex = 0;
+    lot.summer = false;
+    pushLog(table, `${seat.name} sells ${space.name} for ${money(paid)}.`);
+  }
+  checkGoal(table, seat);
+  if (table.phase === "debt") settle(table, now);
+}
+
+function runAuction(table: Table, seat: Seat, command: Command, now: number): void {
+  if (table.phase !== "auction" || !table.auction) throw new BoardError("No auction is open.");
+  const auction = table.auction;
+  if (command.type === "auctionPass") {
+    const involved = seat.id === auction.landerId || seat.id === auction.partnerId || auction.step === "who";
+    if (!involved) throw new BoardError("You aren't in this auction.");
+    pushLog(table, `${seat.name} passes. The auction ends.`);
+    table.auction = null;
+    table.phase = "turn";
+    finishLanding(table, now);
+    return;
+  }
+  if (command.type === "auctionWho") {
+    if (auction.step !== "who" || seat.id !== auction.landerId) throw new BoardError("You aren't choosing a partner.");
+    const partner = byId(table, command.playerId);
+    if (!partner || partner.out || partner.id === seat.id) throw new BoardError("Choose another player.");
+    if (partner.jail > 0) throw new BoardError("They're on walkies.");
+    if (propertyCount(table, partner.id) === 0) {
+      pushLog(table, `${partner.name} has nothing to trade.`);
+      table.auction = null;
+      table.phase = "turn";
+      finishLanding(table, now);
+      return;
+    }
+    auction.partnerId = partner.id;
+    auction.step = "lander";
+    auction.pick = null;
+    return;
+  }
+  if (command.type === "auctionSelect") {
+    const actor = auction.step === "partner" ? auction.partnerId : auction.landerId;
+    if (auction.step === "who" || seat.id !== actor) throw new BoardError("It isn't your pick.");
+    const lot = table.lots[command.space];
+    const space = SPACES[command.space];
+    if (!lot || lot.owner !== seat.id || (space?.kind !== "city" && space?.kind !== "public")) throw new BoardError("Choose a property you own.");
+    auction.pick = command.space;
+    return;
+  }
+  if (command.type === "auctionConfirm") {
+    if (auction.step === "accept" && seat.id === auction.landerId && auction.landerSpace != null && auction.partnerSpace != null && auction.partnerId) {
+      trade(table, auction.landerId, auction.landerSpace, auction.partnerId, auction.partnerSpace);
+      table.auction = null;
+      table.phase = "turn";
+      finishLanding(table, now);
+      return;
+    }
+    if (auction.pick == null) throw new BoardError("Choose a property first.");
+    if (auction.step === "lander" && seat.id === auction.landerId) {
+      auction.landerSpace = auction.pick;
+      auction.pick = null;
+      auction.step = "partner";
+      return;
+    }
+    if (auction.step === "partner" && seat.id === auction.partnerId && auction.landerSpace != null) {
+      auction.partnerSpace = auction.pick;
+      auction.pick = null;
+      auction.step = "accept";
+      const offered = SPACES[auction.partnerSpace]?.name ?? "a property";
+      const mine = SPACES[auction.landerSpace]?.name ?? "a property";
+      pushLog(table, `${seat.name} offers ${offered} for ${mine}.`);
+      return;
+    }
+    throw new BoardError("You can't confirm that.");
+  }
+}
+
+function trade(table: Table, leftId: string, leftSpace: number, rightId: string, rightSpace: number): void {
+  const left = byId(table, leftId);
+  const right = byId(table, rightId);
+  const leftLot = table.lots[leftSpace];
+  const rightLot = table.lots[rightSpace];
+  if (!left || !right || !leftLot || !rightLot) throw new BoardError("That trade fell through.");
+  leftLot.owner = rightId;
+  rightLot.owner = leftId;
+  left.cash += TRADE_BONUS;
+  right.cash += TRADE_BONUS;
+  pushLog(table, `${left.name} and ${right.name} trade and each collect ${money(TRADE_BONUS)}.`);
+  checkGoal(table, left);
+  checkGoal(table, right);
+}
+
+function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
+  if (table.phase === "over") return;
+  const space = SPACES[seat.pos];
+  if (!space) return;
+  if (space.kind === "start") return;
+  if (space.kind === "jail") {
+    seat.jail = 3;
+    seat.justJailed = true;
+    table.held = false;
+    return;
+  }
+  if (space.kind === "tax") return payTax(table, seat);
+  if (space.kind === "chest") {
+    if (table.settings.partyChest === false) {
+      const instead = table.settings.chestInstead ?? "fortune";
+      if (instead === "tax") return payTax(table, seat);
+      if (instead === "gone") return;
+      return drawFortune(table, seat, now, rng);
+    }
+    return beginChest(table, now, rng);
+  }
+  if (space.kind === "fortune") return drawFortune(table, seat, now, rng);
+  if (space.kind === "auction") return openAuction(table, seat, now);
+  if (space.kind !== "city" && space.kind !== "public") return;
+  const lot = table.lots[seat.pos];
+  if (!lot || !lot.owner) {
+    if (seat.cash >= space.price) {
+      table.phase = "buy";
+      table.turnStartedAt = now;
+    } else pushLog(table, `${seat.name} is too poor for ${space.name}.`);
+    return;
+  }
+  if (lot.owner === seat.id) return;
+  const due = rentAmount(table, seat.pos);
+  const owner = byId(table, lot.owner);
+  if (due <= 0 || !owner) {
+    pushLog(table, `No rent on ${space.name}.`);
+    return;
+  }
+  pay(table, seat.id, due, owner.id);
+  if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} rent to ${owner.name}.`);
+}
+
+function beginChest(table: Table, now: number, rng: Rng): void {
+  const enabled = (table.settings.chestGames ?? ACTIVE_IDS).filter(isActiveId);
+  const pool = enabled.length ? enabled : ACTIVE_IDS;
+  const game = pool[Math.floor(rng() * pool.length)] ?? "fast";
+  table.chestSeq += 1;
+  const prize = CHEST_PRIZES[Math.floor(rng() * CHEST_PRIZES.length)] ?? CHEST_PRIZES[0];
+  table.chest = { id: table.chestSeq, game, seed: Math.floor(rng() * 1_000_000_000) || 1, startedAt: now, doneAt: null, result: "", ready: [], playAt: null, prize };
+  table.phase = "chest";
+  table.chestScores = [];
+  pushLog(table, `Party Chest: ${GAMES[game].name}.`);
+}
+
+const FORTUNE_AMOUNTS = [25, 50, 100, 150, 200];
+
+function markReady(table: Table, playerId: string, now: number, rng: Rng): void {
+  if (table.phase !== "chest" || !table.chest) throw new BoardError("No chest game is running.");
+  const seat = byId(table, playerId);
+  if (!seat || seat.out) throw new BoardError("You're out of this game.");
+  if (!table.chest.ready.includes(playerId)) table.chest.ready.push(playerId);
+  const need = living(table).map((item) => item.id);
+  if (!table.chest.playAt && need.every((id) => table.chest?.ready.includes(id))) {
+    if (table.chest.prize == null) {
+      const index = Math.floor(rng() * CHEST_PRIZES.length);
+      table.chest.prize = CHEST_PRIZES[index] ?? CHEST_PRIZES[0];
+    }
+    table.chest.playAt = now + CHEST_SPIN_MS + CHEST_PRIZE_HOLD_MS + CHEST_COUNT_MS;
+  }
+}
+
+function payTax(table: Table, seat: Seat): void {
+  const due = table.tax;
+  pay(table, seat.id, due, "bank");
+  table.tax += 25;
+  if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} tax`);
+}
+
+const CARD_KINDS = ["cash", "shop", "heist", "repo", "swap", "annex", "summer", "travel"] as const;
+const TRAVEL_NAMES = ["Wapping", "Dubai", "Paris", "Radlett", "M&S", "Waitrose", "Delhi", "Madrid"];
+
+function drawFortune(table: Table, seat: Seat, now: number, rng: Rng): void {
+  const kind = CARD_KINDS[Math.floor(rng() * CARD_KINDS.length)] ?? "cash";
+  if (kind === "cash") return cashFortune(table, seat, rng);
+  if (kind === "repo") return repossess(table, seat, rng);
+  if (kind === "travel") return travelTo(table, seat, now, rng);
+  const title = cardTitle(kind);
+  if (cardChoices(table, seat, kind, "pick").length === 0) {
+    const text = `${seat.name} draws ${title}, but there is nothing to choose.`;
+    table.fortune = { text };
+    pushLog(table, text);
+    return;
+  }
+  table.phase = "card";
+  table.turnStartedAt = now;
+  table.fortune = { text: title, kind, step: "pick", pick: null, mine: null };
+  pushLog(table, `${seat.name} draws ${title}.`);
+}
+
+function cardTitle(kind: CardKind): string {
+  if (kind === "shop") return "Online shop";
+  if (kind === "heist") return "Heist";
+  if (kind === "swap") return "Forced auction";
+  if (kind === "annex") return "Annex";
+  return "Summer house";
+}
+
+function cashFortune(table: Table, seat: Seat, rng: Rng): void {
+  const amount = FORTUNE_AMOUNTS[Math.floor(rng() * FORTUNE_AMOUNTS.length)] ?? 25;
+  const gain = rng() < 0.5;
+  let text = `${seat.name} found ${money(amount)}`;
+  if (gain) {
+    seat.cash += amount;
+    checkGoal(table, seat);
+  } else {
+    const others = living(table).filter((other) => other.id !== seat.id);
+    const giveToPlayer = rng() < 0.5 && others.length > 0;
+    if (giveToPlayer) {
+      const other = others[Math.floor(rng() * others.length)] ?? others[0];
+      if (other) {
+        pay(table, seat.id, amount, other.id);
+        text = `Unlucky! ${seat.name} paid ${money(amount)} to ${other.name}.`;
+      }
+    } else {
+      pay(table, seat.id, amount, "bank");
+      text = `Unlucky! ${seat.name} paid ${money(amount)} to the bank.`;
+    }
+  }
+  table.fortune = { text };
+  pushLog(table, text);
+}
+
+function repossess(table: Table, seat: Seat, rng: Rng): void {
+  const owned = SPACES.flatMap((space, index) => (space.kind === "city" && table.lots[index]?.owner === seat.id && (table.lots[index]?.buildings ?? 0) > 0 ? [index] : []));
+  if (owned.length === 0) {
+    const text = `${seat.name} is in luck, has no buildings to give.`;
+    table.fortune = { text };
+    pushLog(table, text);
+    return;
+  }
+  const index = owned[Math.floor(rng() * owned.length)] ?? owned[0];
+  const lot = index == null ? null : table.lots[index];
+  if (!lot || index == null) return;
+  lot.buildings -= 1;
+  const text = `Unlucky! ${seat.name}'s property on ${SPACES[index]?.name ?? "a city"} goes back to the bank.`;
+  table.fortune = { text };
+  pushLog(table, text);
+}
+
+function travelTo(table: Table, seat: Seat, now: number, rng: Rng): void {
+  const stops = TRAVEL_NAMES.map((name) => SPACES.findIndex((space) => space.name === name)).filter((index) => index >= 0 && index !== seat.pos);
+  const index = stops[Math.floor(rng() * stops.length)] ?? stops[0];
+  if (index == null) return;
+  const prev = seat.pos;
+  const dist = (index - prev + SPACES.length) % SPACES.length;
+  seat.pos = index;
+  table.rolls = (table.rolls ?? 0) + 1;
+  table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: dist, from: prev, to: index }].slice(-16);
+  if (dist > 0 && seat.pos < prev) {
+    seat.cash += START_SALARY;
+    pushLog(table, `${seat.name} received ${money(START_SALARY)}.`);
+    checkGoal(table, seat);
+  }
+  const text = `${seat.name} travels to ${SPACES[index]?.name ?? "a space"}.`;
+  table.fortune = { text };
+  if (table.phase === "over") return;
+  // Resolve the destination first, then log the travel last, so the travel
+  // announcement is the one the bubble shows instead of being overwritten
+  // in the same move by the destination's own log line.
+  resolve(table, seat, now, rng);
+  pushLog(table, text);
+}
+
+function looseProperty(table: Table, index: number): boolean {
+  const space = SPACES[index];
+  const lot = table.lots[index];
+  if (!space || !lot?.owner || (space.kind !== "city" && space.kind !== "public")) return false;
+  if (space.kind === "public") return true;
+  return !ownsSet(table, lot.owner, index);
+}
+
+function cardChoices(table: Table, seat: Seat, kind: CardKind, step: "pick" | "theirs"): number[] {
+  if (kind === "shop") {
+    return SPACES.flatMap((space, index) => {
+      const lot = table.lots[index];
+      if ((space.kind !== "city" && space.kind !== "public") || !lot || lot.owner) return [];
+      return seat.cash >= space.price ? [index] : [];
+    });
+  }
+  if (kind === "heist") {
+    return SPACES.flatMap((_, index) => {
+      const lot = table.lots[index];
+      return lot?.owner && lot.owner !== seat.id && looseProperty(table, index) ? [index] : [];
+    });
+  }
+  if (kind === "annex") {
+    return SPACES.flatMap((_, index) => (table.lots[index]?.owner === seat.id && !table.lots[index]?.summer ? [index] : []));
+  }
+  if (kind === "summer") {
+    return SPACES.flatMap((_, index) => {
+      const lot = table.lots[index];
+      return lot?.owner === seat.id && !lot.summer && !(lot.annex ?? 0) ? [index] : [];
+    });
+  }
+  if (step === "pick") return SPACES.flatMap((_, index) => (table.lots[index]?.owner === seat.id && looseProperty(table, index) ? [index] : []));
+  return SPACES.flatMap((_, index) => {
+    const lot = table.lots[index];
+    const owner = lot?.owner ? byId(table, lot.owner) : null;
+    return owner && owner.id !== seat.id && owner.jail <= 0 && looseProperty(table, index) ? [index] : [];
+  });
+}
+
+export function cardTargets(table: Table): number[] {
+  if (table.phase !== "card" || !table.fortune || !("kind" in table.fortune)) return [];
+  const seat = table.seats[table.turn];
+  if (!seat) return [];
+  return cardChoices(table, seat, table.fortune.kind, table.fortune.step);
+}
+
+export function faceOf(table: Table, index: number): { kind: string; name: string } {
+  const space = SPACES[index];
+  if (!space) return { kind: "start", name: "" };
+  if (space.kind === "chest" && table.settings.partyChest === false) {
+    const instead = table.settings.chestInstead ?? "fortune";
+    if (instead === "tax") return { kind: "tax", name: "Tax" };
+    if (instead === "gone") return { kind: "gone", name: "" };
+    return { kind: "fortune", name: "Fortune" };
+  }
+  return { kind: space.kind, name: space.name };
+}
+
+function runCard(table: Table, seat: Seat, command: Command, now: number): void {
+  if (table.phase !== "card" || !table.fortune || !("kind" in table.fortune)) throw new BoardError("No card is open.");
+  if (table.seats[table.turn]?.id !== seat.id) throw new BoardError("It's not your turn.");
+  const play = table.fortune;
+  if (command.type === "cardPass") {
+    pushLog(table, `${seat.name} passes.`);
+    table.fortune = null;
+    table.phase = "turn";
+    finishLanding(table, now);
+    return;
+  }
+  if (command.type === "cardPick") {
+    if (!cardChoices(table, seat, play.kind, play.step).includes(command.space)) throw new BoardError("Choose a highlighted property.");
+    play.pick = command.space;
+    return;
+  }
+  if (command.type !== "cardConfirm" || play.pick == null) throw new BoardError("Choose a property first.");
+  const index = play.pick;
+  const space = SPACES[index];
+  const lot = table.lots[index];
+  if (!space || !lot) throw new BoardError("That property is gone.");
+  if (play.kind === "shop") {
+    if (lot.owner || (space.kind !== "city" && space.kind !== "public") || seat.cash < space.price) throw new BoardError("You can't buy that.");
+    seat.cash -= space.price;
+    lot.owner = seat.id;
+    lot.buildings = 0;
+    pushLog(table, `${seat.name} bought ${space.name} for ${money(space.price)}.`);
+    checkGoal(table, seat);
+  } else if (play.kind === "heist") {
+    const victim = byId(table, lot.owner ?? "");
+    if (!lot.owner || lot.owner === seat.id || !victim) throw new BoardError("Choose an opponent's property.");
+    lot.owner = seat.id;
+    pushLog(table, `${seat.name} steals ${space.name} from ${victim.name}.`);
+  } else if (play.kind === "annex") {
+    if (lot.owner !== seat.id || lot.summer) throw new BoardError("Choose one of your properties.");
+    lot.annex = (lot.annex ?? 0) + 1;
+    pushLog(table, `${seat.name} adds an Annex on ${space.name}.`);
+  } else if (play.kind === "summer") {
+    if (lot.owner !== seat.id || lot.summer || (lot.annex ?? 0) > 0) throw new BoardError("That property already has an extra.");
+    lot.summer = true;
+    pushLog(table, `${seat.name} adds a Summer house on ${space.name}.`);
+  } else if (play.step === "pick") {
+    play.mine = index;
+    play.pick = null;
+    play.step = "theirs";
+    if (cardChoices(table, seat, "swap", "theirs").length === 0) {
+      pushLog(table, "Nobody else has a property to swap.");
+      table.fortune = null;
+      table.phase = "turn";
+      finishLanding(table, now);
+      return;
+    }
+    pushLog(table, `${seat.name} offers ${space.name}.`);
+    return;
+  } else if (play.mine != null) {
+    trade(table, seat.id, play.mine, lot.owner ?? "", index);
+  }
+  if (table.winnerId) return;
+  table.fortune = null;
+  table.phase = "turn";
+  finishLanding(table, now);
+}
+
+function openAuction(table: Table, seat: Seat, now: number): void {
+  const rivals = living(table).filter((other) => other.id !== seat.id);
+  const free = rivals.filter((other) => other.jail <= 0);
+  const traders = free.filter((other) => propertyCount(table, other.id) > 0);
+  if (propertyCount(table, seat.id) === 0) {
+    pushLog(table, `${seat.name} has nothing to auction.`);
+    return;
+  }
+  if (traders.length === 0) {
+    const needed = rivals.some((other) => other.jail > 0);
+    pushLog(table, needed ? `${seat.name} passes the auction.` : "Nobody has a property to trade.");
+    return;
+  }
+  const partner = traders.length === 1 ? traders[0] : null;
+  table.auction = {
+    landerId: seat.id,
+    partnerId: partner?.id ?? null,
+    step: partner ? "lander" : "who",
+    pick: null,
+    landerSpace: null,
+    partnerSpace: null,
+  };
+  table.phase = "auction";
+  table.turnStartedAt = now;
+  // No announcement log here: landing on Auction should go straight to the
+  // auction desk, with no announcement bubble first.
+}
+
+function pay(table: Table, fromId: string, amount: number, to: string | "bank"): void {
+  if (amount <= 0) return;
+  const from = byId(table, fromId);
+  if (!from || from.out) return;
+  if (from.cash - amount >= cashFloor(table)) {
+    from.cash -= amount;
+    give(table, to, amount);
+    if (netWorth(table, from) <= 0) eliminate(table, from);
+    return;
+  }
+  if (!table.settings.sellToSurvive || !hasAsset(table, from.id)) {
+    if (from.cash > 0) give(table, to, from.cash);
+    from.cash = 0;
+    eliminate(table, from);
+    return;
+  }
+  table.dues.push({ from: fromId, amount, to });
+  table.phase = "debt";
+  pushLog(table, `${from.name} must sell to pay ${money(amount)}.`);
+}
+
+function settle(table: Table, now: number): void {
+  while (table.dues.length && table.phase !== "over") {
+    const due = table.dues[0];
+    if (!due) break;
+    const from = byId(table, due.from);
+    if (!from || from.out) {
+      table.dues.shift();
+      continue;
+    }
+    if (from.cash - due.amount >= cashFloor(table)) {
+      table.dues.shift();
+      from.cash -= due.amount;
+      give(table, due.to, due.amount);
+      if (netWorth(table, from) <= 0) eliminate(table, from);
+      continue;
+    }
+    if (!table.settings.sellToSurvive || !hasAsset(table, from.id)) {
+      table.dues.shift();
+      if (from.cash > 0) give(table, due.to, from.cash);
+      from.cash = 0;
+      eliminate(table, from);
+      continue;
+    }
+    table.phase = "debt";
+    return;
+  }
+  if (table.phase === "over") return;
+  if (table.phase === "debt") table.phase = "turn";
+  finishLanding(table, now);
+}
+
+function finishLanding(table: Table, now: number): void {
+  if (table.phase === "over" || table.dues.length) return;
+  if (table.phase === "buy" || table.phase === "chest" || table.phase === "chest-done" || table.phase === "auction" || table.phase === "offer" || table.phase === "bids" || table.phase === "pick" || table.phase === "card" || table.phase === "debt") return;
+  const seat = table.seats[table.turn];
+  if (!seat || seat.out) {
+    nextPlayer(table, now);
+    return;
+  }
+  if (seat.justJailed && seat.jail > 0) {
+    table.phase = "turn";
+    table.locked = false;
+    table.held = false;
+    table.turnStartedAt = now;
+    return;
+  }
+  if (table.held) {
+    // Rolling a 6 gives you another roll, and the roll-again turn is a clean
+    // turn for actions: the player can buy, sell and build on it exactly as
+    // on their first roll, instead of being locked out once they have rolled.
+    table.phase = "turn";
+    table.locked = false;
+    table.turnStartedAt = now;
+    const card = table.fortune && !("kind" in table.fortune) ? table.fortune.text : "";
+    const resolved = table.log[0] ?? "";
+    // Don't overwrite a fortune card's resolution (a steal, an Annex, a
+    // Summer house, a shop buy) with "rolls again" — the resolution is the
+    // announcement the players need to see, and the Roll button already
+    // says "Roll again".
+    const isResolution = / steals |adds an Annex|adds a Summer house|bought .* for /.test(resolved);
+    if (!((card && resolved === card) || isResolution)) pushLog(table, `${seat.name} rolls again.`);
+    return;
+  }
+  seat.missed = 0;
+  nextPlayer(table, now);
+}
+
+function nextPlayer(table: Table, now: number): void {
+  if (table.phase === "over") return;
+  if (living(table).length <= 1) {
+    crownLast(table);
+    return;
+  }
+  const count = table.seats.length;
+  const start = table.turn;
+  let wrapped = false;
+  for (let step = 1; step <= count; step += 1) {
+    const index = (start + step) % count;
+    if (index === 0) wrapped = true;
+    if (!table.seats[index]?.out) {
+      table.turn = index;
+      break;
+    }
+  }
+  if (wrapped) table.lap += 1;
+  if (table.settings.rounds > 0 && table.lap >= table.settings.rounds) {
+    endByWorth(table);
+    return;
+  }
+  if (wrapped) snapshotWorth(table);
+  table.held = false;
+  table.locked = false;
+  table.die = null;
+  table.auction = null;
+  table.phase = "turn";
+  table.turnStartedAt = now;
+  skipJail(table, now);
+}
+
+function skipJail(table: Table, now: number, depth = 0): void {
+  if (depth > 16 || table.phase === "over") return;
+  const seat = current(table);
+  if (seat.jail <= 0 || seat.justJailed || seat.out) return;
+  const left = seat.jail;
+  seat.jail -= 1;
+  seat.missed = 0;
+  pushLog(table, `${seat.name} is on walkies (${left} turn${left === 1 ? "" : "s"} left)`);
+  nextPlayer(table, now);
+}
+
+function expire(table: Table, now: number, roll: () => number): void {
+  if (table.phase === "debt") {
+    const due = table.dues[0];
+    table.dues.shift();
+    const debtor = due ? byId(table, due.from) : null;
+    if (debtor) eliminate(table, debtor);
+    if (table.winnerId) return;
+    table.phase = "turn";
+    settle(table, now);
+    return;
+  }
+  if (table.phase === "turn" && current(table).justJailed) {
+    current(table).justJailed = false;
+    current(table).missed = 0;
+    nextPlayer(table, now);
+    return;
+  }
+  if (table.phase === "card") {
+    const seat = current(table);
+    table.fortune = null;
+    table.phase = "turn";
+    pushLog(table, `${seat.name} passes.`);
+    finishLanding(table, now);
+    return;
+  }
+  if (table.phase === "auction") {
+    const seat = byId(table, table.auction?.landerId ?? "") ?? current(table);
+    table.auction = null;
+    table.phase = "turn";
+    pushLog(table, `${seat.name} passes. The auction ends.`);
+    finishLanding(table, now);
+    return;
+  }
+  if (table.phase === "buy") {
+    decideBuy(table, current(table), false, now);
+    return;
+  }
+  if (table.phase === "turn") {
+    const seat = current(table);
+    if (!seat.justJailed && seat.jail <= 0) {
+      doRoll(table, seat, roll(), now, Math.random);
+      return;
+    }
+  }
+  const seat = current(table);
+  seat.missed += 1;
+  table.held = false;
+  table.auction = null;
+  pushLog(table, `${seat.name} missed a turn.`);
+  if (seat.missed >= 3) {
+    pushLog(table, `${seat.name} forfeits.`);
+    eliminate(table, seat);
+    if (table.phase === "over") return;
+  }
+  nextPlayer(table, now);
+}
+
+function chestNext(table: Table, playerId: string, now: number): void {
+  if (table.phase !== "chest-done") throw new BoardError("The chest isn't finished.");
+  if (!byId(table, playerId)) throw new BoardError("You're not at this table.");
+  table.phase = "turn";
+  table.chest = null;
+  finishLanding(table, now);
+}
+
+function eliminate(table: Table, seat: Seat): void {
+  if (seat.out) return;
+  seat.out = true;
+  seat.cash = 0;
+  seat.jail = 0;
+  table.lots.forEach((lot) => {
+    if (lot.owner === seat.id) {
+      lot.owner = null;
+      lot.buildings = 0;
+      lot.annex = 0;
+      lot.summer = false;
+    }
+  });
+  pushLog(table, `${seat.name} is out. Properties return to the bank.`);
+  crownLast(table);
+}
+
+function crownLast(table: Table): void {
+  const left = living(table);
+  if (left.length === 1 && left[0]) end(table, left[0], `${left[0].name} is the last player standing.`);
+}
+
+function endByWorth(table: Table): void {
+  const ranked = living(table).sort((a, b) => netWorth(table, b) - netWorth(table, a) || b.cash - a.cash || propertyCount(table, b.id) - propertyCount(table, a.id));
+  const winner = ranked[0];
+  if (winner) end(table, winner, `${winner.name} has the highest net worth.`);
+}
+
+function end(table: Table, seat: Seat, note: string): void {
+  snapshotWorth(table);
+  table.phase = "over";
+  table.winnerId = seat.id;
+  table.endNote = note;
+  table.held = false;
+  pushLog(table, note);
+}
+
+function checkGoal(table: Table, seat: Seat): void {
+  if (table.phase === "over" || seat.out) return;
+  if (netWorth(table, seat) >= table.settings.goal) end(table, seat, `${seat.name} reaches ${money(table.settings.goal)}.`);
+}
+
+function give(table: Table, to: string | "bank", amount: number): void {
+  if (to === "bank" || amount <= 0) return;
+  const seat = byId(table, to);
+  if (!seat || seat.out) return;
+  seat.cash += amount;
+  checkGoal(table, seat);
+}
+
+function fillBotScores(table: Table, scores: ChestScore[], now: number): ChestScore[] {
+  const chest = table.chest;
+  if (table.phase !== "chest" || !chest?.playAt || now < chest.playAt + 1200) return scores;
+  const have = new Set(scores.map((score) => score.playerId));
+  const extra = table.seats.filter((seat) => seat.bot && !seat.out && !have.has(seat.id));
+  if (extra.length === 0) return scores;
+  return scores.concat(extra.map((seat) => botChestScore(chest.game, seat.id, Math.random)));
+}
+
+export function botChestScore(game: GameId, playerId: string, rng: Rng): ChestScore {
+  const spread = (lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1));
+  if (game === "count") {
+    const guesses = [spread(4, 11), spread(5, 14), spread(6, 16)];
+    return { playerId, native: encodeGuesses(guesses), text: guesses.join(" ") };
+  }
+  if (game === "memgrid") {
+    const rounds = [0, 1, 2].map(() => ({ acc: spread(45, 100), ds: spread(40, 140) }));
+    const acc = Math.round(rounds.reduce((sum, round) => sum + round.acc, 0) / rounds.length);
+    return { playerId, native: acc, text: rounds.map((round) => `${round.acc}/${round.ds}`).join(" ") };
+  }
+  if (game === "fast") {
+    const taps = spread(8, 26);
+    return { playerId, native: taps, text: `£${taps}` };
+  }
+  if (game === "bugs" || game === "numbers") {
+    const points = spread(4, 18);
+    return { playerId, native: points, text: String(points) };
+  }
+  if (game === "pattern") {
+    const done = spread(1, 3);
+    return { playerId, native: done * 1_000_000 + spread(20000, 120000), text: `${done}/3` };
+  }
+  if (game === "swipe") {
+    const hits = spread(4, 14);
+    return { playerId, native: hits * 1000 + spread(1000, 12000), text: `${hits} swipes` };
+  }
+  if (game === "draw" || game === "prompt" || game === "holdtime" || game === "marble") {
+    const ms = game === "marble" ? spread(3500, 11000) : game === "draw" ? spread(280, 850) : spread(350, 1600);
+    return { playerId, native: ms, text: `${(ms / 1000).toFixed(2)}s` };
+  }
+  const points = spread(8, 40);
+  return { playerId, native: points, text: String(points) };
+}
+
+function botActor(table: Table): Seat | null {
+  if (table.phase === "chest" && table.chest && !table.chest.playAt) {
+    return table.seats.find((seat) => seat.bot && !seat.out && !table.chest?.ready.includes(seat.id)) ?? null;
+  }
+  if (table.phase === "auction" && table.auction) {
+    const id = table.auction.step === "partner" ? table.auction.partnerId : table.auction.landerId;
+    const seat = id ? byId(table, id) : null;
+    return seat?.bot ? seat : null;
+  }
+  if (table.phase === "debt") {
+    const seat = byId(table, table.dues[0]?.from ?? "");
+    return seat?.bot ? seat : null;
+  }
+  if (table.phase === "turn" || table.phase === "buy" || table.phase === "card") {
+    const seat = table.seats[table.turn];
+    return seat?.bot && !seat.out ? seat : null;
+  }
+  return null;
+}
+
+function ownedSpace(table: Table, id: string): number | null {
+  const index = table.lots.findIndex((lot) => lot.owner === id);
+  return index >= 0 ? index : null;
+}
+
+function cheapestOpen(indexes: number[]): number {
+  return indexes.slice().sort((a, b) => {
+    const left = SPACES[a];
+    const right = SPACES[b];
+    const price = (space: Space | undefined) => (space && (space.kind === "city" || space.kind === "public") ? space.price : 0);
+    return price(left) - price(right);
+  })[0] ?? indexes[0];
+}
+
+function botCommand(table: Table, seat: Seat, rng: Rng): Command | null {
+  if (table.phase === "chest") return { type: "ready" };
+  if (table.phase === "turn") {
+    if (seat.justJailed && seat.jail > 0) return seat.cash >= 300 ? { type: "jailPay" } : { type: "jailStay" };
+    if (seat.jail > 0) return null;
+    return { type: "roll" };
+  }
+  if (table.phase === "buy") {
+    const space = SPACES[seat.pos];
+    const price = space && (space.kind === "city" || space.kind === "public") ? space.price : 99999;
+    return seat.cash - price >= 200 ? { type: "buy" } : { type: "pass" };
+  }
+  if (table.phase === "card" && table.fortune && "kind" in table.fortune) {
+    const play = table.fortune;
+    if (play.pick == null) {
+      const choices = cardChoices(table, seat, play.kind, play.step);
+      if (choices.length === 0) return { type: "cardPass" };
+      const space = play.kind === "shop" ? cheapestOpen(choices) : choices[Math.floor(rng() * choices.length)] ?? choices[0];
+      return { type: "cardPick", space };
+    }
+    return { type: "cardConfirm" };
+  }
+  if (table.phase === "auction" && table.auction) {
+    const auction = table.auction;
+    if (auction.step === "who" && seat.id === auction.landerId) {
+      const partner = living(table).find((other) => other.id !== seat.id && other.jail <= 0 && propertyCount(table, other.id) > 0);
+      return partner ? { type: "auctionWho", playerId: partner.id } : { type: "auctionPass" };
+    }
+    if ((auction.step === "lander" && seat.id === auction.landerId) || (auction.step === "partner" && seat.id === auction.partnerId)) {
+      if (auction.pick == null) {
+        const space = ownedSpace(table, seat.id);
+        return space == null ? { type: "auctionPass" } : { type: "auctionSelect", space };
+      }
+      return { type: "auctionConfirm" };
+    }
+    if (auction.step === "accept" && seat.id === auction.landerId) return { type: "auctionConfirm" };
+  }
+  if (table.phase === "debt" && table.dues[0]?.from === seat.id && table.settings.sellToSurvive) {
+    const space = ownedSpace(table, seat.id);
+    return space == null ? null : { type: "sell", space };
+  }
+  return null;
+}
+
+// How long the announcement bubble shows a log line for, mirroring the
+// announcer art in Table.tsx: 3500ms when the line has an announcer image,
+// 0 when it is suppressed or is not an announcement. Bots act on the server,
+// so they are not held back by the bubble the way a human's Roll button is;
+// runBots uses this so a bot does not overwrite an announcement before
+// anyone has seen it. Tax ("paid ... tax", art 03) was the gap: the next
+// bot could act after ~1s and wipe the tax announcement.
+function announcementHoldMs(line: string): number {
+  if (!line || /goes first|Waiting for players|opens the auction|chooses someone to trade with/.test(line)) return 0;
+  if (
+    line.includes("buys property on ") || line.includes("received £") || line.includes("received $") ||
+    line.includes("bought ") || line.includes("dog walker") || line.includes("walkies") || line.includes("Arlo") ||
+    line.includes("Unlucky!") || (line.includes(" paid ") && (line.includes(" rent") || line.includes(" tax"))) ||
+    line.includes("trade and each collect") || line.includes("passes") || line.includes("nothing to trade") ||
+    line.includes("nothing to auction") || line.includes("Nobody has a property") || line.includes("Nobody else has a property") ||
+    line.includes(" draws ") || line.includes(" found £") || line.includes(" found $") ||
+    line.includes("goes back to the bank") || line.includes(" steals ") || line.includes("Annex") ||
+    line.includes("Summer house") || line.includes(" travels to ") || line.includes("won the Party Chest") ||
+    line.includes("is in luck")
+  ) return 3500;
+  return 0;
+}
+
+function runBots(table: Table, now: number, rng: Rng, roll: () => number): boolean {
+  const seat = botActor(table);
+  if (!seat) return false;
+  const started = table.phase === "chest" && table.chest ? table.chest.startedAt : table.turnStartedAt;
+  let wait = table.phase === "turn" && table.held ? 1600 : table.phase === "chest" ? 700 : 1100;
+  wait = Math.max(wait, announcementHoldMs(table.log[0] ?? ""));
+  if (now - started < wait) return false;
+  const command = botCommand(table, seat, rng);
+  if (!command) return false;
+  try {
+    apply(table, seat.id, command, now, rng, roll);
+    return true;
+  } catch {
+    const bail = table.phase === "auction" ? { type: "auctionPass" as const } : table.phase === "card" ? { type: "cardPass" as const } : table.phase === "buy" ? { type: "pass" as const } : null;
+    if (!bail) return false;
+    try {
+      apply(table, seat.id, bail, now, rng, roll);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function timed(phase: Phase): boolean {
+  return phase === "turn" || phase === "buy" || phase === "debt" || phase === "auction" || phase === "offer" || phase === "bids" || phase === "pick" || phase === "card";
+}
+
+function living(table: Table): Seat[] {
+  return table.seats.filter((seat) => !seat.out);
+}
+
+function current(table: Table): Seat {
+  const seat = table.seats[table.turn];
+  if (!seat) throw new BoardError("Nobody is at the table.");
+  return seat;
+}
+
+function byId(table: Table, id: string): Seat | null {
+  return table.seats.find((seat) => seat.id === id) ?? null;
+}
+
+function groupOwned(table: Table, seatId: string, index: number): number {
+  const space = SPACES[index];
+  if (space?.kind !== "city") return 0;
+  return SPACES.filter((other, otherIndex) => other.kind === "city" && other.group === space.group && table.lots[otherIndex]?.owner === seatId).length;
+}
+
+function ownsSet(table: Table, seatId: string, index: number): boolean {
+  const space = SPACES[index];
+  if (space.kind !== "city") return false;
+  return SPACES.every((other, otherIndex) => other.kind !== "city" || other.group !== space.group || table.lots[otherIndex]?.owner === seatId);
+}
+
+function publicCount(table: Table, seatId: string): number {
+  return table.lots.filter((lot, index) => lot.owner === seatId && SPACES[index].kind === "public").length;
+}
+
+function hasAsset(table: Table, seatId: string): boolean {
+  return table.lots.some((lot, index) => lot.owner === seatId && (SPACES[index]?.kind === "city" || SPACES[index]?.kind === "public"));
+}
+
+function makeSeat(id: string, name: string, now: number, index: number): Seat {
+  return { id, name, joinedAt: now, lastSeen: now, cash: 0, pos: 0, jail: 0, justJailed: false, freeCard: false, missed: 0, out: false, hue: HUES[index] ?? HUES[0], chestWins: 0, worthLog: [] };
+}
+
+function pushLog(table: Table, text: string): void {
+  table.log = [text, ...table.log].slice(0, 8);
+}

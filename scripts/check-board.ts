@@ -1,0 +1,449 @@
+import assert from "node:assert/strict";
+import { ACTIVE_IDS } from "../src/shared/party.ts";
+import {
+  COUNTER_COLORS,
+  SPACES,
+  addSeat,
+  apply,
+  CHEST_COUNT_MS,
+  CHEST_PRIZE_HOLD_MS,
+  CHEST_SPIN_MS,
+  buildChoices,
+  addBots,
+  awardChest,
+  chestReel,
+  emptyTable,
+  netWorth,
+  rentAmount,
+  faceFromByte,
+  spaceIndex,
+  spotCell,
+  tick,
+  type Table,
+} from "../src/shared/board.ts";
+
+assert.equal(SPACES.length, 32);
+assert.equal(SPACES.filter((space) => space.kind === "chest").length, 2);
+assert.equal(SPACES.filter((space) => space.kind === "fortune").length, 1);
+assert.equal(SPACES.filter((space) => space.kind === "tax").length, 2);
+assert.equal(SPACES[0].name, "Start");
+assert.equal(SPACES[1].name, "Brixton");
+assert.equal(SPACES[2].name, "Party Chest");
+assert.equal(SPACES[3].name, "Delhi");
+assert.equal(SPACES[8].name, "Fortune");
+assert.equal(SPACES[9].name, "Punjab");
+assert.equal(SPACES[10].name, "Tax");
+assert.equal(SPACES[11].name, "Berlin");
+assert.equal(SPACES[16].name, "Walkies");
+assert.equal(SPACES[17].name, "Istanbul");
+assert.equal(SPACES[18].name, "Party Chest");
+assert.equal(SPACES[19].name, "Wapping");
+assert.equal(SPACES[24].name, "Auction");
+assert.equal(SPACES[25].name, "Paris");
+assert.equal(SPACES[26].name, "Tax");
+assert.equal(SPACES[27].name, "Hong Kong");
+assert.equal(SPACES[31].name, "Radlett");
+const slots = SPACES.map((_, index) => spotCell(index));
+assert.equal(new Set(slots.map((slot) => `${slot.column},${slot.row}`)).size, 32);
+assert.deepEqual(spotCell(0), { column: 1, row: 9 });
+assert.deepEqual(spotCell(8), { column: 1, row: 1 });
+assert.deepEqual(spotCell(16), { column: 9, row: 1 });
+assert.deepEqual(spotCell(24), { column: 9, row: 9 });
+assert.equal(faceFromByte(0), 1);
+assert.equal(faceFromByte(5), 6);
+assert.equal(faceFromByte(6), 1);
+assert.equal(faceFromByte(251), 6);
+assert.equal(faceFromByte(252), null);
+assert.equal(faceFromByte(255), null);
+assert.deepEqual(ACTIVE_IDS, ["marble", "draw", "bugs", "fast", "numbers", "count", "prompt", "pattern", "holdtime", "swipe", "memgrid"]);
+
+const stay = () => 0.99;
+const now = 1_000_000;
+
+function table(): Table {
+  const next = emptyTable("a", "Ada", now);
+  addSeat(next, "b", "Bea", now);
+  apply(next, "a", { type: "start" }, now, stay);
+  return next;
+}
+
+const game = table();
+assert.equal(game.seats[0]?.cash, 1000);
+assert.equal(game.seats[1]?.cash, 1050);
+apply(game, "a", { type: "roll" }, now, () => 0);
+assert.equal(game.seats[0]?.pos, 1);
+assert.equal(game.phase, "buy");
+apply(game, "a", { type: "buy" }, now, stay);
+assert.equal(game.lots[1]?.owner, "a");
+assert.equal(game.seats[0]?.cash, 900);
+assert.equal(netWorth(game, game.seats[0]!), 1000);
+assert.equal(game.turn, 1);
+
+apply(game, "b", { type: "roll" }, now, () => 0);
+assert.equal(game.seats[1]?.cash, 1040);
+assert.equal(game.seats[0]?.cash, 910);
+assert.equal(rentAmount(game, 1), 10);
+
+game.lots[3]!.owner = "a";
+game.turn = 1;
+game.phase = "turn";
+game.locked = false;
+game.seats[1]!.pos = 0;
+apply(game, "b", { type: "roll" }, now, () => 0);
+assert.equal(rentAmount(game, 1), 20);
+assert.equal(game.seats[1]?.cash, 1020);
+game.lots[12]!.owner = "a";
+assert.equal(rentAmount(game, 12), 30);
+game.lots[14]!.owner = "a";
+assert.equal(rentAmount(game, 12), 60);
+game.lots[15]!.owner = "a";
+assert.equal(rentAmount(game, 12), 90);
+
+const owned = table();
+owned.lots[1]!.owner = "a";
+owned.lots[1]!.buildings = 2;
+assert.equal(rentAmount(owned, 1), 110);
+const harbor = spaceIndex("public", "Aldi");
+const railway = spaceIndex("public", "Tesco");
+owned.lots[harbor]!.owner = "b";
+owned.lots[railway]!.owner = "b";
+assert.equal(rentAmount(owned, harbor), 70);
+
+const loop = table();
+loop.seats[0]!.pos = 30;
+apply(loop, "a", { type: "roll" }, now, () => 1 / 6);
+assert.equal(loop.seats[0]?.pos, 0);
+assert.equal(loop.seats[0]?.cash, 1200);
+
+const six = table();
+apply(six, "a", { type: "roll" }, now, () => 0.99);
+assert.equal(six.die, 6);
+assert.equal(six.phase, "buy");
+apply(six, "a", { type: "pass" }, now, stay);
+assert.equal(six.held, true);
+assert.equal(six.locked, false);
+assert.equal(six.turn, 0);
+
+const jail = table();
+jail.seats[0]!.pos = 15;
+apply(jail, "a", { type: "roll" }, now, () => 0);
+assert.equal(jail.seats[0]?.pos, spaceIndex("jail"));
+assert.equal(jail.seats[0]?.jail, 3);
+assert.equal(jail.seats[0]?.justJailed, true);
+assert.equal(jail.turn, 0);
+assert.equal(jail.log.some((line) => /went on walkies|take Arlo|dog walker/.test(line)), false);
+apply(jail, "a", { type: "jailStay" }, now, stay);
+assert.match(jail.log[0] ?? "", /takes Arlo/);
+assert.equal(jail.turn, 1);
+jail.phase = "turn";
+jail.locked = false;
+jail.seats[1]!.pos = 0;
+apply(jail, "b", { type: "roll" }, now, () => 0);
+apply(jail, "b", { type: "pass" }, now, stay);
+assert.match(jail.log.join(" "), /is on walkies \(3 turns left\)/);
+assert.equal(jail.seats[0]?.jail, 2);
+assert.notEqual(jail.turn, 0);
+
+const poor = table();
+poor.seats[0]!.cash = 0;
+poor.lots[1]!.owner = "b";
+apply(poor, "a", { type: "roll" }, now, () => 0);
+assert.equal(poor.seats[0]?.out, true);
+assert.equal(poor.lots[1]?.owner, "b");
+assert.equal(poor.phase, "over");
+
+const seller = table();
+seller.lots[1]!.owner = "a";
+seller.lots[1]!.buildings = 1;
+seller.phase = "turn";
+seller.locked = false;
+seller.turn = 0;
+apply(seller, "a", { type: "sell", space: 1 }, now, stay);
+assert.equal(seller.lots[1]?.owner, null);
+assert.equal(seller.seats[0]?.cash, 1000 + 115);
+
+const chest = table();
+chest.phase = "chest";
+chest.chest = { id: 1, game: "draw", seed: 1, startedAt: now, doneAt: null, result: "", ready: ["a", "b"], playAt: now, prize: 200 };
+awardChest(chest, [
+  { playerId: "a", native: 400, text: "400 ms" },
+  { playerId: "b", native: 220, text: "220 ms" },
+], now);
+assert.equal(chest.phase, "chest-done");
+assert.equal(chest.seats[1]?.cash, 1050 + 200);
+assert.equal(chest.seats[1]?.chestWins, 1);
+assert.equal(chest.seats[0]?.cash, 1000);
+assert.match(chest.chest?.result ?? "", /£200/);
+assert.match(chest.log[0] ?? "", /£200/);
+
+const tied = table();
+tied.phase = "chest";
+tied.chest = { id: 2, game: "draw", seed: 1, startedAt: now, doneAt: null, result: "", ready: ["a", "b"], playAt: now, prize: 150 };
+const tiedA = tied.seats[0]!.cash;
+const tiedB = tied.seats[1]!.cash;
+awardChest(tied, [
+  { playerId: "a", native: 10, text: "10" },
+  { playerId: "b", native: 10, text: "10" },
+], now);
+assert.equal(tied.seats[0]?.cash, tiedA + 150);
+assert.equal(tied.seats[1]?.cash, tiedB + 150);
+assert.match(tied.log[0] ?? "", /£150/);
+
+const rolling = table();
+rolling.phase = "chest";
+rolling.chest = { id: 3, game: "fast", seed: 1, startedAt: now, doneAt: null, result: "", ready: ["b"], playAt: null, prize: null };
+apply(rolling, "a", { type: "ready" }, now, () => 0.5);
+assert.equal(rolling.chest?.prize, 150);
+assert.equal(rolling.chest?.playAt, now + CHEST_SPIN_MS + CHEST_PRIZE_HOLD_MS + CHEST_COUNT_MS);
+assert.equal(chestReel(0, 200).value, 100);
+assert.equal(chestReel(CHEST_SPIN_MS, 100).value, 100);
+assert.equal(chestReel(CHEST_SPIN_MS, 150).value, 150);
+assert.equal(chestReel(CHEST_SPIN_MS, 200).value, 200);
+
+const goal = table();
+goal.settings.goal = 3000;
+goal.seats[0]!.cash = 2800;
+goal.seats[0]!.pos = 30;
+apply(goal, "a", { type: "roll" }, now, () => 1 / 6);
+assert.equal(goal.phase, "over");
+assert.equal(goal.winnerId, "a");
+
+const cap = table();
+cap.settings.rounds = 1;
+cap.turn = 1;
+cap.phase = "turn";
+cap.locked = false;
+cap.lots[1]!.owner = "b";
+apply(cap, "b", { type: "roll" }, now, () => 0);
+assert.equal(cap.phase, "over");
+
+const slow = table();
+slow.turnStartedAt = now - 46000;
+assert.equal(tick(slow, now, [], () => 1), true);
+assert.equal(slow.seats[0]?.pos, 1);
+assert.equal(slow.seats[0]?.out, false);
+const broke = table();
+broke.seats[0]!.cash = 50;
+broke.seats[0]!.pos = 0;
+apply(broke, "a", { type: "roll" }, now, () => 0);
+assert.equal(broke.phase, "turn");
+assert.equal(broke.turn, 1);
+assert.match(broke.log.join(" "), /too poor for/);
+const reds = table();
+reds.lots[28]!.owner = "a";
+reds.lots[30]!.owner = "a";
+reds.lots[31]!.owner = "a";
+reds.seats[0]!.cash = 1000;
+assert.equal(rentAmount(reds, 28), 220);
+assert.equal(rentAmount(reds, 31), 220);
+apply(reds, "a", { type: "build", space: 28 }, now, stay);
+assert.equal(reds.lots[28]?.buildings, 1);
+assert.equal(rentAmount(reds, 28), 420);
+assert.equal(rentAmount(reds, 30), 220);
+assert.equal(rentAmount(reds, 31), 220);
+
+const taxed = table();
+taxed.seats[0]!.pos = 9;
+apply(taxed, "a", { type: "roll" }, now, () => 0);
+assert.equal(taxed.seats[0]?.pos, 10);
+assert.equal(taxed.seats[0]?.cash, 975);
+assert.equal(taxed.tax, 50);
+assert.match(taxed.log[0] ?? "", /paid £25 tax/);
+taxed.turn = 0;
+taxed.phase = "turn";
+taxed.locked = false;
+taxed.seats[0]!.pos = 25;
+apply(taxed, "a", { type: "roll" }, now, () => 0);
+assert.equal(taxed.seats[0]?.pos, 26);
+assert.equal(taxed.seats[0]?.cash, 925);
+assert.equal(taxed.tax, 75);
+
+const found = table();
+found.seats[0]!.pos = 7;
+const draws = [0, 0, 0.1];
+let drawAt = 0;
+apply(found, "a", { type: "roll" }, now, () => draws[drawAt++] ?? 0);
+assert.equal(found.seats[0]?.pos, 8);
+assert.equal(found.seats[0]?.cash, 1025);
+assert.match(found.fortune?.text ?? "", /found £25/);
+
+const tight = table();
+tight.settings.sellToSurvive = true;
+tight.settings.floor = -250;
+tight.seats[0]!.cash = 0;
+tight.seats[0]!.pos = 30;
+tight.lots[31] = { owner: "b", buildings: 3 };
+tight.lots[25] = { owner: "a", buildings: 0 };
+apply(tight, "a", { type: "roll" }, now, () => 0);
+assert.equal(tight.phase, "debt");
+assert.equal(tight.seats[0]?.out, false);
+
+const open = table();
+open.settings.floor = null;
+open.seats[0]!.cash = 0;
+open.seats[0]!.pos = 30;
+open.lots[31] = { owner: "b", buildings: 2 };
+open.lots[25] = { owner: "a", buildings: 0 };
+open.lots[27] = { owner: "a", buildings: 0 };
+open.lots[28] = { owner: "a", buildings: 0 };
+apply(open, "a", { type: "roll" }, now, () => 0);
+assert.equal(open.seats[0]?.out, false);
+assert.equal(open.seats[0]?.cash, -870);
+assert.notEqual(open.phase, "debt");
+
+const colors = emptyTable("a", "Ada", now);
+addSeat(colors, "b", "Bea", now);
+assert.notEqual(colors.seats[0]?.hue, colors.seats[1]?.hue);
+const purple = COUNTER_COLORS[4].hue;
+apply(colors, "a", { type: "color", hue: purple }, now, () => 0);
+assert.equal(colors.seats[0]?.hue, purple);
+assert.throws(() => apply(colors, "b", { type: "color", hue: purple }, now, () => 0), /taken/);
+apply(colors, "a", { type: "start" }, now, () => 0);
+assert.equal(colors.seats.find((seat) => seat.id === "a")?.hue, purple);
+
+const auc = table();
+auc.lots[1]!.owner = "a";
+auc.lots[3]!.owner = "b";
+auc.seats[0]!.pos = 23;
+apply(auc, "a", { type: "roll" }, now, () => 0);
+assert.equal(auc.phase, "auction");
+auc.held = true;
+assert.equal(auc.auction?.step, "lander");
+apply(auc, "a", { type: "auctionSelect", space: 1 }, now, stay);
+apply(auc, "a", { type: "auctionConfirm" }, now, stay);
+assert.equal(auc.auction?.step, "partner");
+apply(auc, "b", { type: "auctionPass" }, now, stay);
+assert.equal(auc.auction, null);
+assert.equal(auc.lots[1]?.owner, "a");
+assert.equal(auc.held, true);
+assert.equal(auc.turn, 0);
+const swap = table();
+swap.lots[1]!.owner = "a";
+swap.lots[3]!.owner = "b";
+swap.seats[0]!.pos = 23;
+const cashA = swap.seats[0]!.cash;
+const cashB = swap.seats[1]!.cash;
+apply(swap, "a", { type: "roll" }, now, () => 0);
+apply(swap, "a", { type: "auctionSelect", space: 1 }, now, stay);
+apply(swap, "a", { type: "auctionConfirm" }, now, stay);
+apply(swap, "b", { type: "auctionSelect", space: 3 }, now, stay);
+apply(swap, "b", { type: "auctionConfirm" }, now, stay);
+assert.equal(swap.auction?.step, "accept");
+assert.equal(swap.lots[1]?.owner, "a");
+apply(swap, "a", { type: "auctionConfirm" }, now, stay);
+assert.equal(swap.lots[1]?.owner, "b");
+assert.equal(swap.lots[3]?.owner, "a");
+assert.equal(swap.seats[0]?.cash, cashA + 100);
+assert.equal(swap.seats[1]?.cash, cashB + 100);
+assert.match(swap.log[0] ?? "", /trade/);
+
+const started = table();
+assert.equal(started.seats[0]?.worthLog.length, 1);
+started.phase = "over";
+started.winnerId = "a";
+apply(started, "b", { type: "again" }, now, () => 0);
+assert.equal(started.phase, "turn");
+assert.equal(started.seats.length, 2);
+assert.equal(started.rolls, 0);
+assert.equal(started.tax, 25);
+apply(started, "a", { type: "react", text: "Nice one" }, now, () => 0);
+assert.equal(started.reacts.at(-1)?.text, "Nice one");
+assert.throws(() => apply(started, "a", { type: "react", text: "🔥" }, now + 1000, () => 0), /Wait a moment/);
+apply(started, "b", { type: "react", text: "Buy it!" }, now + 1000, () => 0);
+assert.equal(started.reacts.at(-1)?.text, "Buy it!");
+assert.equal(started.reacts.length, 2);
+
+const againBuild = table();
+againBuild.held = true;
+againBuild.locked = true;
+againBuild.lots[1]!.owner = "a";
+againBuild.lots[3]!.owner = "a";
+assert.deepEqual(buildChoices(againBuild, "a"), [1, 3]);
+againBuild.seats[0]!.cash = 40;
+assert.deepEqual(buildChoices(againBuild, "a"), []);
+
+const luck = table();
+luck.seats[0]!.pos = 7;
+apply(luck, "a", { type: "roll" }, now, () => 3 / 8, () => 1);
+assert.match(luck.log[0] ?? "", /in luck/);
+assert.notEqual(luck.phase, "chest");
+
+const shop = table();
+shop.seats[0]!.pos = 7;
+apply(shop, "a", { type: "roll" }, now, () => 1 / 8, () => 1);
+assert.equal(shop.phase, "card");
+apply(shop, "a", { type: "cardPick", space: 1 }, now, stay);
+apply(shop, "a", { type: "cardConfirm" }, now, stay);
+assert.equal(shop.lots[1]?.owner, "a");
+assert.equal(shop.seats[0]?.cash, 900);
+assert.match(shop.log[0] ?? "", /bought Brixton for £100/);
+
+const shopPass = table();
+shopPass.seats[0]!.pos = 7;
+apply(shopPass, "a", { type: "roll" }, now, () => 1 / 8, () => 1);
+apply(shopPass, "a", { type: "cardPass" }, now, stay);
+assert.equal(shopPass.phase, "turn");
+assert.equal(shopPass.lots[1]?.owner, null);
+assert.equal(shopPass.seats[0]?.cash, 1000);
+
+const annex = table();
+annex.seats[0]!.pos = 7;
+annex.lots[1]!.owner = "a";
+apply(annex, "a", { type: "roll" }, now, () => 5 / 8, () => 1);
+assert.equal(annex.phase, "card");
+apply(annex, "a", { type: "cardPick", space: 1 }, now, stay);
+apply(annex, "a", { type: "cardConfirm" }, now, stay);
+assert.equal(annex.lots[1]?.annex, 1);
+assert.equal(rentAmount(annex, 1), 35);
+
+const plain = table();
+plain.settings.partyChest = false;
+plain.settings.chestInstead = "gone";
+plain.seats[0]!.pos = 1;
+apply(plain, "a", { type: "roll" }, now, () => 0, () => 1);
+assert.equal(plain.seats[0]?.pos, 2);
+assert.notEqual(plain.phase, "chest");
+
+const sixCard = table();
+sixCard.seats[0]!.pos = 2;
+apply(sixCard, "a", { type: "roll" }, now + 2000, () => 0, () => 6);
+assert.equal(sixCard.seats[0]?.pos, 8);
+assert.equal(sixCard.phase, "turn");
+assert.equal(sixCard.held, true);
+assert.match(sixCard.fortune?.text ?? "", /found £25/);
+assert.match(sixCard.log[0] ?? "", /found £25/);
+assert.equal(sixCard.log.some((line) => line.includes("rolls again")), false);
+
+const sixPick = table();
+sixPick.seats[0]!.pos = 2;
+apply(sixPick, "a", { type: "roll" }, now + 2000, () => 1 / 8, () => 6);
+assert.equal(sixPick.phase, "card");
+assert.match(sixPick.log[0] ?? "", /draws Online shop/);
+
+const jailedAuction = table();
+jailedAuction.lots[1]!.owner = "a";
+jailedAuction.lots[3]!.owner = "b";
+jailedAuction.seats[1]!.jail = 3;
+jailedAuction.seats[0]!.pos = 23;
+apply(jailedAuction, "a", { type: "roll" }, now, () => 0);
+assert.notEqual(jailedAuction.phase, "auction");
+assert.equal(jailedAuction.auction, null);
+assert.equal(jailedAuction.lots[1]?.owner, "a");
+assert.equal(jailedAuction.lots[3]?.owner, "b");
+assert.match(jailedAuction.log.join(" "), /passes the auction/);
+
+const bots = emptyTable("a", "Ada", now);
+addSeat(bots, "b", "Bea", now);
+addBots(bots, 2, now);
+assert.equal(bots.seats.filter((seat) => seat.bot).length, 2);
+apply(bots, "a", { type: "start" }, now, stay);
+const botTurn = bots.seats.findIndex((seat) => seat.bot);
+bots.turn = botTurn;
+bots.phase = "turn";
+bots.locked = false;
+bots.held = false;
+bots.turnStartedAt = now - 4000;
+assert.equal(tick(bots, now, [], () => 1), true);
+assert.notEqual(bots.seats[botTurn]?.pos, 0);
+
+console.log("board checks ok");

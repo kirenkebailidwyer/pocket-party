@@ -1,0 +1,989 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { buzz, click, sfx } from "../feedback.ts";
+import {
+  bugPoints,
+  bugTune,
+  cutTolerance,
+  encodeGuesses,
+  moneyLayouts,
+  fastPoints,
+  fastTune,
+  frogTarget,
+  memoryTune,
+  mulberry32,
+  numberPoints,
+  numberQuestion,
+  scoreHeight,
+  scorePlacement,
+  scoreSimon,
+  scoreTrace,
+  simonPlan,
+  stackTarget,
+  fromPoints,
+  NUMBER_MS,
+  type Difficulty,
+  type GameOutcome,
+  type SimonAction,
+} from "../shared/party.ts";
+import type { GameProps } from "./types.ts";
+
+function useFinish(onComplete: (outcome: GameOutcome) => void) {
+  const ref = useRef(onComplete);
+  ref.current = onComplete;
+  const done = useRef(false);
+  const finish = useRef((value: number | GameOutcome) => {
+    if (done.current) return;
+    done.current = true;
+    ref.current(typeof value === "number" ? fromPoints(value) : value);
+  });
+  return finish.current;
+}
+
+export function StackGame({ difficulty, seed, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const target = stackTarget(difficulty);
+  const speed = difficulty === "easy" ? 1.25 : difficulty === "hard" ? 2.5 : 1.8;
+  const [layers, setLayers] = useState([{ center: 50, width: 42 }]);
+  const [x, setX] = useState(50);
+  const xRef = useRef(50);
+  const layersRef = useRef(layers);
+  layersRef.current = layers;
+
+  useEffect(() => {
+    const t0 = performance.now();
+    let raf = 0;
+    const frame = (now: number) => {
+      const width = layersRef.current[layersRef.current.length - 1]?.width ?? 42;
+      const pace = speed + layersRef.current.length * (difficulty === "hard" ? 0.28 : 0.16);
+      const next = 50 + Math.sin(((now - t0) / 1000) * pace + seed) * Math.max(8, 40 - width / 2);
+      xRef.current = next;
+      setX(next);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [difficulty, seed, speed]);
+
+  function drop() {
+    const current = layersRef.current;
+    const prev = current[current.length - 1];
+    if (!prev) return;
+    const width = prev.width;
+    const left = xRef.current - width / 2;
+    const right = xRef.current + width / 2;
+    const overlapLeft = Math.max(left, prev.center - prev.width / 2);
+    const overlapRight = Math.min(right, prev.center + prev.width / 2);
+    const overlap = overlapRight - overlapLeft;
+    const placed = current.length - 1;
+    if (overlap < 7) {
+      finish(scoreHeight(placed, target));
+      return;
+    }
+    const next = [...current, { center: (overlapLeft + overlapRight) / 2, width: overlap }];
+    if (next.length - 1 >= target) {
+      setLayers(next);
+      finish(100);
+      return;
+    }
+    setLayers(next);
+  }
+
+  const top = layers[layers.length - 1];
+  return (
+    <button type="button" className="plain-play" data-testid="stack-drop" onPointerDown={(event) => { event.preventDefault(); drop(); }}>
+      <div className="tower-well">
+        {layers.map((layer, index) => (
+          <i key={index} style={{ left: `${layer.center - layer.width / 2}%`, width: `${layer.width}%`, bottom: `${index * 22}px` }} />
+        ))}
+        {top ? <i className="mover" style={{ left: `${x - top.width / 2}%`, width: `${top.width}%` }} /> : null}
+      </div>
+      <p>Placed {Math.max(0, layers.length - 1)} / {target}</p>
+    </button>
+  );
+}
+
+export function BugTap({ seed, difficulty, initialElapsedMs, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const tune = bugTune(difficulty);
+  const plan = useRef(billPlan(seed, tune)).current;
+  const [alive, setAlive] = useState<number[]>([]);
+  const [left, setLeft] = useState(tune.ms);
+  const scoreRef = useRef({ red: 0, green: 0 });
+  const [net, setNet] = useState(0);
+  const gone = useRef(new Set<number>());
+
+  useEffect(() => {
+    const t0 = performance.now() - Math.min(initialElapsedMs, tune.ms);
+    let dead = false;
+    const end = () => {
+      if (dead) return;
+      dead = true;
+      const total = scoreRef.current.green;
+      finish({
+        native: total,
+        text: String(total),
+        better: "higher",
+        lines: [
+          { label: "Green", text: String(scoreRef.current.green) },
+          { label: "Red", text: String(scoreRef.current.red) },
+        ],
+        points: bugPoints(total, difficulty),
+      });
+    };
+    let raf = 0;
+    const frame = (now: number) => {
+      if (dead) return;
+      const elapsed = now - t0;
+      setLeft(Math.max(0, tune.ms - elapsed));
+      if (elapsed >= tune.ms) {
+        end();
+        return;
+      }
+      const ids = plan.filter((bill) => elapsed >= bill.at && elapsed < bill.at + tune.life && !gone.current.has(bill.id)).map((bill) => bill.id);
+      setAlive((current) => (current.length === ids.length && current.every((id, index) => id === ids[index]) ? current : ids));
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    const backup = window.setTimeout(end, Math.max(500, tune.ms - Math.min(initialElapsedMs, tune.ms)));
+    return () => {
+      dead = true;
+      cancelAnimationFrame(raf);
+      window.clearTimeout(backup);
+    };
+  }, [difficulty, finish, initialElapsedMs, plan, tune.life, tune.ms]);
+
+  return (
+    <div className="bug-field" data-testid="bug-field">
+      {plan.filter((bill) => alive.includes(bill.id)).map((bill) => (
+        <button
+          key={bill.id}
+          type="button"
+          className={bill.green ? "bill is-real" : "bill is-fake"}
+          data-testid="bug"
+          data-color={bill.green ? "green" : "red"}
+          style={{ left: `${bill.x}%`, ["--life" as string]: `${tune.life}ms`, ["--spin" as string]: `${bill.spin}deg` }}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            if (gone.current.has(bill.id)) return;
+            gone.current.add(bill.id);
+            if (bill.green) {
+              scoreRef.current.green += 1;
+              sfx("till");
+            } else scoreRef.current.red += 1;
+            setNet(scoreRef.current.green);
+            setAlive((ids) => ids.filter((id) => id !== bill.id));
+          }}
+        >
+          <img src={bill.green ? "/notes/real.webp" : "/notes/fake.webp"} alt="" />
+        </button>
+      ))}
+      <p className="readout" data-testid="bug-score">{net} · {(left / 1000).toFixed(0)}s</p>
+    </div>
+  );
+}
+
+function billPlan(seed: number, tune: { ms: number; gap: number; greenChance: number }): { id: number; at: number; x: number; green: boolean; spin: number }[] {
+  const rand = mulberry32(seed || 1);
+  const bills: { id: number; at: number; x: number; green: boolean; spin: number }[] = [];
+  let at = 360;
+  let id = 1;
+  while (at < tune.ms - 200) {
+    bills.push({ id, at, x: 8 + rand() * 72, green: rand() > tune.greenChance, spin: rand() * 28 - 14 });
+    id += 1;
+    at += tune.gap * (0.8 + rand() * 0.4);
+  }
+  return bills;
+}
+
+export function CrazyCutters({ seed, difficulty, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const shapes = useRef(cutShapes(seed)).current;
+  const [round, setRound] = useState(0);
+  const [scores, setScores] = useState<number[]>([]);
+  const [shown, setShown] = useState<number | null>(null);
+  const scoresRef = useRef<number[]>([]);
+  const shownRef = useRef<number | null>(null);
+  const step = useRef(0);
+  scoresRef.current = scores;
+  shownRef.current = shown;
+  const points = useRef<{ x: number; y: number }[]>([]);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const shape = shapes[round] ?? shapes[0];
+
+  useEffect(() => {
+    const timer = window.setTimeout(next, 7000);
+    return () => window.clearTimeout(timer);
+  }, [round]);
+
+  function paint(canvas: HTMLCanvasElement) {
+    const context = canvas.getContext("2d");
+    if (!context || !shape) return;
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(1, Math.floor(rect.width));
+    const height = Math.max(1, Math.floor(rect.height));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#f6f1e4";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = "#8a7040";
+    context.lineWidth = 3;
+    context.setLineDash([6, 7]);
+    context.beginPath();
+    shape.forEach((point, index) => {
+      const x = point.x * canvas.width;
+      const y = point.y * canvas.height;
+      if (index === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    });
+    const first = shape[0];
+    const last = shape[shape.length - 1];
+    if (first && last && Math.hypot(first.x - last.x, first.y - last.y) < 0.08) context.closePath();
+    context.stroke();
+    context.setLineDash([]);
+    context.strokeStyle = "#1a4fd6";
+    context.lineWidth = 3;
+    context.shadowBlur = 0;
+    context.beginPath();
+    points.current.forEach((point, index) => {
+      if (index === 0) context.moveTo(point.x, point.y);
+      else context.lineTo(point.x, point.y);
+    });
+    context.stroke();
+  }
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas) paint(canvas);
+  });
+
+  function addPoint(event: ReactPointerEvent<HTMLCanvasElement>) {
+    if (shown != null) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    points.current.push({ x: event.clientX - rect.left, y: event.clientY - rect.top });
+    paint(event.currentTarget);
+  }
+
+  function lift() {
+    if (shown != null) return;
+    const canvas = canvasRef.current;
+    const outline = shape ?? [];
+    const drawn = points.current;
+    let dist = 0.2;
+    let coverage = 0;
+    if (canvas && drawn.length > 0 && outline.length > 0) {
+      const samples = drawn.map((point) => ({ x: point.x / canvas.width, y: point.y / canvas.height }));
+      dist = samples.reduce((sum, point) => sum + nearest(point, outline), 0) / samples.length;
+      const hits = outline.filter((point) => samples.some((sample) => Math.hypot(sample.x - point.x, sample.y - point.y) < 0.032));
+      coverage = hits.length / outline.length;
+    }
+    setShown(scoreTrace(dist, coverage, cutTolerance(difficulty)));
+  }
+
+  function next() {
+    if (step.current !== round) return;
+    step.current = round + 1;
+    const scored = [...scoresRef.current, shownRef.current ?? 0];
+    points.current = [];
+    shownRef.current = null;
+    scoresRef.current = scored;
+    setShown(null);
+    if (round >= 2) {
+      const average = Math.round(scored.reduce((sum, value) => sum + value, 0) / scored.length);
+      finish({
+        native: average,
+        text: `${average}%`,
+        better: "higher",
+        lines: [
+          ...scored.map((value, index) => ({ label: `Shape ${index + 1}`, text: `${value}%` })),
+          { label: "Average", text: `${average}%` },
+        ],
+        points: average,
+      });
+      return;
+    }
+    setScores(scored);
+    setRound(round + 1);
+  }
+
+  return (
+    <div className="cutter">
+      <p>Signature {round + 1} of 3</p>
+      <canvas
+        ref={canvasRef}
+        data-testid="cut-canvas"
+        onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); addPoint(event); }}
+        onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) addPoint(event); }}
+        onPointerUp={lift}
+      />
+      {shown != null ? <p data-testid="cut-percent">{shown}% match</p> : <p>Draw, then lift</p>}
+      {shown != null ? <button type="button" className="primary" data-testid="cut-next" onClick={next}>Next signature</button> : null}
+    </div>
+  );
+}
+
+function cutShapes(seed: number): { x: number; y: number }[][] {
+  const wave = (amp: number, freq: number) => Array.from({ length: 48 }, (_, i) => {
+    const t = i / 47;
+    return { x: 0.12 + t * 0.76, y: 0.55 + Math.sin(t * Math.PI * freq) * amp };
+  });
+  const note = [
+    { x: 0.18, y: 0.22 }, { x: 0.82, y: 0.22 }, { x: 0.82, y: 0.78 }, { x: 0.18, y: 0.78 },
+  ];
+  const oval = Array.from({ length: 36 }, (_, i) => ({ x: 0.5 + Math.cos((i / 36) * Math.PI * 2) * 0.34, y: 0.5 + Math.sin((i / 36) * Math.PI * 2) * 0.22 }));
+  const loop = Array.from({ length: 42 }, (_, i) => {
+    const t = (i / 42) * Math.PI * 2;
+    return { x: 0.5 + Math.cos(t) * 0.28 + Math.cos(2 * t) * 0.06, y: 0.5 + Math.sin(t) * 0.22 };
+  });
+  const flourish = Array.from({ length: 40 }, (_, i) => {
+    const t = i / 39;
+    return { x: 0.14 + t * 0.72, y: 0.62 - Math.sin(t * Math.PI) * 0.34 + Math.sin(t * Math.PI * 3) * 0.06 };
+  });
+  const vault = [
+    { x: 0.22, y: 0.28 }, { x: 0.5, y: 0.16 }, { x: 0.78, y: 0.28 }, { x: 0.78, y: 0.72 }, { x: 0.5, y: 0.84 }, { x: 0.22, y: 0.72 },
+  ];
+  const bank = [wave(0.16, 2), wave(0.22, 3), note, oval, loop, flourish, vault];
+  const rand = mulberry32(seed || 1);
+  const bag = [...bank];
+  return [0, 1, 2].map(() => {
+    const index = Math.floor(rand() * bag.length);
+    return bag.splice(index, 1)[0] ?? oval;
+  });
+}
+
+function nearest(point: { x: number; y: number }, outline: { x: number; y: number }[]): number {
+  return outline.reduce((best, other) => Math.min(best, Math.hypot(point.x - other.x, point.y - other.y)), 1);
+}
+
+export function SimonSays({ seed, difficulty, sample, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const plan = useRef(simonPlan(seed, difficulty)).current;
+  const [index, setIndex] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const correctRef = useRef(0);
+  const indexRef = useRef(0);
+  const action = plan.actions[index];
+
+  useEffect(() => {
+    if (!action) {
+      finish(scoreSimon(correctRef.current, plan.actions.length));
+      return;
+    }
+    const timer = window.setTimeout(() => settle(action === "dont"), plan.ms);
+    return () => window.clearTimeout(timer);
+    function settle(ok: boolean) {
+      if (indexRef.current !== index) return;
+      if (ok) correctRef.current += 1;
+      const next = index + 1;
+      indexRef.current = next;
+      setCorrect(correctRef.current);
+      setIndex(next);
+    }
+  }, [action, finish, index, plan.actions.length, plan.ms]);
+
+  function act(kind: SimonAction) {
+    if (kind !== action) {
+      indexRef.current = index + 1;
+      setIndex(index + 1);
+      return;
+    }
+    if (kind === "hold") return;
+    indexRef.current = index + 1;
+    correctRef.current += 1;
+    setCorrect(correctRef.current);
+    setIndex(index + 1);
+  }
+
+  useEffect(() => {
+    if (action !== "shake" && action !== "tilt-left" && action !== "tilt-right") return;
+    let raf = 0;
+    const started = { gamma: sample.current.gamma };
+    const frame = () => {
+      if (action === "shake" && sample.current.impulse > 8) {
+        sample.current.impulse = 0;
+        act("shake");
+        return;
+      }
+      const delta = sample.current.gamma - started.gamma;
+      if (action === "tilt-left" && delta < -12) {
+        act("tilt-left");
+        return;
+      }
+      if (action === "tilt-right" && delta > 12) {
+        act("tilt-right");
+        return;
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [action, sample]);
+
+  const labels: Record<SimonAction, string> = {
+    left: "Tap left",
+    right: "Tap right",
+    both: "Tap both",
+    shake: "Shake",
+    up: "Swipe up",
+    down: "Swipe down",
+    dont: "Don't tap!",
+    "tilt-left": "Tilt left",
+    "tilt-right": "Tilt right",
+    hold: "Hold",
+  };
+
+  return (
+    <div className="simon" data-testid="simon" onPointerDown={(event) => swipe(event, act)} onPointerUp={(event) => swipeEnd(event, act)}>
+      <p data-testid="simon-prompt" data-action={action ?? "done"}>{action ? labels[action] : "Done"}</p>
+      <p>{correct} right</p>
+      <div className="simon-grid">
+        <button type="button" data-testid="simon-left" onPointerDown={(event) => { event.stopPropagation(); act("left"); }}>Left</button>
+        <button type="button" data-testid="simon-right" onPointerDown={(event) => { event.stopPropagation(); act("right"); }}>Right</button>
+        <button type="button" data-testid="simon-both" onPointerDown={(event) => { event.stopPropagation(); act("both"); }}>Both</button>
+        <button type="button" data-testid="simon-shake" onPointerDown={(event) => { event.stopPropagation(); act("shake"); }}>Shake</button>
+        <button type="button" data-testid="simon-up" onPointerDown={(event) => { event.stopPropagation(); act("up"); }}>Up</button>
+        <button type="button" data-testid="simon-down" onPointerDown={(event) => { event.stopPropagation(); act("down"); }}>Down</button>
+        <button type="button" data-testid="simon-tilt-left" onPointerDown={(event) => { event.stopPropagation(); act("tilt-left"); }}>Tilt left</button>
+        <button type="button" data-testid="simon-tilt-right" onPointerDown={(event) => { event.stopPropagation(); act("tilt-right"); }}>Tilt right</button>
+        <button
+          type="button"
+          data-testid="simon-hold"
+          onPointerDown={(event) => {
+            event.stopPropagation();
+            const target = event.currentTarget;
+            const timer = window.setTimeout(() => act("hold"), 500);
+            const up = () => { window.clearTimeout(timer); target.removeEventListener("pointerup", up); };
+            target.addEventListener("pointerup", up);
+          }}
+        >
+          Hold
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const swipeStart = { x: 0, y: 0, on: false };
+
+function swipe(event: ReactPointerEvent<HTMLDivElement>, _act: (kind: SimonAction) => void) {
+  swipeStart.x = event.clientX;
+  swipeStart.y = event.clientY;
+  swipeStart.on = true;
+}
+
+function swipeEnd(event: ReactPointerEvent<HTMLDivElement>, act: (kind: SimonAction) => void) {
+  if (!swipeStart.on) return;
+  swipeStart.on = false;
+  const dx = event.clientX - swipeStart.x;
+  const dy = event.clientY - swipeStart.y;
+  if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) act(dy < 0 ? "up" : "down");
+}
+
+export function MemoryMatch({ seed, difficulty, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const [round, setRound] = useState(0);
+  const [scores, setScores] = useState<number[]>([]);
+
+  function scored(value: number) {
+    const next = [...scores, value];
+    if (round >= 2) {
+      const average = Math.round(next.reduce((sum, item) => sum + item, 0) / next.length);
+      finish({
+        native: average,
+        text: `${average}%`,
+        better: "higher",
+        lines: [
+          ...next.map((item, index) => ({ label: `Round ${index + 1}`, text: `${item}%` })),
+          { label: "Average", text: `${average}%` },
+        ],
+        points: average,
+      });
+      return;
+    }
+    setScores(next);
+    setRound(round + 1);
+  }
+
+  return (
+    <div className="memory">
+      <p>Round {round + 1} of 3</p>
+      <MemoryRound key={`${seed}-${round}`} seed={seed + round * 17} difficulty={difficulty} onScored={scored} />
+    </div>
+  );
+}
+
+function MemoryRound({ seed, difficulty, onScored }: { seed: number; difficulty: Difficulty; onScored: (percent: number) => void }) {
+  const tune = memoryTune(difficulty);
+  const layout = useRef(memoryLayout(seed, tune.pieces)).current;
+  const [phase, setPhase] = useState<"show" | "place" | "score">("show");
+  const [placed, setPlaced] = useState<{ id: number; x: number; y: number }[]>([]);
+  const placedRef = useRef(placed);
+  placedRef.current = placed;
+  const drag = useRef<number | null>(null);
+  const [result, setResult] = useState<number | null>(null);
+  const [shown, setShown] = useState(0);
+  const sent = useRef(false);
+
+  useEffect(() => {
+    if (phase !== "show") return;
+    const timer = window.setTimeout(() => setPhase("place"), tune.showMs);
+    return () => window.clearTimeout(timer);
+  }, [phase, tune.showMs]);
+
+  useEffect(() => {
+    if (phase !== "place") return;
+    const timer = window.setTimeout(scoreNow, tune.placeMs);
+    return () => window.clearTimeout(timer);
+  }, [phase, tune.placeMs]);
+
+  useEffect(() => {
+    if (result == null) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - t0) / 700);
+      setShown(Math.round(result * t));
+      if (t < 1) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [result]);
+
+  function scoreNow() {
+    if (sent.current) return;
+    sent.current = true;
+    const errors = layout.map((slot) => {
+      const piece = placedRef.current.find((item) => item.id === slot.id);
+      if (!piece) return 1;
+      return Math.hypot(piece.x - slot.x, piece.y - slot.y);
+    });
+    setResult(scorePlacement(errors, 0.22));
+    setPhase("score");
+  }
+
+  const pieces = phase === "show"
+    ? layout
+    : layout.map((slot) => {
+      const at = placed.find((item) => item.id === slot.id) ?? { id: slot.id, x: slot.homeX, y: slot.homeY };
+      return { ...slot, x: at.x, y: at.y };
+    });
+
+  return (
+    <>
+      <div
+        className="memory-stage"
+        data-testid="memory-board"
+        onPointerMove={(event) => {
+          if (drag.current == null || phase !== "place") return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / rect.width;
+          const y = (event.clientY - rect.top) / rect.height;
+          const id = drag.current;
+          setPlaced((prev) => [...prev.filter((item) => item.id !== id), { id, x, y }]);
+        }}
+        onPointerUp={() => { drag.current = null; }}
+      >
+        {pieces.map((piece) => (
+          <button
+            key={piece.id}
+            type="button"
+            className={`piece shape-${piece.shape}`}
+            data-testid="memory-piece"
+            style={{ left: `${piece.x * 100}%`, top: `${piece.y * 100}%` }}
+            onPointerDown={(event) => {
+              if (phase !== "place") return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              drag.current = piece.id;
+            }}
+          />
+        ))}
+      </div>
+      <p>{phase === "show" ? "Remember" : phase === "place" ? "Drag them back" : "Accuracy"}</p>
+      {phase === "place" ? <button type="button" className="primary" data-testid="memory-done" onClick={scoreNow}>Done</button> : null}
+      {phase === "score" ? <p className="count-up" data-testid="memory-percent">{shown}%</p> : null}
+      {phase === "score" && result != null && shown === result ? (
+        <button type="button" className="primary" data-testid="memory-next" onClick={() => onScored(result)}>Next</button>
+      ) : null}
+    </>
+  );
+}
+
+function memoryLayout(seed: number, count: number) {
+  const rand = mulberry32(seed || 1);
+  const spots = [
+    { x: 0.25, y: 0.28 },
+    { x: 0.72, y: 0.26 },
+    { x: 0.3, y: 0.62 },
+    { x: 0.7, y: 0.66 },
+    { x: 0.48, y: 0.44 },
+  ];
+  return Array.from({ length: count }, (_, id) => ({
+    id,
+    shape: (["circle", "square", "triangle"] as const)[id % 3],
+    x: spots[id]?.x ?? 0.5,
+    y: spots[id]?.y ?? 0.5,
+    homeX: 0.15 + id * 0.18,
+    homeY: 0.88,
+  })).map((slot) => ({ ...slot, x: slot.x + (rand() - 0.5) * 0.04, y: slot.y + (rand() - 0.5) * 0.04 }));
+}
+
+export function FrogHop({ difficulty, seed, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const target = frogTarget(difficulty);
+  const [jumps, setJumps] = useState(0);
+  const [bar, setBar] = useState(50);
+  const jumpsRef = useRef(0);
+  const barRef = useRef(50);
+  const overRef = useRef(false);
+
+  useEffect(() => {
+    const t0 = performance.now();
+    let raf = 0;
+    const frame = (now: number) => {
+      const speed = (difficulty === "easy" ? 1.5 : difficulty === "hard" ? 2.8 : 2.1) + jumpsRef.current * 0.18;
+      const x = 50 + Math.sin(((now - t0) / 1000) * speed + seed) * 38;
+      barRef.current = x;
+      overRef.current = Math.abs(x - 50) < (difficulty === "easy" ? 8 : difficulty === "hard" ? 14 : 11);
+      setBar(x);
+      if (now - t0 > 20000) {
+        finish(scoreHeight(jumpsRef.current, target));
+        return;
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    const timer = window.setTimeout(() => finish(scoreHeight(jumpsRef.current, target)), 20000);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [difficulty, finish, seed, target]);
+
+  function hop() {
+    if (overRef.current) {
+      finish(scoreHeight(jumpsRef.current, target));
+      return;
+    }
+    jumpsRef.current += 1;
+    setJumps(jumpsRef.current);
+    if (jumpsRef.current >= target) finish(100);
+  }
+
+  return (
+    <button type="button" className="plain-play" data-testid="frog-jump" onPointerDown={(event) => { event.preventDefault(); hop(); }}>
+      <div className="rope-lane">
+        <i style={{ left: `${bar}%` }} />
+        <b data-testid="frog">Frog</b>
+      </div>
+      <p>{jumps} / {target}</p>
+    </button>
+  );
+}
+
+export function FastTap({ difficulty, initialElapsedMs, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const tune = fastTune(difficulty);
+  const [taps, setTaps] = useState(0);
+  const [left, setLeft] = useState(tune.ms);
+  const [count, setCount] = useState(3);
+  const [live, setLive] = useState(false);
+  const [flights, setFlights] = useState<{ id: number; x: number; y: number; coin: boolean }[]>([]);
+  const tapsRef = useRef(0);
+  const down = useRef(new Set<number>());
+  const lastTap = useRef(0);
+
+  useEffect(() => {
+    setCount(3);
+    let left = 3;
+    const timer = window.setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        window.clearInterval(timer);
+        setLive(true);
+        return;
+      }
+      setCount(left);
+    }, 700);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!live) return;
+    const t0 = performance.now() - Math.min(initialElapsedMs, tune.ms);
+    const remain = Math.max(400, tune.ms - Math.min(initialElapsedMs, tune.ms));
+    const timer = window.setTimeout(() => {
+      const count = tapsRef.current;
+      finish({
+        native: count,
+        text: `£${count}`,
+        better: "higher",
+        lines: [{ label: "Counted", text: `£${count}` }],
+        points: fastPoints(count, difficulty),
+      });
+    }, remain);
+    let raf = 0;
+    const frame = (now: number) => {
+      const elapsed = now - t0;
+      setLeft(Math.max(0, tune.ms - elapsed));
+      if (elapsed < tune.ms) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [difficulty, finish, initialElapsedMs, live, tune.ms]);
+
+  function press(pointerId: number, downNow: boolean, point?: { x: number; y: number }) {
+    if (!live) return;
+    if (downNow) {
+      down.current.add(pointerId);
+      if (down.current.size === 1) {
+        tapsRef.current += 1;
+        const id = tapsRef.current;
+        const now = performance.now();
+        const gap = now - lastTap.current;
+        lastTap.current = now;
+        const burst = gap > 0 && gap < 140 ? 4 : gap < 260 ? 3 : 2;
+        click();
+        setTaps(id);
+        setFlights((items) => [
+          ...items,
+          ...Array.from({ length: burst }, (_, index) => ({
+            id: id * 10 + index,
+            x: (point?.x ?? 50) + (index - 1) * 6,
+            y: point?.y ?? 60,
+            coin: (id + index) % 2 === 0,
+          })),
+        ].slice(-24));
+      }
+      return;
+    }
+    down.current.delete(pointerId);
+  }
+
+  return (
+    <div
+      className="cash-register"
+      data-testid="fast-pad"
+      onPointerDown={(event) => {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const rect = event.currentTarget.getBoundingClientRect();
+        press(event.pointerId, true, { x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100 });
+      }}
+      onPointerUp={(event) => press(event.pointerId, false)}
+      onPointerCancel={(event) => press(event.pointerId, false)}
+    >
+      {live ? null : <p className="big-score" data-testid="cash-count">{count}</p>}
+      <button type="button" className="register-key">TAP</button>
+      {flights.map((item) => <i key={item.id} className={item.coin ? "fly-cash is-coin" : "fly-cash is-bill"} style={{ left: `${item.x}%`, top: `${item.y}%` }} />)}
+      <strong className="brass-counter">£{taps}</strong>
+      <span>One finger · {(left / 1000).toFixed(1)}s</span>
+    </div>
+  );
+}
+
+export function NumberDash({ seed, difficulty, initialElapsedMs, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const [index, setIndex] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [wrong, setWrong] = useState(0);
+  const [left, setLeft] = useState(NUMBER_MS);
+  const [mark, setMark] = useState<"tick" | "cross" | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const correctRef = useRef(0);
+  const wrongRef = useRef(0);
+  const wait = useRef(0);
+  const question = numberQuestion(seed, index, difficulty);
+
+  useEffect(() => {
+    const t0 = performance.now() - Math.min(initialElapsedMs, NUMBER_MS);
+    const timer = window.setInterval(() => {
+      const remain = NUMBER_MS - (performance.now() - t0);
+      setLeft(Math.max(0, remain));
+      if (remain <= 0) {
+        window.clearInterval(timer);
+        const right = correctRef.current - wrongRef.current;
+        finish({
+          native: right,
+          text: String(right),
+          better: "higher",
+          lines: [
+            { label: "Right", text: String(correctRef.current) },
+            { label: "Wrong", text: String(wrongRef.current) },
+            { label: "Final", text: String(right) },
+          ],
+          points: numberPoints(Math.max(0, right), difficulty),
+        });
+      }
+    }, 200);
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(wait.current);
+    };
+  }, [difficulty, finish, initialElapsedMs]);
+
+  function pick(choice: number) {
+    if (mark) return;
+    setPicked(choice);
+    const ok = choice === question.answer;
+    if (ok) {
+      correctRef.current += 1;
+      setCorrect(correctRef.current);
+      sfx("till");
+    } else {
+      wrongRef.current += 1;
+      setWrong(wrongRef.current);
+      buzz(30);
+    }
+    setMark(ok ? "tick" : "cross");
+    wait.current = window.setTimeout(() => {
+      setMark(null);
+      setPicked(null);
+      setIndex((value) => value + 1);
+    }, 320);
+  }
+
+  return (
+    <div className="dash desk wood">
+      <i className="pen" aria-hidden="true" />
+      <p className="readout">{Math.ceil(left / 1000)}s · {correct} right · {wrong} wrong</p>
+      <div className="receipts" data-testid="rent-desk">
+        <article className="receipt"><small>Receipt</small><strong>{question.prompt}</strong></article>
+        <article className="receipt"><small>Working</small><strong>{picked == null ? "?" : picked}</strong></article>
+      </div>
+      <h2 data-testid="dash-prompt">{question.prompt}</h2>
+      {mark ? <p className={mark === "tick" ? "dash-mark tick" : "dash-mark cross"} data-testid="dash-mark">{mark === "tick" ? "✓" : "✗"}</p> : null}
+      <div className="dash-grid">
+        {question.choices.map((choice) => (
+          <button
+            key={`${index}-${choice}`}
+            type="button"
+            className="primary"
+            data-testid="dash-choice"
+            data-correct={choice === question.answer ? "1" : "0"}
+            onClick={() => pick(choice)}
+          >
+            {choice}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function QuickCount({ seed, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const rounds = useRef(moneyLayouts(seed)).current;
+  const guesses = useRef<number[]>([]);
+  const [round, setRound] = useState(0);
+  const [phase, setPhase] = useState<"count" | "show" | "ask" | "tally">("count");
+  const [n, setN] = useState(3);
+  const [typed, setTyped] = useState("");
+  const [seen, setSeen] = useState(0);
+  const [handed, setHanded] = useState(false);
+  const pack = rounds[round] ?? rounds[0];
+  const shelves = [16, 34, 52, 70];
+
+  useEffect(() => {
+    if (phase !== "count") return;
+    setN(3);
+    let left = 3;
+    const timer = window.setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        window.clearInterval(timer);
+        setPhase("show");
+        return;
+      }
+      setN(left);
+    }, 700);
+    return () => window.clearInterval(timer);
+  }, [phase, round]);
+
+  useEffect(() => {
+    if (phase !== "show" || !pack) return;
+    const timer = window.setTimeout(() => setPhase("ask"), pack.lightMs);
+    return () => window.clearTimeout(timer);
+  }, [pack, phase, round]);
+
+  useEffect(() => {
+    if (phase !== "tally" || !pack) return;
+    setSeen(0);
+    const timer = window.setInterval(() => {
+      setSeen((value) => {
+        if (value >= pack.coins.length) return value;
+        return value + 1;
+      });
+    }, 280);
+    return () => window.clearInterval(timer);
+  }, [pack, phase]);
+
+  function finishGuesses() {
+    if (handed) return;
+    setHanded(true);
+    const all = guesses.current;
+    finish({
+      native: encodeGuesses(all),
+      text: all.join(" "),
+      better: "higher",
+      lines: all.map((guess, index) => ({ label: `Round ${index + 1}`, text: String(guess) })),
+      points: 0,
+    });
+  }
+
+  function key(digit: string) {
+    if (digit === "⌫") {
+      setTyped((current) => current.slice(0, -1));
+      return;
+    }
+    setTyped((current) => {
+      const next = (current + digit).slice(0, 2);
+      const value = Number(next);
+      if (next.length === 2 || (next.length === 1 && value >= 2)) window.setTimeout(() => submitValue(value), 80);
+      return next;
+    });
+  }
+
+  function submitValue(value: number) {
+    if (guesses.current.length > round) return;
+    guesses.current = [...guesses.current, value];
+    setSeen(0);
+    setPhase("tally");
+  }
+
+  if (handed) return <p className="note" data-testid="count-done">Scores locked in.</p>;
+
+  return (
+    <div className={phase === "show" || phase === "tally" ? "vault-room is-lit" : "vault-room is-shut"} data-testid="count-game" data-phase={phase}>
+      <p>Round {round + 1} of 3</p>
+      {phase === "count" ? <p className="big-score">{n}</p> : null}
+      <div className="vault-light" />
+      <div className="vault-door-panel" />
+      <div className="shelves" data-testid="count-flash">
+        {shelves.map((top) => <i key={top} className="shelf" style={{ top: `${top}%` }} />)}
+        {phase === "show" || phase === "tally" ? pack?.coins.map((coin, index) => (
+          <b key={index} className={phase === "tally" && index < seen ? "vault-coin is-counted" : "vault-coin"} style={{ left: `${coin.x}%`, top: `${shelves[coin.shelf] ?? 16}%` }}>
+            {phase === "tally" && index < seen ? index + 1 : ""}
+          </b>
+        )) : null}
+      </div>
+      {phase === "ask" ? (
+        <>
+          <p className="vault-readout" data-testid="count-typed">{typed || "·"}</p>
+          <div className="numpad">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((digit) => (
+              <button key={digit} type="button" data-testid={`count-${digit}`} onPointerDown={(event) => { event.preventDefault(); key(digit); }}>{digit}</button>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {phase === "tally" && seen >= (pack?.coins.length ?? 0) ? (
+        <button type="button" className="primary" data-testid="count-next" onClick={() => { if (round >= 2) finishGuesses(); else { setTyped(""); setSeen(0); setRound(round + 1); setPhase("count"); } }}>Next</button>
+      ) : null}
+    </div>
+  );
+}

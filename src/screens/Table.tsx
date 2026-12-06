@@ -1,0 +1,1539 @@
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { MutableRefObject } from "react";
+import { ApiError, actTable, leaveRoom, pollTable, roomLink, shareOut, submitChestScore } from "../api.ts";
+import { SpaceIcon } from "../components/board-art.tsx";
+import { Cash, CashLine } from "../components/cash.tsx";
+import { MotionGate, MusicButton, MuteButton } from "../components/ui.tsx";
+import { buzz, press, sfx } from "../feedback.ts";
+import { GameRunner } from "../games/GameRunner.tsx";
+import { needsMotionPermission, type MotionChoice, type MotionSample } from "../motion.ts";
+import {
+  CHEST_COUNT_MS,
+  CHEST_PRIZE_HOLD_MS,
+  CHEST_SPIN_MS,
+  COUNTER_COLORS,
+  GROUP_INK,
+  REACTIONS,
+  SPACES,
+  TURN_MS,
+  buildChoices,
+  cardTargets,
+  chestReel,
+  faceOf,
+  fortuneTitle,
+  saleValue,
+  netWorth,
+  propertyCount,
+  rentAmount,
+  spotCell,
+  type ChestInstead,
+  type Command,
+  type Floor,
+  type RoundCap,
+  type SavedRoom,
+  type Seat,
+  type Space,
+  type Table,
+} from "../shared/board.ts";
+import { DICE_3D, THROW_MS, type Flick } from "../dice/timing.ts";
+import { ACTIVE_IDS, GAMES, type GameId } from "../shared/party.ts";
+
+const BoardDie = DICE_3D
+  ? lazy(() => import("../dice/board-die.tsx").then((mod) => ({ default: mod.BoardDie })))
+  : null;
+
+export function TableScreen({
+  code,
+  playerId,
+  choice,
+  onChoice,
+  sample,
+  live,
+  onExit,
+}: {
+  code: string;
+  playerId: string;
+  choice: MotionChoice;
+  onChoice: (choice: Exclude<MotionChoice, "unknown">) => void;
+  sample: MutableRefObject<MotionSample>;
+  live: boolean;
+  onExit: () => void;
+}) {
+  const [room, setRoom] = useState<SavedRoom | null>(null);
+  const [error, setError] = useState("");
+  const [fatal, setFatal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [focus, setFocus] = useState(-1);
+  const [buildAt, setBuildAt] = useState(-1);
+  const [clock, setClock] = useState(0);
+  const [speakUntil, setSpeakUntil] = useState(0);
+  const [cardAt, setCardAt] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [cool, setCool] = useState(0);
+  const sent = useRef("");
+  // Highest roll count seen. A poll that was sent before a roll can return
+  // after the roll's own response with the older table — if we applied it,
+  // the piece would snap back to its original space and the Roll button
+  // would come back, making the player roll again. Ignore any incoming
+  // state whose roll count is behind what we have already shown. A fresh
+  // match resets rolls to 0 with an empty move list, so that resets the
+  // guard instead of being treated as stale.
+  const maxRolls = useRef(0);
+  // Highest table revision seen. A poll sent before a pick (or a roll) can
+  // return after that pick's own response with the older table — ignore any
+  // incoming state whose revision is behind what we have already shown.
+  // Revisions only ever go up (a fresh match keeps counting), so unlike
+  // the roll guard this one never needs resetting.
+  const maxRev = useRef(0);
+  const applyRoom = (incoming: SavedRoom | null) => {
+    if (!incoming) return;
+    const incomingRev = incoming.table.rev ?? 0;
+    if (incomingRev < maxRev.current) return;
+    maxRev.current = incomingRev;
+    const incomingRolls = incoming.table.rolls ?? 0;
+    const incomingMoves = incoming.table.moves ?? [];
+    if (incomingRolls === 0 && incomingMoves.length === 0 && maxRolls.current > 0) {
+      maxRolls.current = 0;
+      setRoom(incoming);
+      return;
+    }
+    if (incomingRolls < maxRolls.current) return;
+    maxRolls.current = incomingRolls;
+    setRoom(incoming);
+  };
+
+  useEffect(() => {
+    let dead = false;
+    let timer = 0;
+    const tick = async () => {
+      try {
+        const data = await pollTable(code, playerId);
+        if (dead) return;
+        if (data.room) {
+          applyRoom(data.room);
+          setOffset(data.serverNow - Date.now());
+        }
+        setError("");
+      } catch (caught) {
+        if (dead) return;
+        if (caught instanceof ApiError && (caught.status === 404 || caught.status === 410)) {
+          setFatal(caught.message);
+          return;
+        }
+        setError(caught instanceof Error ? caught.message : "Reconnecting…");
+      }
+      if (!dead) timer = window.setTimeout(() => void tick(), 1000);
+    };
+    void tick();
+    return () => {
+      dead = true;
+      window.clearTimeout(timer);
+    };
+  }, [code, playerId]);
+
+  const view = useBoardView(room?.table ?? null);
+  // The lobby (and game-over) screen is driven by the server's own table,
+  // not the animated board view — so a stall in the animation layer can
+  // never hide the lobby. The board itself still uses the animated view.
+  const table = room && (room.table.phase === "lobby" || room.table.phase === "over")
+    ? room.table
+    : (view.table ?? room?.table ?? null);
+  const chest = table?.chest ?? null;
+  useEffect(() => {
+    const mode = table && table.phase !== "lobby" && table.phase !== "over" ? "board" : "";
+    document.body.dataset.mode = mode;
+    if (mode) document.documentElement.dataset.mode = mode;
+    else delete document.documentElement.dataset.mode;
+    return () => {
+      delete document.body.dataset.mode;
+      delete document.documentElement.dataset.mode;
+    };
+  }, [table]);
+  const turnCue = table && table.seats[table.turn]?.id === playerId && table.phase === "turn" ? `${playerId}:${table.turnStartedAt}` : "";
+  useEffect(() => {
+    if (!turnCue) return;
+    sfx("chime");
+    buzz(40);
+  }, [turnCue]);
+  useEffect(() => {
+    setBuildAt(-1);
+  }, [table?.turn, table?.rolls, table?.phase]);
+  useEffect(() => {
+    if (!room || room.table.phase === "lobby" || room.table.phase === "over") return;
+    const id = window.setInterval(() => setClock((value) => value + 1), 200);
+    return () => window.clearInterval(id);
+  }, [room?.table.phase]);
+  const spoken = view.animating ? "" : (room?.table.log[0] ?? "");
+  // A fortune card's popup sits on top of the announcement bubble, so the
+  // announcement never gets seen. Hold the card popup back for the
+  // announcement's 3.5 seconds, then show it.
+  const fortuneKey = table?.fortune && "kind" in table.fortune ? `${table.fortune.kind}:${table.fortune.text}` : "";
+  useEffect(() => {
+    if (table?.phase === "card" && fortuneKey) setCardAt((prev) => (prev === 0 ? Date.now() : prev));
+    else if (table?.phase !== "card") setCardAt(0);
+  }, [table?.phase, fortuneKey]);
+  const cardHold = table?.phase === "card" && fortuneKey !== "" && cardAt > 0 && Date.now() < cardAt + 3500;
+  useEffect(() => {
+    if (!spoken || /goes first|Waiting for players/.test(spoken)) return;
+    // Landing on Auction opens the auction desk with no announcement.
+    if (/opens the auction|chooses someone to trade with/.test(spoken)) return;
+    setSpeakUntil(Date.now() + (room && announcerFor(spoken, room.table) ? 3500 : 2500));
+  }, [spoken]);
+  useEffect(() => {
+    if (table?.phase === "over" && table.winnerId) sfx("win");
+  }, [table?.phase, table?.winnerId]);
+  void clock;
+
+  const sending = useRef(false);
+  async function send(command: Command) {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await actTable(code, playerId, command);
+      if (data.room) {
+        applyRoom(data.room);
+        setOffset(data.serverNow - Date.now());
+      }
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "That didn't work.");
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (fatal) {
+    return (
+      <div className="screen">
+        <section className="card stack">
+          <h2>Room closed</h2>
+          <p>{fatal}</p>
+          <button type="button" className="primary" onClick={onExit}>Home</button>
+        </section>
+      </div>
+    );
+  }
+  if (!room || !table) return <div className="screen"><p className="note">Opening the table…</p></div>;
+
+  const me = table.seats.find((seat) => seat.id === playerId) ?? null;
+  const holdingDie = DICE_3D && !view.toss && !view.animating && !!me && room.table.phase === "turn" && me.jail === 0 && canAct(room.table, me.id) && Date.now() >= speakUntil;
+
+  return (
+    <>
+      <div className="table-bg" aria-hidden="true" />
+      {table.phase !== "lobby" && table.phase !== "over" ? <BoardLife /> : null}
+      <TableErrorBoundary onExit={onExit}>
+      <div className="screen">
+      {table.phase === "lobby" || table.phase === "over" ? (
+        <>
+          <div className="top-row">
+            <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Leave</button>
+            <span className="hud-btns"><MusicButton /><MuteButton /></span>
+          </div>
+          {error ? <p className="error"><CashLine text={error} /></p> : null}
+          {table.phase === "lobby" ? (
+            <Lobby room={room} me={playerId} busy={busy} note={note} onSend={(command) => void send(command)} onShare={(mode) => void shareRoom(room.code, mode, setNote)} />
+          ) : (
+            <section className="card stack end-card" data-testid="winner">
+              {table.winnerId ? <Confetti /> : null}
+              <p className="eyebrow">Game over</p>
+              <h2>{table.seats.find((seat) => seat.id === table.winnerId)?.name ?? "Nobody"} wins</h2>
+              <p>{table.endNote}</p>
+              <WorthChart seats={table.seats} />
+              <ul className="plain end-stats">
+                {table.seats.map((seat) => (
+                  <li key={seat.id}>
+                    <b style={{ color: seat.hue }}>{seat.name}{seat.id === table.winnerId ? " · winner" : ""}</b>
+                    <small><Cash value={seat.cash} /> cash · <Cash value={netWorth(table, seat)} /> worth · {propertyCount(table, seat.id)} owned · {seat.chestWins ?? 0} chest {seat.chestWins === 1 ? "win" : "wins"}</small>
+                  </li>
+                ))}
+              </ul>
+              <div className="end-actions">
+                <button type="button" className="primary" data-testid="play-again" disabled={busy} onClick={() => { press(); void send({ type: "again" }); }}>Play again</button>
+                <button type="button" className="ghost" onClick={() => { press(); onExit(); }}>Home</button>
+              </div>
+            </section>
+          )}
+        </>
+      ) : null}
+      {table.phase !== "lobby" && table.phase !== "over" ? (
+        <div className="fit">
+          <div className="hud">
+            <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Leave</button>
+            <span>Goal <Cash value={table.settings.goal} /> · {table.settings.rounds ? `${Math.max(0, table.settings.rounds - table.lap)} rounds left` : "Unlimited"} · Overdraft {floorLabel(table.settings.floor)}</span>
+            <span className="hud-btns"><MusicButton /><MuteButton /></span>
+          </div>
+          {error ? <p className="error"><CashLine text={error} /></p> : null}
+          <ReactionBar cooling={cool > Date.now()} onReact={(text) => { setCool(Date.now() + 3000); press(); void send({ type: "react", text }); }} />
+          <Standing
+            hold={view.animating}
+            room={{ ...room, table: { ...table, reacts: room.table.reacts ?? [] } }}
+            activeId={room.table.seats[room.table.turn]?.id ?? ""}
+            now={Date.now() + offset}
+            timer={room.table.phase === "lobby" || room.table.phase === "over" || room.table.phase === "chest" ? null : Math.max(0, 1 - (Date.now() + offset - room.table.turnStartedAt) / TURN_MS)}
+            pickIds={room.table.phase === "auction" && room.table.auction?.step === "who" ? room.table.seats.filter((seat) => seat.id !== room.table.auction?.landerId && !seat.out && seat.jail <= 0 && propertyCount(room.table, seat.id) > 0).map((seat) => seat.id) : []}
+            onPickSeat={(id) => { if (me && room.table.auction?.step === "who" && room.table.auction.landerId === me.id) void send({ type: "auctionWho", playerId: id }); }}
+          />
+          <div className="board-slot">
+            {!view.animating && table.phase === "chest" && chest ? (
+              <ChestPlay
+                room={room}
+                playerId={playerId}
+                choice={choice}
+                onChoice={onChoice}
+                sample={sample}
+                live={live}
+                sent={sent}
+                offset={offset}
+                onReady={() => void send({ type: "ready" })}
+                onScored={(text) => {
+                  void submitChestScore(code, playerId, { native: Number(text.native), text: text.text }).then((data) => {
+                    if (data.room) {
+                      applyRoom(data.room);
+                      setOffset(data.serverNow - Date.now());
+                    }
+                  }).catch((caught) => setError(caught instanceof ApiError ? caught.message : "Score didn't save."));
+                }}
+              />
+            ) : (
+              <div className="track" data-testid="board">
+                {!view.animating && room.table.phase === "auction" && room.table.auction ? <AuctionDesk room={room} me={me?.id ?? ""} busy={busy} onSend={(command) => void send(command)} /> : null}
+                {DICE_3D && view.toss ? null : <Die face={view.dieFace} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} />}
+                {DICE_3D && BoardDie && (view.toss || holdingDie) ? (
+                  <Suspense fallback={null}>
+                    <BoardDie
+                      mode={view.toss ? "throw" : "hold"}
+                      face={view.toss?.die ?? 1}
+                      flick={view.toss?.flick ?? null}
+                      onFlick={(flick) => { press(); void send({ type: "roll", flick }); }}
+                    />
+                  </Suspense>
+                ) : null}
+                {view.animating ? null : <BankBubble table={room.table} />}
+                <Tiles
+                  room={room}
+                  positions={view.positions}
+                  pulse={new Set(view.animating ? [] : room.table.phase === "card" ? cardTargets(room.table) : room.table.phase === "auction" && room.table.auction ? auctionPulse(room.table) : me ? buildChoices(room.table, me.id) : [])}
+                  onPick={(index) => {
+                    const auction = room.table.auction;
+                    if (room.table.phase === "card" && me && cardTargets(room.table).includes(index) && canAct(room.table, me.id)) {
+                      void send({ type: "cardPick", space: index });
+                      return;
+                    }
+                    if (room.table.phase === "auction" && auction && me) {
+                      const actor = auction.step === "partner" ? auction.partnerId : auction.step === "lander" ? auction.landerId : "";
+                      if (me.id === actor && room.table.lots[index]?.owner === me.id) void send({ type: "auctionSelect", space: index });
+                      return;
+                    }
+                    if (me && buildChoices(room.table, me.id).includes(index)) {
+                      setBuildAt(index);
+                      setFocus(-1);
+                      return;
+                    }
+                    setFocus(index);
+                  }}
+                />
+                {view.animating || cardHold ? null : (
+                  <FloatCard
+                    room={{ ...room, table }}
+                    me={me}
+                    focus={focus}
+                    buildAt={buildAt}
+                    busy={busy}
+                    onBuildCancel={() => setBuildAt(-1)}
+                    onClose={() => setFocus(-1)}
+                    onSend={(command) => {
+                      void send(command);
+                      setFocus(-1);
+                    }}
+                  />
+                )}
+              </div>
+            )}
+          </div>
+          <div className="roll-dock">
+            {me && room.table.phase === "turn" && !view.animating && me.jail === 0 && canAct(room.table, me.id) && Date.now() >= speakUntil ? (
+              <button type="button" className={room.table.held ? "primary roll-again is-pulse" : "primary is-pulse"} data-testid="roll" disabled={busy} onClick={() => { press(); void send(DICE_3D ? { type: "roll", flick: randomFlick() } : { type: "roll" }); }}>{room.table.held ? "Roll again" : "Roll"}</button>
+            ) : (
+              <button type="button" className="primary is-pulse" disabled aria-hidden="true" tabIndex={-1} style={{ visibility: "hidden" }}>Roll</button>
+            )}
+          </div>
+        </div>
+      ) : null}
+      </div>
+      </TableErrorBoundary>
+    </>
+  );
+}
+
+function Standing({ room, activeId = "", now = 0, timer = null, pickIds = [], onPickSeat, hold = false }: { room: SavedRoom; activeId?: string; now?: number; timer?: number | null; pickIds?: string[]; onPickSeat?: (id: string) => void; hold?: boolean }) {
+  const [pops, setPops] = useState<Record<string, { amount: number; key: number }>>({});
+  const prev = useRef<Record<string, number> | null>(null);
+  const cashKey = room.table.seats.map((seat) => `${seat.id}:${seat.cash}`).join("|");
+  useEffect(() => {
+    if (hold) return;
+    const next: Record<string, number> = {};
+    const born: Record<string, { amount: number; key: number }> = {};
+    let up = false;
+    let down = false;
+    for (const seat of room.table.seats) {
+      next[seat.id] = seat.cash;
+      if (!prev.current || prev.current[seat.id] == null) continue;
+      const delta = seat.cash - (prev.current[seat.id] ?? seat.cash);
+      if (!delta) continue;
+      born[seat.id] = { amount: delta, key: Date.now() };
+      if (delta > 0) up = true;
+      else down = true;
+    }
+    prev.current = next;
+    if (!up && !down) return;
+    setPops((current) => ({ ...current, ...born }));
+    sfx("till");
+  }, [cashKey, hold, room.table.seats]);
+  const secs = timer == null ? null : Math.max(0, Math.ceil(timer * (TURN_MS / 1000)));
+  const clock = secs == null ? "–:––" : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const halves = room.table.seats.map((seat, index) => {
+    const pop = pops[seat.id];
+    const saying = (room.table.reacts ?? []).filter((react) => react.playerId === seat.id && now - react.at < 2000).at(-1);
+    return (
+      <span
+        key={seat.id}
+        className={`half${index % 2 === 1 ? " half-right" : ""}${seat.id === activeId ? " is-turn" : ""}${pickIds.includes(seat.id) ? " is-pick" : ""}`}
+        onClick={() => { if (pickIds.includes(seat.id)) onPickSeat?.(seat.id); }}
+      >
+        <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i>
+        <strong>{seat.name}{seat.out ? " · out" : ""}</strong>
+        <span className="money" data-testid={`cash-${seat.id}`}><Cash value={hold && prev.current?.[seat.id] != null ? prev.current[seat.id] : seat.cash} /></span>
+        <span className="worth" data-testid={`worth-${seat.id}`}><Cash value={netWorth(room.table, seat)} /></span>
+        {pop ? <em key={pop.key} className={pop.amount > 0 ? "pop up" : "pop down"} data-testid="cash-pop">{pop.amount > 0 ? "+" : ""}<Cash value={pop.amount} /></em> : null}
+        {saying ? <span key={saying.at} className="say" data-testid="react-bubble">{saying.text}</span> : null}
+      </span>
+    );
+  });
+  const pairs: (typeof halves)[] = [];
+  for (let i = 0; i < halves.length; i += 2) pairs.push(halves.slice(i, i + 2));
+  const seatPairs: (typeof room.table.seats)[] = [];
+  for (let i = 0; i < room.table.seats.length; i += 2) seatPairs.push(room.table.seats.slice(i, i + 2));
+  const clockRow = Math.max(0, seatPairs.findIndex((pair) => pair.some((seat) => seat.id === activeId)));
+  const clockEl = (
+    <>
+      <span className="vdiv" aria-hidden="true" />
+      <span className={`clock${secs != null && secs <= 10 ? " low" : ""}`} data-testid="turn-clock">{clock}</span>
+      <span className="vdiv" aria-hidden="true" />
+    </>
+  );
+  return (
+    <div className="who-stack" data-testid="standing">
+      {pairs.map((pair, row) => (
+        <div className="who" key={row}>
+          {pair[0]}
+          {row === clockRow ? clockEl : null}
+          {pair[1]}
+          {row === clockRow && timer != null ? <span className="timer" style={{ transform: `scaleX(${timer})` }} /> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ReactionBar({ cooling, onReact }: { cooling: boolean; onReact: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="reacts" data-testid="reacts">
+      <button
+        type="button"
+        className="react-menu-btn"
+        aria-expanded={open}
+        aria-label="Reactions"
+        onClick={() => { press(); setOpen((v) => !v); }}
+      >
+        😊
+      </button>
+      {open ? (
+        <>
+          <div className="react-menu-backdrop" onClick={() => setOpen(false)} />
+          <div className="react-menu" data-testid="react-menu">
+            {REACTIONS.map((text) => (
+              <button key={text} type="button" className="react" disabled={cooling} onClick={() => { setOpen(false); onReact(text); }}>{text}</button>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function BoardLife() {
+  return (
+    <div className="board-life" aria-hidden="true">
+      <div className="smoke" style={{ left: "18%", top: "20%" }}><i /><i /><i /></div>
+      <div className="smoke" style={{ left: "25%", top: "94%" }}><i /><i /><i /></div>
+      <div className="smoke" style={{ left: "50%", top: "90%" }}><i /><i /><i /></div>
+      <div className="leaves" style={{ left: "14%", top: "13%" }}><i /><i /><i /><i /><i /><i /><i /><i /></div>
+      <div className="leaves" style={{ left: "47%", top: "9%" }}><i /><i /><i /><i /><i /><i /><i /><i /></div>
+      <div className="leaves" style={{ left: "68%", top: "22%" }}><i /><i /><i /><i /><i /><i /></div>
+      <div className="leaves" style={{ left: "85%", top: "16%" }}><i /><i /><i /><i /><i /><i /><i /><i /></div>
+      <div className="leaves" style={{ left: "29%", top: "36%" }}><i /><i /><i /><i /><i /><i /><i /><i /></div>
+      <div className="leaves" style={{ left: "79%", top: "36%" }}><i /><i /><i /><i /><i /><i /><i /><i /></div>
+      <div className="leaves" style={{ left: "43%", top: "84%" }}><i /><i /><i /><i /><i /><i /></div>
+    </div>
+  );
+}
+
+function WorthChart({ seats }: { seats: Seat[] }) {
+  const series = seats.map((seat) => (seat.worthLog?.length ? seat.worthLog : [0]));
+  const width = 320;
+  const height = 88;
+  const pad = 6;
+  const len = Math.max(1, ...series.map((row) => row.length));
+  const flat = series.flat();
+  const min = Math.min(0, ...flat);
+  const max = Math.max(1, ...flat);
+  const span = max - min || 1;
+  const x = (index: number) => (len === 1 ? width / 2 : pad + (index / (len - 1)) * (width - pad * 2));
+  const y = (value: number) => height - pad - ((value - min) / span) * (height - pad * 2);
+  return (
+    <svg className="worth-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Net worth each round">
+      {series.map((row, index) => (
+        <polyline key={seats[index]?.id ?? index} fill="none" stroke={seats[index]?.hue ?? "#fff"} strokeWidth="3" strokeLinejoin="round" points={row.map((value, point) => `${x(point)},${y(value)}`).join(" ")} />
+      ))}
+    </svg>
+  );
+}
+
+function Confetti() {
+  const bits = ["#ff5a5a", "#3c9dff", "#ffc247", "#3dbe6e", "#fff6e8"];
+  return (
+    <div className="confetti" aria-hidden="true">
+      {bits.flatMap((color, colorIndex) => [0, 1, 2, 3, 4].map((piece) => (
+        <i key={`${color}-${piece}`} style={{ left: `${(colorIndex * 19 + piece * 17) % 100}%`, background: color, animationDelay: `${piece * 0.15}s` }} />
+      )))}
+    </div>
+  );
+}
+
+function Lobby({
+  room,
+  me,
+  busy,
+  note,
+  onSend,
+  onShare,
+}: {
+  room: SavedRoom;
+  me: string;
+  busy: boolean;
+  note: string;
+  onSend: (command: Command) => void;
+  onShare: (mode: "share" | "copy") => void;
+}) {
+  const host = room.hostId === me;
+  const settings = room.table.settings;
+  const [gamesOpen, setGamesOpen] = useState(false);
+  const mySeat = room.table.seats.find((seat) => seat.id === me);
+  const save = (patch: Partial<typeof settings>) => {
+    press();
+    onSend({
+      type: "settings",
+      goal: settings.goal,
+      rounds: settings.rounds,
+      rentInJail: settings.rentInJail,
+      floor: settings.floor,
+      sellToSurvive: settings.sellToSurvive ?? false,
+      partyChest: settings.partyChest !== false,
+      chestInstead: settings.chestInstead ?? "fortune",
+      chestGames: settings.chestGames ?? [...ACTIVE_IDS],
+      ...patch,
+    });
+  };
+  return (
+    <>
+      <header className="hero slim">
+        <p className="eyebrow">Table</p>
+        <h1 data-testid="room-code">{room.code}</h1>
+        <p>{room.table.seats.some((seat) => seat.bot) ? "Bots play with you on this phone." : "Share this code. 2 to 4 players."}</p>
+      </header>
+      <div className="row">
+        <button type="button" className="ghost" data-testid="share-room" onClick={() => onShare("share")}>Share</button>
+        <button type="button" className="ghost" data-testid="copy-link" onClick={() => onShare("copy")}>Copy link</button>
+      </div>
+      {note ? <p className="note">{note}</p> : null}
+      <ul className="players" data-testid="player-list">
+        {room.table.seats.map((seat) => (
+          <li key={seat.id}><span className="swatch" style={{ background: seat.hue }} />{seat.name}<small>{seat.id === room.hostId ? "Host" : seat.bot ? "Bot" : "Player"}</small></li>
+        ))}
+      </ul>
+      <p>Your colour</p>
+      <div className="chips" data-testid="color-picker">
+        {COUNTER_COLORS.map((color) => {
+          const mine = mySeat?.hue === color.hue;
+          const taken = room.table.seats.some((seat) => seat.hue === color.hue && seat.id !== me);
+          return (
+            <button
+              key={color.id}
+              type="button"
+              className={mine ? "chip is-on" : "chip"}
+              data-testid={`color-${color.id}`}
+              disabled={busy || taken}
+              style={{ background: taken ? "#c8c4ce" : color.hue, color: color.id === "yellow" ? "#1c1424" : "#fff" }}
+              onClick={() => { press(); onSend({ type: "color", hue: color.hue }); }}
+            >{color.label}</button>
+          );
+        })}
+      </div>
+      {host ? (
+        <section className="card stack" data-testid="table-setup">
+          <h2>Before you start</h2>
+          <p>Net worth goal</p>
+          <div className="chips">
+            {([3000, 5000, 7000] as const).map((goal) => (
+              <button key={goal} type="button" className={settings.goal === goal ? "chip is-on" : "chip"} data-testid={`goal-${goal}`} onClick={() => save({ goal })}><Cash value={goal} /></button>
+            ))}
+          </div>
+          <p>Max rounds</p>
+          <div className="chips">
+            {([[30, "30"], [50, "50"], [0, "Unlimited"]] as const).map(([rounds, label]) => (
+              <button key={label} type="button" className={settings.rounds === rounds ? "chip is-on" : "chip"} data-testid={`cap-${label}`} onClick={() => save({ rounds: rounds as RoundCap })}>{label}</button>
+            ))}
+          </div>
+          <p>Collect rent during walkies</p>
+          <div className="chips">
+            <button type="button" className={settings.rentInJail ? "chip is-on" : "chip"} data-testid="rent-yes" onClick={() => save({ rentInJail: true })}>Yes</button>
+            <button type="button" className={!settings.rentInJail ? "chip is-on" : "chip"} data-testid="rent-no" onClick={() => save({ rentInJail: false })}>No</button>
+          </div>
+          <p>Cash overdraft limit</p>
+          <div className="chips">
+            {([[-250, "-250"], [-500, "-500"], [-1000, "-1000"], [null, "No limit"]] as const).map(([floor, label]) => (
+              <button key={label} type="button" className={settings.floor === floor ? "chip is-on" : "chip"} data-testid={`floor-${label}`} onClick={() => save({ floor: floor as Floor })}>{floor == null ? label : <Cash value={floor} />}</button>
+            ))}
+          </div>
+          <p>Party Chest</p>
+          <div className="chips">
+            <button type="button" className={settings.partyChest !== false ? "chip is-on" : "chip"} data-testid="chest-on" onClick={() => save({ partyChest: true })}>On</button>
+            <button type="button" className={settings.partyChest === false ? "chip is-on" : "chip"} data-testid="chest-off" onClick={() => save({ partyChest: false })}>Off</button>
+          </div>
+          {settings.partyChest !== false ? (
+            <div className="chest-games-drop">
+              <button
+                type="button"
+                className="chest-games-btn"
+                data-testid="chest-games-drop"
+                aria-expanded={gamesOpen}
+                onClick={() => { press(); setGamesOpen((v) => !v); }}
+              >
+                <span>Party Chest games · {(settings.chestGames ?? [...ACTIVE_IDS]).length} of {ACTIVE_IDS.length} on</span>
+                <span aria-hidden="true">{gamesOpen ? "▴" : "▾"}</span>
+              </button>
+              {gamesOpen ? (
+                <>
+                  <div className="chest-games-backdrop" onClick={() => setGamesOpen(false)} />
+                  <div className="chest-games-menu" data-testid="chest-games-menu">
+                    <div className="chips">
+                      {ACTIVE_IDS.map((id) => {
+                        const enabled = settings.chestGames ?? [...ACTIVE_IDS];
+                        const isOn = enabled.includes(id);
+                        const isLast = isOn && enabled.length === 1;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            className={isOn ? "chip is-on" : "chip"}
+                            data-testid={`chest-game-${id}`}
+                            disabled={busy || isLast}
+                            onClick={() => {
+                              const next = isOn ? enabled.filter((game) => game !== id) : [...enabled, id];
+                              if (next.length) save({ chestGames: next });
+                            }}
+                          >{GAMES[id].name}</button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+          {settings.partyChest === false ? (
+            <>
+              <p>Replace Party Chest with</p>
+              <div className="chips">
+                {([["fortune", "Fortune"], ["tax", "Tax"], ["gone", "Remove"]] as const).map(([instead, label]) => (
+                  <button key={instead} type="button" className={(settings.chestInstead ?? "fortune") === instead ? "chip is-on" : "chip"} data-testid={`chest-${instead}`} onClick={() => save({ partyChest: false, chestInstead: instead as ChestInstead })}>{label}</button>
+                ))}
+              </div>
+            </>
+          ) : null}
+          <p>Sell to survive</p>
+          <div className="chips">
+            <button type="button" className={settings.sellToSurvive ? "chip is-on" : "chip"} data-testid="survive-on" onClick={() => save({ sellToSurvive: true })}>On</button>
+            <button type="button" className={!settings.sellToSurvive ? "chip is-on" : "chip"} data-testid="survive-off" onClick={() => save({ sellToSurvive: false })}>Off</button>
+          </div>
+          <button type="button" className="primary" data-testid="start-game" disabled={busy} onClick={() => { press(); onSend({ type: "start" }); }}>Start</button>
+        </section>
+      ) : <p className="note">Waiting for the host to start.</p>}
+    </>
+  );
+}
+
+function Actions({ room, me, busy, focus, onSend }: { room: SavedRoom; me: Seat; busy: boolean; focus: number; onSend: (command: Command) => void }) {
+  const table = room.table;
+  const owned = SPACES.map((space, index) => ({ space, index, lot: table.lots[index] })).filter((item) => item.lot?.owner === me.id && (item.space.kind === "city" || item.space.kind === "public"));
+  if (table.phase === "buy") {
+    const space = SPACES[me.pos];
+    const price = space && (space.kind === "city" || space.kind === "public") ? space.price : 0;
+    return (
+      <div className="stack">
+            {me.cash >= price ? <button type="button" className="primary" data-testid="buy" disabled={busy} onClick={() => { press(); onSend({ type: "buy" }); }}>Buy {space?.name} · <Cash value={price} /></button> : null}
+        <button type="button" className="ghost" data-testid="pass" disabled={busy} onClick={() => { press(); onSend({ type: "pass" }); }}>Pass</button>
+      </div>
+    );
+  }
+  if (table.phase === "debt") {
+    const due = table.dues[0];
+    return (
+      <div className="stack">
+        <p className="note">{due?.from === me.id ? <>Sell something to cover <Cash value={due.amount} />.</> : "Waiting on a sale."}</p>
+        {due?.from === me.id ? <Deeds owned={owned} busy={busy} build={false} onSend={onSend} /> : null}
+      </div>
+    );
+  }
+  if (me.justJailed && me.jail > 0 && !table.locked) {
+    return (
+      <div className="stack">
+        <p className="note">Walkies.</p>
+        <button type="button" className="primary" data-testid="jail-pay" disabled={busy || me.cash < 150} onClick={() => { press(); onSend({ type: "jailPay" }); }}>Pay <Cash value={150} /> for a dog walker</button>
+        <button type="button" className="ghost" data-testid="jail-stay" disabled={busy} onClick={() => { press(); onSend({ type: "jailStay" }); }}>Take Arlo for a walk</button>
+      </div>
+    );
+  }
+  const picked = SPACES[focus];
+  const lot = table.lots[focus];
+  return (
+    <div className="stack">
+      {picked && lot?.owner === me.id ? (
+        <Deeds owned={[{ space: picked, index: focus, lot }]} busy={busy} build onSend={onSend} />
+      ) : null}
+    </div>
+  );
+}
+
+function Deeds({
+  owned,
+  busy,
+  build,
+  onSend,
+}: {
+  owned: { space: Space; index: number; lot: { owner: string | null; buildings: number } | undefined }[];
+  busy: boolean;
+  build: boolean;
+  onSend: (command: Command) => void;
+}) {
+  if (owned.length === 0) return null;
+  return (
+    <div className="deeds">
+      {owned.map((item) => (
+        <div key={item.index} className="deed">
+          <span>{item.space.name}{item.lot && item.lot.buildings > 0 ? ` · ${item.lot.buildings}` : ""}</span>
+          <span className="row">
+            {build && item.space.kind === "city" && (item.lot?.buildings ?? 0) < 3 ? (
+              <button type="button" className="ghost" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: item.index }); }}>Build</button>
+            ) : null}
+            {item.space.kind === "city" && (item.lot?.buildings ?? 0) > 0 ? (
+              <button type="button" className="ghost" disabled={busy} onClick={() => { press(); onSend({ type: "sellBuilding", space: item.index }); }}>Sell property</button>
+            ) : null}
+            <button type="button" className="ghost" disabled={busy} onClick={() => { press(); onSend({ type: "sell", space: item.index }); }}>Sell</button>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PrizeReel({ prize, playAt, now }: { prize: number; playAt: number; now: number }) {
+  const holdStart = playAt - CHEST_COUNT_MS - CHEST_PRIZE_HOLD_MS;
+  const spinStart = holdStart - CHEST_SPIN_MS;
+  const reel = chestReel(now - spinStart, prize);
+  const landed = now >= holdStart;
+  const heard = useRef(-1);
+  const dinged = useRef(false);
+  const joinedLate = useRef(now >= holdStart);
+  useEffect(() => {
+    if (joinedLate.current) return;
+    if (!landed && reel.step !== heard.current) {
+      if (heard.current >= 0) sfx("tick");
+      heard.current = reel.step;
+    }
+    if (landed && !dinged.current) {
+      dinged.current = true;
+      sfx("ding");
+    }
+  }, [landed, reel.step]);
+  return (
+    <div className="prize-roll" data-testid="prize-roll">
+      <div className="reel-window">
+        <div className="reel-strip" style={{ transform: `translateY(${-reel.shift * 56}px)` }}>
+          <span><Cash value={landed ? prize : reel.value} /></span>
+          <span><Cash value={reel.next} /></span>
+        </div>
+      </div>
+      {landed ? <p className="prize-label" data-testid="prize-label">Prize: <Cash value={prize} /></p> : null}
+    </div>
+  );
+}
+
+function ChestPlay({
+  room,
+  playerId,
+  choice,
+  onChoice,
+  sample,
+  live,
+  sent,
+  offset,
+  onReady,
+  onScored,
+}: {
+  room: SavedRoom;
+  playerId: string;
+  choice: MotionChoice;
+  onChoice: (choice: Exclude<MotionChoice, "unknown">) => void;
+  sample: MutableRefObject<MotionSample>;
+  live: boolean;
+  sent: { current: string };
+  offset: number;
+  onReady: () => void;
+  onScored: (outcome: { native: number; text: string }) => void;
+}) {
+  const chest = room.table.chest;
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!chest?.playAt) return;
+    const ends = chest.playAt;
+    let frame = 0;
+    const loop = () => {
+      setTick((value) => value + 1);
+      if (Date.now() + offset >= ends) return;
+      frame = window.requestAnimationFrame(loop);
+    };
+    frame = window.requestAnimationFrame(loop);
+    return () => window.cancelAnimationFrame(frame);
+  }, [chest?.playAt, offset]);
+  if (!chest) return null;
+  const game = GAMES[chest.game];
+  const mine = room.table.chestScores.find((score) => score.playerId === playerId);
+  void tick;
+  const now = Date.now() + offset;
+  const playAt = chest.playAt;
+  if (game.needsMotion && needsMotionPermission() && choice === "unknown" && playAt == null) return <MotionGate title={game.name} onChoice={onChoice} />;
+  if (playAt == null || now < playAt) {
+    const rolling = playAt != null && chest.prize != null;
+    const countStart = playAt == null ? 0 : playAt - CHEST_COUNT_MS;
+    const remain = playAt == null ? 0 : playAt - now;
+    const counting = playAt != null && (!rolling || now >= countStart);
+    const count = !counting ? "" : remain > 2000 ? "3" : remain > 1000 ? "2" : "1";
+    const ready = new Set(chest.ready);
+    return (
+      <section className="card stack" data-testid="chest-ready">
+        <p className="eyebrow">Party Chest</p>
+        <h2>{game.name}</h2>
+        {playAt == null ? <p data-testid="game-rules">{game.how}</p> : null}
+        {rolling && playAt != null ? <PrizeReel prize={chest.prize ?? 0} playAt={playAt} now={now} /> : null}
+        {count ? <p className="big-score chest-count" data-testid="chest-count">{count}</p> : null}
+        {playAt != null ? null : (
+          <>
+            <ul className="plain">
+              {room.table.seats.filter((seat) => !seat.out).map((seat) => (
+                <li key={seat.id}>{seat.name} · {ready.has(seat.id) ? "Ready" : "Waiting"}</li>
+              ))}
+            </ul>
+            <button type="button" className="primary" data-testid="chest-ready-btn" disabled={ready.has(playerId)} onClick={() => { press(); onReady(); }}>
+              {ready.has(playerId) ? "Ready" : "Ready"}
+            </button>
+          </>
+        )}
+      </section>
+    );
+  }
+  if (mine) return <p className="note" data-testid="chest-wait">Score locked in · {mine.text}. Waiting for the table.</p>;
+  return (
+    <GameRunner
+      game={chest.game}
+      seed={chest.seed}
+      difficulty="medium"
+      initialElapsedMs={0}
+      live={choice === "touch" ? false : live}
+      sample={sample}
+      onComplete={(outcome) => {
+        const key = String(chest.id);
+        if (sent.current === key) return;
+        sent.current = key;
+        onScored({ native: outcome.native, text: outcome.text });
+      }}
+    />
+  );
+}
+
+function canAct(table: SavedRoom["table"], playerId: string): boolean {
+  if (table.phase === "auction" && table.auction) {
+    if (table.auction.step === "partner") return table.auction.partnerId === playerId;
+    return table.auction.landerId === playerId;
+  }
+  if (table.phase === "debt") return table.dues[0]?.from === playerId;
+  return table.seats[table.turn]?.id === playerId;
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function viewKey(table: Table): string {
+  const auction = table.auction;
+  const auctionKey = auction ? `${auction.step}:${auction.partnerId}:${auction.pick}:${auction.landerSpace}:${auction.partnerSpace}` : "";
+  const card = table.fortune;
+  const cardKey = !card ? "" : "kind" in card ? `${card.kind}:${card.step}:${card.pick ?? ""}:${card.mine ?? ""}` : card.text;
+  return `${table.rolls}|${table.phase}|${table.log[0] ?? ""}|${table.tax}|${auctionKey}|${cardKey}|${table.seats.map((seat) => `${seat.pos}:${seat.cash}:${seat.out}:${seat.justJailed ? 1 : 0}`).join()}|${table.lots.map((lot) => `${lot.owner ?? ""}:${lot.buildings}`).join()}`;
+}
+
+function randomFlick(): Flick {
+  const angle = Math.random() * Math.PI * 2;
+  const power = 0.5 + Math.random() * 0.4;
+  return { x: Math.cos(angle) * power, y: Math.sin(angle) * power, seed: Math.floor(Math.random() * 1_000_000_000) };
+}
+
+function useBoardView(server: Table | null): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null } {
+  const [table, setTable] = useState<Table | null>(null);
+  const [tumbling, setTumbling] = useState(false);
+  const [animating, setAnimating] = useState(false);
+  const [dieFace, setDieFace] = useState<number | null>(null);
+  const [toss, setToss] = useState<{ die: number; flick: Flick } | null>(null);
+  const [positions, setPositions] = useState<Record<string, number>>({});
+  const seen = useRef(0);
+  const queue = useRef<Table[]>([]);
+  const playing = useRef(false);
+  const current = useRef<Table | null>(null);
+  const key = server ? viewKey(server) : "";
+
+  useEffect(() => {
+    if (!server) return;
+    if (!current.current) {
+      const last = server.moves?.at(-1);
+      if (last && server.phase !== "lobby") {
+        const prelude = structuredClone(server);
+        const mover = prelude.seats.find((seat) => seat.id === last.seatId);
+        if (mover) mover.pos = last.from;
+        prelude.phase = "turn";
+        prelude.fortune = null;
+        current.current = prelude;
+        seen.current = last.n - 1;
+        setTable(prelude);
+        setDieFace(null);
+        setPositions(Object.fromEntries(prelude.seats.map((seat) => [seat.id, seat.pos])));
+        queue.current.push(server);
+        void drain();
+        return;
+      }
+      current.current = server;
+      setTable(server);
+      setDieFace(server.die);
+      setPositions(Object.fromEntries(server.seats.map((seat) => [seat.id, seat.pos])));
+      seen.current = server.moves?.at(-1)?.n ?? 0;
+      return;
+    }
+    if (!current.current) return;
+    if (viewKey(current.current) === viewKey(server) && queue.current.length === 0) return;
+    const queued = queue.current.at(-1);
+    if (queued && viewKey(queued) === viewKey(server)) queue.current[queue.current.length - 1] = server;
+    else queue.current.push(server);
+    void drain();
+
+    async function drain() {
+      if (playing.current) return;
+      playing.current = true;
+      setAnimating(true);
+      try {
+        while (queue.current.length) {
+          const next = queue.current.shift();
+          if (!next) break;
+          const moves = pendingMoves(current.current, next, seen.current);
+          for (const move of moves) {
+            if (DICE_3D && move.flick && move.die >= 1 && move.die <= 6) {
+              setToss({ die: move.die, flick: move.flick });
+              sfx("roll");
+              await wait(THROW_MS);
+              setToss(null);
+              setDieFace(move.die);
+              await wait(200);
+            } else {
+              setTumbling(true);
+              sfx("roll");
+              await wait(1000);
+              setTumbling(false);
+              // A travel Fortune stores the distance (0-31) in move.die, not a
+              // pip value — only show a face for a real 1-6 roll.
+              if (move.die >= 1 && move.die <= 6) setDieFace(move.die);
+              await wait(350);
+            }
+            for (let step = 1; step <= move.die; step += 1) {
+              const pos = (move.from + step) % SPACES.length;
+              setPositions((map) => ({ ...map, [move.seatId]: pos }));
+              sfx("hop");
+              await wait(250);
+            }
+            if (((move.from + move.die) % SPACES.length) !== move.to) {
+              setPositions((map) => ({ ...map, [move.seatId]: move.to }));
+              await wait(250);
+            }
+            seen.current = move.n;
+          }
+          current.current = next;
+          setTable(next);
+          setDieFace(next.die);
+          setPositions(Object.fromEntries(next.seats.map((seat) => [seat.id, seat.pos])));
+        }
+      } finally {
+        setAnimating(false);
+        playing.current = false;
+        if (queue.current.length) void drain();
+      }
+    }
+  }, [key, server]);
+
+  return { table, tumbling, animating, dieFace, positions, toss };
+}
+
+function pendingMoves(prev: Table | null, next: Table, seenN: number) {
+  const listed = (next.moves ?? []).filter((move) => move.n > seenN);
+  if (listed.length || !prev) return listed;
+  const moved = next.seats.find((seat) => prev.seats.find((item) => item.id === seat.id && item.pos !== seat.pos));
+  if (!moved || !next.die) return [];
+  const from = prev.seats.find((seat) => seat.id === moved.id)?.pos ?? moved.pos;
+  if ((from + next.die) % SPACES.length !== moved.pos) return [];
+  return [{ n: seenN + 1, seatId: moved.id, die: next.die, from, to: moved.pos }];
+}
+
+function BankBubble({ table }: { table: Table }) {
+  const [line, setLine] = useState("");
+  const seen = useRef("");
+  const latest = table.log[0] ?? "";
+  useEffect(() => {
+    if (!latest || latest === seen.current) return;
+    seen.current = latest;
+    // Landing on Auction opens the auction desk with no announcement.
+    if (/opens the auction|chooses someone to trade with/.test(latest)) {
+      setLine("");
+      return;
+    }
+    setLine(latest);
+    if (latest.includes("bought")) sfx("buy");
+    else if (latest.includes("paid") && latest.includes("rent")) sfx("rent");
+    else if (latest.includes("received £") || latest.includes("received $")) sfx("start");
+    else if (latest.includes("jail") || latest.includes("walkies") || latest.includes("Arlo") || latest.includes("dog walker")) sfx("jail");
+    else if (latest.includes("found") || latest.includes("paid")) sfx("fortune");
+    else if (latest.includes("trade")) sfx("coin");
+    else if (latest.includes("Party Chest")) sfx("chest");
+    else if (latest.includes("is out") || latest.includes("forfeits")) sfx("bust");
+    const timer = window.setTimeout(() => setLine(""), announcerFor(latest, table) ? 3500 : 2500);
+    return () => window.clearTimeout(timer);
+  }, [latest]);
+  if (!line) return null;
+  const art = announcerFor(line, table);
+  const words = <FitLine title={fortuneTitle(line)}>{colorNames(line, table.seats)}</FitLine>;
+  return (
+    <div className={art ? "announce" : "announce is-text"} key={line}>
+      {art ? (
+        <span className="announcer-wrap">
+          <img className="announcer" src={art.src} alt="" />
+          {art.sold ? <i className="sold-tint" style={{ background: art.sold.color, left: `${art.sold.box.x}%`, top: `${art.sold.box.y}%`, width: `${art.sold.box.w}%`, height: `${art.sold.box.h}%` }} /> : null}
+        </span>
+      ) : null}
+      {words}
+    </div>
+  );
+}
+
+function FitLine({ children, title }: { children: ReactNode; title?: string | null }) {
+  const box = useRef<HTMLParagraphElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const frame = box.current;
+    const line = text.current;
+    if (!frame || !line) return;
+    let size = 23;
+    line.style.fontSize = `${size}px`;
+    while (size > 11 && (line.scrollHeight > frame.clientHeight + 1 || line.scrollWidth > frame.clientWidth + 1)) {
+      size -= 1;
+      line.style.fontSize = `${size}px`;
+    }
+  });
+  return (
+    <p ref={box} className="bubble" data-testid="bank-bubble">
+      <span ref={text}>
+        {title ? <span className="bubble-title">{title}</span> : null}
+        {children}
+      </span>
+    </p>
+  );
+}
+
+const SHOP_ART: Record<string, string> = {
+  Aldi: "buy-shop-aldi",
+  Tesco: "buy-shop-tesco",
+  Waitrose: "buy-shop-waitrose",
+  "M&S": "buy-shop-ms",
+};
+
+const SOLD_BOX = {
+  small: { x: 22, y: 50, w: 15, h: 9 },
+  medium: { x: 16.75, y: 50.68, w: 10.75, h: 5.86 },
+  large: { x: 22.25, y: 63.95, w: 26.75, h: 15.35 },
+} as const;
+
+function announcerFor(line: string, table: Table): { src: string; sold?: { color: string; box: { x: number; y: number; w: number; h: number } } } | null {
+  const file = (name: string) => `/announcer/${name}.webp`;
+  if (line.includes("buys property on ")) {
+    const name = line.slice(line.indexOf("buys property on ") + "buys property on ".length).replace(/\.$/, "");
+    const index = SPACES.findIndex((space) => space.name === name);
+    const space = SPACES[index];
+    const count = table.lots[index]?.buildings ?? 1;
+    const size = count >= 3 ? "large" : count === 2 ? "medium" : "small";
+    const color = space && space.kind === "city" ? GROUP_INK[space.group] : "#1a8fd4";
+    return { src: file(count >= 3 ? "buy-large" : count === 2 ? "buy-medium" : "buy-small"), sold: { color, box: SOLD_BOX[size] } };
+  }
+  if (line.includes("received £") || line.includes("received $")) return { src: file("01") };
+  if (line.includes("bought ") && line.includes(" for ")) {
+    const shop = line.slice(line.indexOf("bought ") + "bought ".length, line.indexOf(" for "));
+    const portrait = SHOP_ART[shop];
+    if (portrait) return { src: file(portrait) };
+    return { src: file("02") };
+  }
+  if (line.includes("dog walker")) return { src: file("05") };
+  if (line.includes("walkies") || line.includes("Arlo")) return { src: file("04") };
+  if (line.includes("Unlucky!") && line.includes("paid ")) return { src: file("03") };
+  if (line.includes(" paid ") && (line.includes(" rent") || line.includes(" tax"))) return { src: file("03") };
+  if (line.includes("trade and each collect")) return { src: file("06") };
+  if (line.includes("passes") || line.includes("nothing to trade") || line.includes("nothing to auction") || line.includes("Nobody has a property") || line.includes("Nobody else has a property")) return { src: file("07") };
+  if (line.includes(" draws ")) return { src: file("08") };
+  if (line.includes(" found £") || line.includes(" found $")) return { src: file("09") };
+  if (line.includes("goes back to the bank") || line.includes(" steals ")) return { src: file("10") };
+  if (line.includes("Annex")) return { src: file("11") };
+  if (line.includes("Summer house")) return { src: file("12") };
+  if (line.includes(" travels to ")) return { src: file("13-travel") };
+  if (line.includes("won the Party Chest")) return { src: file("14-partychest-slot") };
+  return null;
+}
+
+function floorLabel(floor: Floor) {
+  return floor == null ? "No limit" : <Cash value={floor} />;
+}
+
+function colorNames(line: string, seats: Seat[]) {
+  const names = [...seats].sort((a, b) => b.name.length - a.name.length);
+  const parts: { text: string; hue?: string }[] = [];
+  let rest = line;
+  while (rest) {
+    const hit = names
+      .map((seat) => ({ seat, at: rest.indexOf(seat.name) }))
+      .filter((item) => item.at >= 0)
+      .sort((a, b) => a.at - b.at)[0];
+    if (!hit) {
+      parts.push({ text: rest });
+      break;
+    }
+    if (hit.at > 0) parts.push({ text: rest.slice(0, hit.at) });
+    parts.push({ text: hit.seat.name, hue: hit.seat.hue });
+    rest = rest.slice(hit.at + hit.seat.name.length);
+  }
+  return parts.map((part, index) => part.hue ? <span key={index} style={{ color: part.hue }}>{part.text}</span> : <span key={index}><CashLine text={part.text} /></span>);
+}
+
+function FloatCard({
+  room,
+  me,
+  focus,
+  buildAt,
+  busy,
+  onClose,
+  onBuildCancel,
+  onSend,
+}: {
+  room: SavedRoom;
+  me: Seat | null;
+  focus: number;
+  buildAt: number;
+  busy: boolean;
+  onClose: () => void;
+  onBuildCancel: () => void;
+  onSend: (command: Command) => void;
+}) {
+  const table = room.table;
+  const mine = me != null && canAct(table, me.id) && table.phase === "turn" && me.jail === 0;
+  const rollAgain = table.held && table.phase === "turn" && focus < 0;
+  const freshJail = me != null && me.justJailed && me.jail > 0;
+  const building = buildAt >= 0 && mine ? SPACES[buildAt] : null;
+  const buying = table.phase === "buy" && me != null && canAct(table, me.id);
+  const playingCard = table.phase === "card" && me != null && canAct(table, me.id) && table.fortune != null && "kind" in table.fortune;
+  const open = buying || playingCard || table.phase === "debt" || table.phase === "chest-done" || freshJail || building != null || (focus >= 0 && table.phase !== "buy" && table.phase !== "card");
+  if (!open) return null;
+  const index = table.phase === "buy" && me ? me.pos : focus >= 0 ? focus : (table.seats[table.turn]?.pos ?? 0);
+  const space = SPACES[index] ?? SPACES[0];
+  const deal = (space.kind === "city" || space.kind === "public") && (focus >= 0 || table.phase === "buy");
+  return (
+    <div className={rollAgain ? "float-card is-again" : "float-card"} data-testid="popup">
+      {deal || freshJail || table.phase === "buy" || playingCard ? null : <button type="button" className="text-link float-close" onClick={() => { press(); onClose(); }}>Close</button>}
+      {table.phase === "chest-done" && focus < 0 ? (
+        <div data-testid="chest-result">
+          <img className="chest-announcer" src="/announcer/14-partychest-slot.webp" alt="" />
+          <h2><CashLine text={table.chest?.result || "Party Chest"} /></h2>
+          {table.chest?.prize ? <p data-testid="chest-prize">Prize: <Cash value={table.chest.prize} /></p> : null}
+          <ScoreReveal table={table} />
+          <button type="button" className="primary" data-testid="chest-next" disabled={busy} onClick={() => { press(); onSend({ type: "chestNext" }); }}>Back to the board</button>
+        </div>
+      ) : null}
+      {playingCard && table.fortune && "kind" in table.fortune && table.fortune.kind === "shop" ? (
+        <ShopBuy pick={table.fortune.pick} busy={busy} onSend={onSend} />
+      ) : null}
+      {playingCard && table.fortune && "kind" in table.fortune && table.fortune.kind !== "shop" ? (
+        <div className="stack" data-testid="card-play">
+          <h2>{table.fortune.kind === "heist" ? "Heist" : table.fortune.kind === "swap" ? "Forced auction" : table.fortune.kind === "annex" ? "Annex" : "Summer house"}</h2>
+          <p className="note">{table.fortune.step === "theirs" ? "Choose an opponent's property." : table.fortune.kind === "heist" ? "Steal a property that is not in a full set." : table.fortune.kind === "annex" ? "Add £25 rent. You can stack these." : table.fortune.kind === "summer" ? "Add £75 rent. It cannot share a property with an Annex." : "Choose one of your properties, then one of theirs."}</p>
+          <button type="button" className="ghost" data-testid="card-pass" disabled={busy} onClick={() => { press(); onSend({ type: "cardPass" }); }}>Pass</button>
+          {table.fortune.pick != null ? <button type="button" className="primary" data-testid="card-confirm" disabled={busy} onClick={() => { press(); onSend({ type: "cardConfirm" }); }}>Confirm</button> : null}
+        </div>
+      ) : null}
+      {building && building.kind === "city" ? (
+        <div className="stack" data-testid="build-card">
+          <p className="note">{building.name}</p>
+          <p>Each property costs <Cash value={building.build} /></p>
+          <button type="button" className="primary" data-testid="build-confirm" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: buildAt }); onBuildCancel(); }}>Confirm</button>
+          <button type="button" className="ghost" data-testid="build-cancel" onClick={() => { press(); onBuildCancel(); }}>Cancel</button>
+        </div>
+      ) : deal ? (
+        <Deal room={room} index={index} space={space} me={me} busy={busy} onSend={onSend} onClose={onClose} />
+      ) : null}
+      {building ? null : me && canAct(table, me.id) && table.phase !== "buy" && focus < 0 ? <Actions room={room} me={me} busy={busy} focus={focus} onSend={onSend} /> : null}
+    </div>
+  );
+}
+
+function ShopBuy({ pick, busy, onSend }: { pick: number | null; busy: boolean; onSend: (command: Command) => void }) {
+  const space = pick == null ? null : SPACES[pick];
+  const priced = space && (space.kind === "city" || space.kind === "public") ? space : null;
+  if (!priced) {
+    return (
+      <div className="stack" data-testid="card-play">
+        <h2>Online shop</h2>
+        <p className="note">Tap a highlighted property.</p>
+        <button type="button" className="ghost" data-testid="card-pass" disabled={busy} onClick={() => { press(); onSend({ type: "cardPass" }); }}>Pass</button>
+      </div>
+    );
+  }
+  return (
+    <div className="deal" data-testid="shop-confirm">
+      <header style={{ background: priced.kind === "city" ? GROUP_INK[priced.group] : "#1c1424" }}>{priced.name}</header>
+      <p className="deal-cost">Buy for <b><Cash value={priced.price} /></b></p>
+      <div className="deal-actions">
+        <button type="button" className="btn-pass" data-testid="card-pass" disabled={busy} onClick={() => { press(); onSend({ type: "cardPass" }); }}>Pass</button>
+        <button type="button" className="btn-buy" data-testid="shop-buy" disabled={busy} onClick={() => { press(); onSend({ type: "cardConfirm" }); }}>Buy</button>
+      </div>
+    </div>
+  );
+}
+
+function Deal({
+  room,
+  index,
+  space,
+  me,
+  busy,
+  onSend,
+  onClose,
+}: {
+  room: SavedRoom;
+  index: number;
+  space: Extract<Space, { kind: "city" | "public" }>;
+  me: Seat | null;
+  busy: boolean;
+  onSend: (command: Command) => void;
+  onClose: () => void;
+}) {
+  const lot = room.table.lots[index];
+  const mine = me != null && lot?.owner === me.id;
+  const buying = room.table.phase === "buy" && me != null && canAct(room.table, me.id) && index === me.pos;
+  const rent = space.kind === "city" ? (mine ? rentAmount(room.table, index) : space.rent[0]) : (mine ? rentAmount(room.table, index) : 35);
+  const built = space.kind === "city" ? (lot?.buildings ?? 0) * space.build : 0;
+  const sell = saleValue(space.price + built);
+  const canBuild = mine && room.table.phase === "turn" && space.kind === "city" && (lot?.buildings ?? 0) < 3 && (me?.cash ?? 0) >= space.build;
+  return (
+    <div className="deal" data-testid="space-detail">
+      <header style={{ background: space.kind === "city" ? GROUP_INK[space.group] : "#1c1424" }}>{space.name}</header>
+      <div className="deal-cols">
+        <p><small>Price</small><b><Cash value={space.price} /></b></p>
+        <p><small>Rent</small><b><Cash value={rent} /></b></p>
+        <p><small>Sell Price</small><b><Cash value={sell} /></b></p>
+      </div>
+      {space.kind === "city" ? (
+        <>
+          <div className="deal-builds">
+            <p><b>+<Cash value={space.rent[1]} /></b><House /></p>
+            <p><b>+<Cash value={space.rent[2]} /></b><Shop /></p>
+            <p><b>+<Cash value={space.rent[3]} /></b><Cafe /></p>
+          </div>
+          <p className="deal-cost">Each property costs <b><Cash value={space.build} /></b></p>
+        </>
+      ) : null}
+      <div className={buying || (mine && canBuild) ? "deal-actions" : "deal-actions one"}>
+        {buying ? (
+          <>
+            <button type="button" className="btn-pass" data-testid="pass" disabled={busy} onClick={() => { press(); onSend({ type: "pass" }); }}>Pass</button>
+            {(me?.cash ?? 0) >= space.price ? <button type="button" className="btn-buy" data-testid="buy" disabled={busy} onClick={() => { press(); onSend({ type: "buy" }); }}>Buy</button> : null}
+          </>
+        ) : mine && room.table.phase === "turn" ? (
+          <>
+            <button type="button" className="btn-pass" disabled={busy} onClick={() => { press(); onSend(space.kind === "city" && (lot?.buildings ?? 0) > 0 ? { type: "sellBuilding", space: index } : { type: "sell", space: index }); }}>Sell</button>
+            {canBuild ? <button type="button" className="btn-buy" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: index }); }}>Build</button> : <button type="button" className="btn-pass" onClick={() => { press(); onClose(); }}>Close</button>}
+          </>
+        ) : (
+          <button type="button" className="btn-pass" onClick={() => { press(); onClose(); }}>Close</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function House() {
+  return <svg viewBox="0 0 36 28" aria-hidden="true"><path d="M4 16 L18 6 L32 16 V26 H4Z" fill="#f4f1f6" stroke="#c8c2d0" /><path d="M18 6 L32 16 L28 16 L18 8Z" fill="#e4e0e8" /></svg>;
+}
+function Shop() {
+  return <svg viewBox="0 0 36 28" aria-hidden="true"><path d="M6 14 H30 L26 26 H10Z" fill="#f4f1f6" stroke="#c8c2d0" /><path d="M4 14 H32 L28 8 H8Z" fill="#e4e0e8" stroke="#c8c2d0" /></svg>;
+}
+function Cafe() {
+  return <svg viewBox="0 0 36 28" aria-hidden="true"><path d="M8 12 H24 V24 H8Z" fill="#f4f1f6" stroke="#c8c2d0" /><path d="M24 14 H30 V20 H24" fill="none" stroke="#c8c2d0" /><path d="M6 8 H26 L24 12 H8Z" fill="#e4e0e8" stroke="#c8c2d0" /></svg>;
+}
+
+function auctionPulse(table: Table): number[] {
+  const auction = table.auction;
+  if (!auction || auction.step === "who" || auction.step === "accept") return [];
+  const actor = auction.step === "partner" ? auction.partnerId : auction.landerId;
+  if (!actor) return [];
+  return SPACES.flatMap((space, index) => (table.lots[index]?.owner === actor && (space.kind === "city" || space.kind === "public") ? [index] : []));
+}
+
+function AuctionDesk({ room, me, busy, onSend }: { room: SavedRoom; me: string; busy: boolean; onSend: (command: Command) => void }) {
+  const auction = room.table.auction;
+  if (!auction) return null;
+  const lander = room.table.seats.find((seat) => seat.id === auction.landerId);
+  const partner = room.table.seats.find((seat) => seat.id === auction.partnerId);
+  const actor = auction.step === "partner" ? auction.partnerId : auction.landerId;
+  const label = (slot: "lander" | "partner") => {
+    const index = slot === "lander"
+      ? (auction.step === "lander" && auction.pick != null ? auction.pick : auction.landerSpace)
+      : (auction.step === "partner" && auction.pick != null ? auction.pick : auction.partnerSpace);
+    return index == null ? "" : SPACES[index]?.name ?? "";
+  };
+  return (
+    <div className="auction-desk" data-testid="auction-desk">
+      <button type="button" className="text-link auction-pass" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
+      <div className="auction-box" style={{ borderColor: lander?.hue ?? "#c8c4ce" }} data-testid="auction-lander">
+        <b>{lander?.name}</b>
+        <span>{label("lander") || "Choose"}</span>
+      </div>
+      <div className="auction-box" style={{ borderColor: partner?.hue ?? "#c8c4ce" }} data-testid="auction-partner">
+        <b>{partner?.name ?? "Opponent"}</b>
+        <span>{label("partner") || (auction.step === "who" ? "Pick a player" : "Choose")}</span>
+      </div>
+      {auction.step === "accept" && me === auction.landerId ? (
+        <div className="deal-actions">
+          <button type="button" className="btn-pass" data-testid="auction-decline" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Decline</button>
+          <button type="button" className="primary" data-testid="auction-accept" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Accept offer</button>
+        </div>
+      ) : me === actor && auction.pick != null ? <button type="button" className="primary auction-confirm" data-testid="auction-confirm" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm</button> : null}
+    </div>
+  );
+}
+
+function Tiles({ room, positions, pulse, onPick }: { room: SavedRoom; positions: Record<string, number>; pulse: Set<number>; onPick: (index: number) => void }) {
+  const seats = room.table.seats;
+  return (
+    <>
+      {SPACES.map((item, index) => {
+        const slot = spotCell(index);
+        const lot = room.table.lots[index];
+        const owner = seats.find((seat) => seat.id === lot?.owner && !seat.out);
+        const riders = seats.filter((seat) => !seat.out && (positions[seat.id] ?? seat.pos) === index);
+        const face = faceOf(room.table, index);
+        const priced = item.kind === "city" || item.kind === "public";
+        return (
+          <button
+            key={item.name + index}
+            type="button"
+            className={`${item.kind === "city" ? "cell is-city" : "cell is-spot"}${pulse.has(index) ? " is-pulse" : ""}`}
+            data-testid={`space-${index}`}
+            style={{ gridColumn: slot.column, gridRow: slot.row, ["--group" as string]: item.kind === "city" ? GROUP_INK[item.group] : undefined }}
+            onClick={() => { press(); onPick(index); }}
+          >
+            {owner && priced ? <span className="rent-badge" style={{ background: owner.hue, color: owner.hue === "#f5c400" ? "#1c1424" : "#fff" }}><Cash value={rentAmount(room.table, index)} /></span> : null}
+            {face.kind === "tax" ? <span className="price"><Cash value={room.table.tax} /></span> : null}
+            {item.kind === "city" ? (
+              <>
+                {owner ? null : <span className="price"><Cash value={item.price} /></span>}
+                <span className="title">{item.name}</span>
+              </>
+            ) : face.kind === "gone" ? null : (
+              <>
+                <SpaceIcon kind={face.kind} name={face.name} />
+                {face.name ? <b>{face.name}</b> : null}
+              </>
+            )}
+            {riders.length ? (
+              <span className={`tokens n-${Math.min(4, riders.length)}`}>
+                {riders.map((seat) => (
+                  <span key={seat.id} className="token" data-testid={`token-${seat.id}`} style={{ ["--face" as string]: seat.hue }} />
+                ))}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+function Die({ face, tumbling, color }: { face: number | null; tumbling: boolean; color?: string }) {
+  const [shown, setShown] = useState(face ?? 1);
+  useEffect(() => {
+    if (!tumbling) {
+      if (face) setShown(face);
+      return;
+    }
+    const timer = window.setInterval(() => setShown(1 + Math.floor(Math.random() * 6)), 80);
+    return () => window.clearInterval(timer);
+  }, [face, tumbling]);
+  if (!face && !tumbling) return null;
+  return (
+    <div className={tumbling ? "die is-spin" : "die"} data-testid="die">
+      <span className="pips">
+        {(PIPS[shown] ?? PIPS[1]).map(([row, col]) => (
+          <i key={`${row}-${col}`} style={{ gridRow: row + 1, gridColumn: col + 1, background: color ?? "#be0311" }} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+// Dot positions for each face, as [row, col] in a 3x3 grid (row 0 = top, col 0 = left).
+const PIPS: Record<number, [number, number][]> = {
+  1: [[1, 1]],
+  2: [[0, 0], [2, 2]],
+  3: [[0, 0], [1, 1], [2, 2]],
+  4: [[0, 0], [0, 2], [2, 0], [2, 2]],
+  5: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]],
+  6: [[0, 0], [0, 2], [1, 0], [1, 2], [2, 0], [2, 2]],
+};
+
+function ScoreReveal({ table }: { table: Table }) {
+  const scores = table.chestScores;
+  const game = table.chest?.game ?? "fast";
+  const better = GAMES[game].better;
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const next = Math.min(1, (now - start) / 1400);
+      setStep(next);
+      if (next < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [table.chest?.id]);
+  const revealed = step >= 1;
+  const best = scores.reduce<number | null>((top, score) => {
+    if (top == null) return score.native;
+    return better === "higher" ? Math.max(top, score.native) : Math.min(top, score.native);
+  }, null);
+  const winners = scores.filter((score) => score.native === best);
+  const left = scores[0];
+  const right = scores[1];
+  const tip = left && right ? Math.max(-16, Math.min(16, (right.native - left.native) * (better === "higher" ? 1.4 : -1.4))) : 0;
+  return (
+    <div className="reveal" data-testid="score-reveal">
+      {game === "bugs" && left && right ? (
+        <div className="scales" data-testid="scales" style={{ transform: `rotate(${revealed ? tip : 0}deg)` }}>
+          <b>{table.seats.find((seat) => seat.id === left.playerId)?.name}</b>
+          <i />
+          <b>{table.seats.find((seat) => seat.id === right.playerId)?.name}</b>
+        </div>
+      ) : null}
+      <ul className="plain">
+        {scores.map((score) => {
+          const name = table.seats.find((seat) => seat.id === score.playerId)?.name ?? "Player";
+          const won = revealed && winners.length < scores.length && winners.some((item) => item.playerId === score.playerId);
+          return <li key={score.playerId} className={won ? "is-winner" : ""}>{name} · {revealed ? <CashLine text={score.text} /> : countText(game, score.native, step)}</li>;
+        })}
+      </ul>
+      {revealed ? (
+        <p className="reveal-banner" data-testid="reveal-winner">
+          {winners.length === 0 ? "No scores" : winners.length === scores.length ? "It's a tie" : `${winners.map((score) => table.seats.find((seat) => seat.id === score.playerId)?.name).filter(Boolean).join(" and ")} wins`}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function countText(game: GameId, native: number, step: number) {
+  const value = native * step;
+  if (game === "draw") return `${(value / 1000).toFixed(3)}s`;
+  if (game === "marble") return `${(value / 1000).toFixed(2)}s`;
+  if (game === "fast") return <Cash value={Math.round(value)} />;
+  if (game === "cut" || game === "memgrid") return `${Math.round(value)}%`;
+  if (game === "prompt" || game === "pattern" || game === "holdtime") return `${(value / 1000).toFixed(2)}s`;
+  if (game === "swipe") return `${Math.floor(value / 1000)} swipes`;
+  return String(Math.round(value));
+}
+
+async function shareRoom(code: string, mode: "share" | "copy", setNote: (note: string) => void) {
+  press();
+  const url = roomLink(code);
+  if (mode === "copy") {
+    try {
+      await navigator.clipboard.writeText(url);
+      setNote("Link copied.");
+    } catch {
+      setNote(url);
+    }
+    return;
+  }
+  const result = await shareOut(`Join my ${code} table: ${url}`, url);
+  if (result === "copied") setNote("Link copied.");
+  else if (result === "shared") setNote("Share sheet opened.");
+  else if (result === "failed") setNote(url);
+}
+
+type ErrorBoundaryProps = { onExit: () => void; children: ReactNode };
+type ErrorBoundaryState = { message: string | null };
+
+// If anything inside the table screen throws, show a way back instead of
+// a blank, stuck screen.
+class TableErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { message: null };
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    return { message: error instanceof Error ? error.message : "Something went wrong." };
+  }
+  render() {
+    if (this.state.message) {
+      return (
+        <div className="screen">
+          <section className="card stack">
+            <h2>Something went wrong</h2>
+            <p>{this.state.message}</p>
+            <button type="button" className="primary" onClick={this.props.onExit}>Home</button>
+          </section>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}

@@ -674,6 +674,10 @@ function snapshotWorth(table: Table): void {
   for (const seat of table.seats) {
     if (!seat.worthLog) seat.worthLog = [];
     if (!seat.worthNote) seat.worthNote = [];
+    // A player who has left (resigned or bankrupt) keeps their last value
+    // on the graph — their line ends there instead of crashing to £0,
+    // which would draw a misleading spike bubble for leaving the game.
+    if (seat.out) continue;
     seat.worthLog.push(netWorth(table, seat));
     // The note for this point: the biggest money event involving this
     // player in the recent log (the log only keeps the last 8 lines, so

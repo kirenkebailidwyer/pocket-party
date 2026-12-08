@@ -365,6 +365,7 @@ export function TableScreen({
           <ChatBar
             messages={room.table.chat ?? []}
             seats={room.table.seats}
+            meId={playerId}
             onSend={(text) => { void send({ type: "chat", text }); }}
           />
         </div>
@@ -472,13 +473,45 @@ function ReactionBar({ cooling, onReact }: { cooling: boolean; onReact: (text: s
   );
 }
 
-function ChatBar({ messages, seats, onSend }: { messages: ChatMsg[]; seats: Seat[]; onSend: (text: string) => void }) {
+function ChatBar({ messages, seats, meId, onSend }: { messages: ChatMsg[]; seats: Seat[]; meId: string; onSend: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const logRef = useRef<HTMLDivElement | null>(null);
+  const [popup, setPopup] = useState<ChatMsg | null>(null);
+  const [popupKey, setPopupKey] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const lastSeenKey = useRef<string | null>(null);
+  const popupTimer = useRef(0);
+  const openRef = useRef(open);
+  openRef.current = open;
+  // A new message from the other player pops up as a bubble over the board
+  // for 3 seconds, then fades away into the chat history. It only pops when
+  // the history sheet is closed — while the sheet is open you are already
+  // looking at the chat. The first poll just records what is already there.
   useEffect(() => {
-    const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [messages.length]);
+    const last = messages.at(-1);
+    const key = last ? `${last.at}-${last.playerId}` : null;
+    if (lastSeenKey.current === null) {
+      lastSeenKey.current = key;
+      return;
+    }
+    if (key === lastSeenKey.current) return;
+    lastSeenKey.current = key;
+    if (!last || last.playerId === meId || openRef.current) return;
+    window.clearTimeout(popupTimer.current);
+    setPopup(last);
+    setPopupKey((value) => value + 1);
+    popupTimer.current = window.setTimeout(() => setPopup(null), 3000);
+  }, [messages, meId]);
+  useEffect(() => () => window.clearTimeout(popupTimer.current), []);
+  // When the sheet opens, jump to the newest message and focus the input so
+  // the keyboard pops up.
+  useEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+    inputRef.current?.focus();
+  }, [open, messages.length]);
   function submit() {
     const text = draft.trim();
     if (!text) return;
@@ -486,38 +519,71 @@ function ChatBar({ messages, seats, onSend }: { messages: ChatMsg[]; seats: Seat
     onSend(text);
     setDraft("");
   }
+  function closeSheet() {
+    inputRef.current?.blur();
+    setOpen(false);
+  }
+  const seatOf = (playerId: string) => seats.find((item) => item.id === playerId);
+  const popupSeat = popup ? seatOf(popup.playerId) : null;
   return (
-    <div className="chat-bar" data-testid="chat-bar">
-      <div className="chat-log" ref={logRef} data-testid="chat-log">
-        {messages.length === 0 ? (
-          <p className="chat-empty">No messages yet — send a love note ❤️</p>
-        ) : (
-          messages.map((msg) => {
-            const seat = seats.find((item) => item.id === msg.playerId);
-            return (
-              <p key={`${msg.at}-${msg.playerId}`} className="chat-msg">
-                <b style={{ color: seat?.hue ?? "#fff" }}>{seat?.name ?? "Player"}</b> {msg.text}
-              </p>
-            );
-          })
-        )}
-      </div>
-      <div className="chat-row">
-        <input
-          type="text"
-          value={draft}
-          maxLength={140}
-          autoComplete="off"
-          enterKeyHint="send"
-          placeholder="Send a love note…"
-          aria-label="Chat message"
-          data-testid="chat-input"
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}
-        />
-        <button type="button" className="chat-send" disabled={!draft.trim()} data-testid="chat-send" onClick={submit}>Send</button>
-      </div>
-    </div>
+    <>
+      {popup && popupSeat ? (
+        <div key={popupKey} className={`chat-popup${popup.playerId === meId ? " is-mine" : ""}`} data-testid="chat-popup">
+          <span className="chat-popup-name" style={{ color: popupSeat.hue }}>{popupSeat.name}</span>
+          <div className="chat-popup-row">
+            <i style={{ background: popupSeat.hue }}>{popupSeat.name.slice(0, 1)}</i>
+            <span className="chat-popup-bubble">{popup.text}</span>
+          </div>
+        </div>
+      ) : null}
+      <button type="button" className="chat-bar" data-testid="chat-bar" onClick={() => { press(); setOpen(true); }}>
+        <span className="chat-bar-hint">Send a love note…</span>
+        <span className="chat-bar-send" aria-hidden="true">➤</span>
+      </button>
+      {open ? (
+        <div className="chat-sheet" data-testid="chat-sheet">
+          <button type="button" className="chat-sheet-backdrop" aria-label="Close chat" data-testid="chat-sheet-close" onClick={closeSheet} />
+          <div className="chat-sheet-panel">
+            <div className="chat-sheet-head">
+              <span>Chat</span>
+              <button type="button" className="chat-sheet-x" aria-label="Close chat" onClick={closeSheet}>✕</button>
+            </div>
+            <div className="chat-sheet-list" ref={listRef} data-testid="chat-list">
+              {messages.length === 0 ? (
+                <p className="chat-sheet-empty">No messages yet — send a love note ❤️</p>
+              ) : (
+                messages.map((msg) => {
+                  const seat = seatOf(msg.playerId);
+                  const mine = msg.playerId === meId;
+                  return (
+                    <div key={`${msg.at}-${msg.playerId}`} className={`chat-sheet-msg${mine ? " is-mine" : ""}`}>
+                      <span className="chat-sheet-msg-name" style={{ color: seat?.hue ?? "#fff" }}>{seat?.name ?? "Player"}</span>
+                      <span className="chat-sheet-msg-bubble">{msg.text}</span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            <div className="chat-row">
+              <input
+                ref={inputRef}
+                type="text"
+                value={draft}
+                maxLength={140}
+                autoComplete="off"
+                enterKeyHint="send"
+                placeholder="Send a love note…"
+                aria-label="Chat message"
+                data-testid="chat-input"
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}
+              />
+              <button type="button" className="chat-send" disabled={!draft.trim()} data-testid="chat-send" onClick={submit}>Send</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 

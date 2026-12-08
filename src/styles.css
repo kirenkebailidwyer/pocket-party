@@ -531,11 +531,33 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .react-menu-btn { position: relative; z-index: 41; flex: none; width: 28px; height: 28px; padding: 0; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 50%; background: rgba(20, 10, 30, 0.55); font-size: 16px; line-height: 1; box-shadow: none; }
 .react-menu-backdrop { position: fixed; inset: 0; z-index: 40; background: transparent; border: none; padding: 0; }
 .react-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 42; display: flex; flex-wrap: wrap; gap: 3px; max-width: 300px; padding: 6px; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 14px; background: rgba(20, 10, 30, 0.9); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
-.chat-bar { display: flex; flex-direction: column; gap: 4px; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 6px 8px; }
-.chat-log { max-height: 62px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
-.chat-empty { color: rgba(255, 246, 232, 0.6); font-size: 12px; font-style: italic; margin: 0; }
-.chat-msg { color: var(--cream); font-size: 13px; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
-.chat-msg b { font-weight: 800; }
+/* Chat: one fixed-height bar at the bottom. It never grows, so the board
+   never changes size. Messages pop up as a bubble over the board for 3s,
+   then live in the history sheet that opens over a dimmed board. */
+.chat-bar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; flex: none; padding: 0 12px; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 12px; background: rgba(20, 10, 30, 0.55); color: rgba(255, 246, 232, 0.5); font-size: 14px; text-align: left; box-shadow: none; }
+.chat-bar-hint { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-bar-send { flex: none; color: var(--gold); font-size: 18px; }
+.chat-popup { position: absolute; left: 8px; right: 8px; bottom: 58px; z-index: 30; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; pointer-events: none; animation: chat-pop 3s ease forwards; }
+.chat-popup.is-mine { align-items: flex-end; }
+.chat-popup-name { font-size: 13px; font-weight: 800; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.chat-popup-row { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.chat-popup.is-mine .chat-popup-row { flex-direction: row-reverse; }
+.chat-popup-row i { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--display); font-size: 13px; }
+.chat-popup-bubble { max-width: 75vw; padding: 8px 14px; border-radius: 18px; background: #3a3f4a; color: #fff; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.chat-popup.is-mine .chat-popup-bubble { background: #0a84ff; }
+.chat-sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
+.chat-sheet-backdrop { position: absolute; inset: 0; background: rgba(7, 4, 12, 0.6); border: none; padding: 0; box-shadow: none; }
+.chat-sheet-panel { position: relative; display: flex; flex-direction: column; max-height: 72%; background: #241533; border-top: 3px solid var(--line); border-radius: 18px 18px 0 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+.chat-sheet-head { display: flex; align-items: center; justify-content: space-between; color: var(--cream); font-family: var(--display); font-size: 17px; padding: 2px 4px 8px; }
+.chat-sheet-x { flex: none; width: 30px; height: 30px; padding: 0; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 50%; background: rgba(20, 10, 30, 0.55); color: var(--cream); font-size: 13px; box-shadow: none; }
+.chat-sheet-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; scrollbar-width: thin; }
+.chat-sheet-empty { color: rgba(255, 246, 232, 0.6); font-size: 13px; font-style: italic; text-align: center; padding: 12px 0; }
+.chat-sheet-msg { display: flex; flex-direction: column; gap: 2px; max-width: 80%; align-self: flex-start; align-items: flex-start; }
+.chat-sheet-msg.is-mine { align-self: flex-end; align-items: flex-end; }
+.chat-sheet-msg-name { font-size: 12px; font-weight: 800; }
+.chat-sheet-msg-bubble { padding: 7px 12px; border-radius: 16px; background: #3a3f4a; color: #fff; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.chat-sheet-msg.is-mine .chat-sheet-msg-bubble { background: #0a84ff; }
+@keyframes chat-pop { 0% { opacity: 0; transform: translateY(6px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .chat-row { display: flex; gap: 6px; }
 .chat-row input { flex: 1; min-width: 0; min-height: 34px; padding: 0 10px; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 10px; background: rgba(20, 10, 30, 0.55); color: var(--cream); font-size: 14px; }
 .chat-row input::placeholder { color: rgba(255, 246, 232, 0.5); }

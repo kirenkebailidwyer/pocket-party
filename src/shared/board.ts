@@ -1048,7 +1048,10 @@ function payTax(table: Table, seat: Seat): void {
 }
 
 const CARD_KINDS = ["cash", "shop", "heist", "repo", "swap", "annex", "summer", "travel"] as const;
-const TRAVEL_NAMES = ["Wapping", "Dubai", "Paris", "Radlett", "M&S", "Waitrose", "Delhi", "Madrid"];
+// Fortune travel only flies to the bottom edge — the run-up to Go
+// (Paris through Radlett). No greens/blues (left edge) and nothing from
+// the top or right edges.
+const TRAVEL_NAMES = ["Paris", "Hong Kong", "London", "M&S", "Tokyo", "Radlett"];
 // How long the token sits on Fortune while the "travels to" announcement
 // shows, before the fly starts. The announcement bubble lasts 2.5s, so
 // 1.5s leaves it visible while the token flies and lands.

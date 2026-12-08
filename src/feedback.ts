@@ -209,7 +209,48 @@ export function press(): void {
   buzz(10);
 }
 
-export type Sfx = "roll" | "hop" | "buy" | "rent" | "start" | "jail" | "fortune" | "chest" | "win" | "bust" | "tick" | "ding" | "chime" | "coin" | "pay" | "till" | "shuffle";
+export type Sfx = "roll" | "hop" | "buy" | "rent" | "start" | "jail" | "fortune" | "chest" | "win" | "bust" | "tick" | "ding" | "chime" | "coin" | "pay" | "till" | "shuffle" | "money";
+
+/** Cash-register cha-ching (Kiren's sound) for buying a building. Played
+ *  from the mp3 file, like the background music — decoded once, then reused. */
+let moneyBuffer: AudioBuffer | null = null;
+let moneyLoading: Promise<AudioBuffer | null> | null = null;
+
+function loadMoney(): Promise<AudioBuffer | null> {
+  if (moneyBuffer) return Promise.resolve(moneyBuffer);
+  if (moneyLoading) return moneyLoading;
+  moneyLoading = (async () => {
+    try {
+      const res = await fetch("/money.mp3");
+      if (!res.ok || !ctx) return null;
+      const arr = await res.arrayBuffer();
+      const buf = await ctx.decodeAudioData(arr);
+      moneyBuffer = buf;
+      return buf;
+    } catch {
+      return null;
+    }
+  })();
+  return moneyLoading;
+}
+
+function playMoney(): void {
+  if (muted || !ctx || ctx.state !== "running") return;
+  void loadMoney().then((buf) => {
+    if (!buf || !ctx || ctx.state !== "running") return;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.9;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+    } catch {
+      /* ignore */
+    }
+  });
+}
 
 export function sfx(kind: Sfx): void {
   unlockAudio();
@@ -223,6 +264,7 @@ export function sfx(kind: Sfx): void {
 function playSfx(kind: Sfx): void {
   if (muted || !ctx || ctx.state !== "running") return;
   const t = ctx.currentTime;
+  if (kind === "money") return playMoney();
   if (kind === "roll") {
     blip(t, 420, 0.05, "square");
     blip(t + 0.07, 300, 0.05, "square");

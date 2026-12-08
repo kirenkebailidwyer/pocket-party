@@ -576,6 +576,13 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .end-actions { display: flex; gap: 8px; }
 .end-actions button { flex: 1; width: auto; }
 .worth-chart { width: 100%; height: 88px; display: block; }
+.worth-wrap { position: relative; }
+/* The end graph draws itself in real time: each line sweeps across over
+   2.5s, and a spike bubble pops in as the line reaches that point. */
+.worth-chart .worth-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: worth-draw 2.5s ease forwards; }
+@keyframes worth-draw { to { stroke-dashoffset: 0; } }
+.worth-chart .worth-spike { opacity: 0; animation: worth-pop 0.35s ease forwards; }
+@keyframes worth-pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: confetti-fall 1.6s linear infinite; }
 .float-card.is-again { padding: 8px; }
@@ -786,6 +793,30 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   display: grid;
   place-items: center;
 }
+/* Fortune travel: the counter flies straight across the board. The token
+   is positioned over the board (not inside a tile) and the shadow glides
+   along the board underneath it. */
+.fly-token {
+  position: absolute;
+  z-index: 5;
+  width: 4.7%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2.5px solid #fff;
+  box-sizing: border-box;
+  box-shadow: 0 3px 0 #c9d4e0, 2px 5px 2px rgba(90, 102, 116, 0.4);
+  pointer-events: none;
+}
+.fly-shadow {
+  position: absolute;
+  z-index: 4;
+  width: 5.5%;
+  height: 2.2%;
+  border-radius: 50%;
+  background: rgba(20, 16, 28, 0.55);
+  filter: blur(1.5px);
+  pointer-events: none;
+}
 .tokens.n-1 .token { left: 29%; top: 26%; }
 .tokens.n-2 .token:nth-child(1) { left: 6%; top: 26%; }
 .tokens.n-2 .token:nth-child(2) { left: 52%; top: 26%; }
@@ -839,6 +870,47 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   animation: announcer-pop 280ms ease-out;
 }
 .announce.is-text { width: 46.3%; height: 27.2%; }
+/* Text-only announcements pop up as a speech bubble from the landed-on
+   space, then disappear. The bubble sits above the tile (tail down), or
+   below it (tail up) when the tile is near the top of the board. */
+.space-bubble {
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, calc(-100% - 10px));
+  width: 52%;
+  max-width: 200px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: #fffdf6;
+  border: 2px solid #1c1424;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(20, 16, 28, 0.25);
+  pointer-events: none;
+  animation: space-bubble-in 200ms ease;
+}
+.space-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  background: #fffdf6;
+  border-right: 2px solid #1c1424;
+  border-bottom: 2px solid #1c1424;
+  transform: translateX(-50%) rotate(45deg);
+}
+.space-bubble.is-below { transform: translate(-50%, 10px); }
+.space-bubble.is-below::after {
+  bottom: auto;
+  top: -9px;
+  border-right: none;
+  border-bottom: none;
+  border-left: 2px solid #1c1424;
+  border-top: 2px solid #1c1424;
+}
+.space-bubble .bubble { background: transparent; border: none; box-shadow: none; padding: 0; }
+@keyframes space-bubble-in { from { opacity: 0; scale: 0.92; } to { opacity: 1; scale: 1; } }
 .announce, .announce * { color: #141414 !important; }
 .announcer-wrap { position: relative; height: 100%; width: auto; max-width: 46%; flex: none; display: flex; align-items: center; }
 .announcer {

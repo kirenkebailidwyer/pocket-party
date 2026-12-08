@@ -114,6 +114,10 @@ export type Seat = {
   hue: string;
   chestWins: number;
   worthLog: number[];
+  // One short note per worthLog point: the biggest money event involving
+  // this player around that round (e.g. "Kiren paid £420 rent to Rita."),
+  // used for the spike bubbles on the end graph. "" when nothing notable.
+  worthNote: string[];
   bot?: boolean;
 };
 
@@ -131,9 +135,12 @@ export type Auction = {
   pick: number | null;
   landerSpace: number | null;
   partnerSpace: number | null;
+  // A Forced Auction (fortune card): the lander picks BOTH sides — their
+  // own property, then a rival's — instead of each player picking their own.
+  forced?: boolean;
 };
 export type Flick = { x: number; y: number; seed: number };
-export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick };
+export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick; travel?: boolean };
 export type React = { playerId: string; text: string; at: number };
 export type ChatMsg = { playerId: string; text: string; at: number };
 export const REACTIONS = ["😂", "😭", "😤", "🔥", "👏", "Pay up!", "Nice one", "Unlucky", "Buy it!"] as const;
@@ -600,6 +607,7 @@ function freshMatch(table: Table, now: number, rng: Rng): void {
     seat.freeCard = false;
     seat.chestWins = 0;
     seat.worthLog = [];
+    seat.worthNote = [];
   });
   table.seats = order;
   table.turn = 0;
@@ -651,7 +659,21 @@ function chatTo(table: Table, playerId: string, text: string, now: number): void
 function snapshotWorth(table: Table): void {
   for (const seat of table.seats) {
     if (!seat.worthLog) seat.worthLog = [];
+    if (!seat.worthNote) seat.worthNote = [];
     seat.worthLog.push(netWorth(table, seat));
+    // The note for this point: the biggest money event involving this
+    // player in the recent log (the log only keeps the last 8 lines, so
+    // this is the tail of the round that just ended).
+    let best = "";
+    let bestAmount = 0;
+    for (const line of table.log) {
+      if (!line.includes(seat.name)) continue;
+      if (!/paid|bought|received|collect|won|lost|forfeit|resign/i.test(line)) continue;
+      const match = line.match(/£([\d,]+)/);
+      const amount = match ? Number(match[1].replace(/,/g, "")) : 0;
+      if (amount > bestAmount) { bestAmount = amount; best = line; }
+    }
+    seat.worthNote.push(best);
   }
 }
 
@@ -663,7 +685,17 @@ function forfeit(table: Table, playerId: string, now: number): void {
     if (table.hostId === playerId) table.hostId = table.seats[0]?.id ?? table.hostId;
     return;
   }
-  pushLog(table, `${seat.name} left the table.`);
+  // Resign: split the remaining money equally among the players left.
+  // (Only when there is money to split — a bankrupt player has none.)
+  const left = living(table).filter((item) => item.id !== playerId);
+  if (seat.cash > 0 && left.length > 0) {
+    const share = Math.floor(seat.cash / left.length);
+    const remainder = seat.cash - share * left.length;
+    left.forEach((item, index) => { item.cash += share + (index === 0 ? remainder : 0); });
+    pushLog(table, `${seat.name} resigns and splits ${money(seat.cash)} between the players left.`);
+  } else {
+    pushLog(table, `${seat.name} resigns.`);
+  }
   eliminate(table, seat);
   if (table.phase === "over") return;
   if (current(table).id === playerId || table.dues[0]?.from === playerId) {
@@ -863,10 +895,18 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
     return;
   }
   if (command.type === "auctionSelect") {
-    const actor = auction.step === "partner" ? auction.partnerId : auction.landerId;
+    const forcedPartner = auction.forced === true && auction.step === "partner";
+    const actor = forcedPartner ? auction.landerId : auction.step === "partner" ? auction.partnerId : auction.landerId;
     if (auction.step === "who" || seat.id !== actor) throw new BoardError("It isn't your pick.");
     const lot = table.lots[command.space];
     const space = SPACES[command.space];
+    if (forcedPartner) {
+      // The lander picks a rival's property — any free rival's, not their own.
+      if (!lot || !lot.owner || lot.owner === seat.id || (space?.kind !== "city" && space?.kind !== "public")) throw new BoardError("Choose a rival's property.");
+      auction.partnerId = lot.owner;
+      auction.pick = command.space;
+      return;
+    }
     if (!lot || lot.owner !== seat.id || (space?.kind !== "city" && space?.kind !== "public")) throw new BoardError("Choose a property you own.");
     auction.pick = command.space;
     return;
@@ -886,7 +926,7 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
       auction.step = "partner";
       return;
     }
-    if (auction.step === "partner" && seat.id === auction.partnerId && auction.landerSpace != null) {
+    if (auction.step === "partner" && auction.landerSpace != null && (auction.forced === true ? seat.id === auction.landerId : seat.id === auction.partnerId)) {
       auction.partnerSpace = auction.pick;
       auction.pick = null;
       auction.step = "accept";
@@ -1002,6 +1042,18 @@ function drawFortune(table: Table, seat: Seat, now: number, rng: Rng): void {
   if (kind === "repo") return repossess(table, seat, rng);
   if (kind === "travel") return travelTo(table, seat, now, rng);
   const title = cardTitle(kind);
+  // A Forced Auction uses the auction window, not the card popup: the
+  // lander picks both sides (theirs, then a rival's) in the two boxes.
+  if (kind === "swap") {
+    if (openForcedAuction(table, seat, now)) {
+      pushLog(table, `${seat.name} draws ${title}.`);
+      return;
+    }
+    const text = `${seat.name} draws ${title}, but there is nothing to choose.`;
+    table.fortune = { text };
+    pushLog(table, text);
+    return;
+  }
   if (cardChoices(table, seat, kind, "pick").length === 0) {
     const text = `${seat.name} draws ${title}, but there is nothing to choose.`;
     table.fortune = { text };
@@ -1072,7 +1124,7 @@ function travelTo(table: Table, seat: Seat, now: number, rng: Rng): void {
   const dist = (index - prev + SPACES.length) % SPACES.length;
   seat.pos = index;
   table.rolls = (table.rolls ?? 0) + 1;
-  table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: dist, from: prev, to: index }].slice(-16);
+  table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: dist, from: prev, to: index, travel: true }].slice(-16);
   if (dist > 0 && seat.pos < prev) {
     seat.cash += START_SALARY;
     pushLog(table, `${seat.name} received ${money(START_SALARY)}.`);
@@ -1207,6 +1259,27 @@ function runCard(table: Table, seat: Seat, command: Command, now: number): void 
   table.fortune = null;
   table.phase = "turn";
   finishLanding(table, now);
+}
+
+function openForcedAuction(table: Table, seat: Seat, now: number): boolean {
+  // The lander must own a property, and at least one free rival must own
+  // one too. No "who" step — the rival is set by the property the lander
+  // picks in the partner step.
+  if (propertyCount(table, seat.id) === 0) return false;
+  const rivals = living(table).filter((other) => other.id !== seat.id && other.jail <= 0 && propertyCount(table, other.id) > 0);
+  if (rivals.length === 0) return false;
+  table.auction = {
+    landerId: seat.id,
+    partnerId: null,
+    step: "lander",
+    pick: null,
+    landerSpace: null,
+    partnerSpace: null,
+    forced: true,
+  };
+  table.phase = "auction";
+  table.turnStartedAt = now;
+  return true;
 }
 
 function openAuction(table: Table, seat: Seat, now: number): void {
@@ -1691,7 +1764,7 @@ function hasAsset(table: Table, seatId: string): boolean {
 }
 
 function makeSeat(id: string, name: string, now: number, index: number): Seat {
-  return { id, name, joinedAt: now, lastSeen: now, cash: 0, pos: 0, jail: 0, justJailed: false, freeCard: false, missed: 0, out: false, hue: HUES[index] ?? HUES[0], chestWins: 0, worthLog: [] };
+  return { id, name, joinedAt: now, lastSeen: now, cash: 0, pos: 0, jail: 0, justJailed: false, freeCard: false, missed: 0, out: false, hue: HUES[index] ?? HUES[0], chestWins: 0, worthLog: [], worthNote: [] };
 }
 
 function pushLog(table: Table, text: string): void {

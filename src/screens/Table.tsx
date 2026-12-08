@@ -139,10 +139,12 @@ export function TableScreen({
   }, [code, playerId]);
 
   const view = useBoardView(room?.table ?? null);
-  // The lobby (and game-over) screen is driven by the server's own table,
-  // not the animated board view — so a stall in the animation layer can
-  // never hide the lobby. The board itself still uses the animated view.
-  const table = room && (room.table.phase === "lobby" || room.table.phase === "over")
+  // The lobby screen is driven by the server's own table, not the animated
+  // board view — so a stall in the animation layer can never hide the
+  // lobby. The board itself still uses the animated view. The game-over
+  // screen uses the animated view too: the token must finish moving before
+  // the finish screen (or the cash in the player bar) updates.
+  const table = room && room.table.phase === "lobby"
     ? room.table
     : (view.table ?? room?.table ?? null);
   const chest = table?.chest ?? null;
@@ -184,6 +186,8 @@ export function TableScreen({
     if (!spoken || /goes first|Waiting for players/.test(spoken)) return;
     // Landing on Auction opens the auction desk with no announcement.
     if (/opens the auction|chooses someone to trade with/.test(spoken)) return;
+    // No announcement for dice rolls — the die itself shows the number.
+    if (/^.+ rolled \d+\.$/.test(spoken) || /rolls again\.$/.test(spoken)) return;
     setSpeakUntil(Date.now() + (room && announcerFor(spoken, room.table) ? 3500 : 2500));
   }, [spoken]);
   // Remember the two properties on offer while the auction is at the
@@ -257,7 +261,7 @@ export function TableScreen({
       {table.phase === "lobby" || table.phase === "over" ? (
         <>
           <div className="top-row">
-            <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Leave</button>
+            <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Resign</button>
             <span className="hud-btns"><MusicButton /><MuteButton /></span>
           </div>
           {error ? <p className="error"><CashLine text={error} /></p> : null}
@@ -289,7 +293,7 @@ export function TableScreen({
       {table.phase !== "lobby" && table.phase !== "over" ? (
         <div className="fit">
           <div className="hud">
-            <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Leave</button>
+            <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Resign</button>
             <span>Goal <Cash value={table.settings.goal} /> · {table.settings.rounds ? `${Math.max(0, table.settings.rounds - table.lap)} rounds left` : "Unlimited"} · Overdraft {floorLabel(table.settings.floor)}</span>
             <span className="hud-btns"><MusicButton /><MuteButton /></span>
           </div>
@@ -298,9 +302,9 @@ export function TableScreen({
           <Standing
             hold={view.animating}
             room={{ ...room, table: { ...table, reacts: room.table.reacts ?? [] } }}
-            activeId={room.table.seats[room.table.turn]?.id ?? ""}
+            activeId={table.seats[table.turn]?.id ?? ""}
             now={Date.now() + offset}
-            timer={room.table.phase === "lobby" || room.table.phase === "over" || room.table.phase === "chest" ? null : Math.max(0, 1 - (Date.now() + offset - room.table.turnStartedAt) / TURN_MS)}
+            timer={room.table.phase === "lobby" || room.table.phase === "over" || table.phase === "chest" ? null : Math.max(0, 1 - (Date.now() + offset - table.turnStartedAt) / TURN_MS)}
             pickIds={room.table.phase === "auction" && room.table.auction?.step === "who" ? room.table.seats.filter((seat) => seat.id !== room.table.auction?.landerId && !seat.out && seat.jail <= 0 && propertyCount(room.table, seat.id) > 0).map((seat) => seat.id) : []}
             onPickSeat={(id) => { if (me && room.table.auction?.step === "who" && room.table.auction.landerId === me.id) void send({ type: "auctionWho", playerId: id }); }}
           />
@@ -344,6 +348,7 @@ export function TableScreen({
                 <Tiles
                   room={room}
                   positions={view.positions}
+                  flyingId={view.fly?.seatId ?? null}
                   pulse={new Set(view.animating ? [] : room.table.phase === "card" ? cardTargets(room.table) : room.table.phase === "auction" && room.table.auction ? auctionPulse(room.table) : me ? buildChoices(room.table, me.id) : [])}
                   onPick={(index) => {
                     const auction = room.table.auction;
@@ -375,6 +380,8 @@ export function TableScreen({
                     if (space && (space.kind === "city" || space.kind === "public")) setFocus(index);
                   }}
                 />
+                {view.fly ? <FlyToken fly={view.fly} /> : null}
+                {view.animating || room.table.phase === "auction" ? null : <SpaceBubble table={room.table} />}
                 {view.animating || cardHold || room.table.phase === "auction" ? null : (
                   <FloatCard
                     room={{ ...room, table }}
@@ -648,6 +655,7 @@ function BoardLife() {
 
 function WorthChart({ seats }: { seats: Seat[] }) {
   const series = seats.map((seat) => (seat.worthLog?.length ? seat.worthLog : [0]));
+  const notes = seats.map((seat) => seat.worthNote ?? []);
   const width = 320;
   const height = 88;
   const pad = 6;
@@ -658,12 +666,42 @@ function WorthChart({ seats }: { seats: Seat[] }) {
   const span = max - min || 1;
   const x = (index: number) => (len === 1 ? width / 2 : pad + (index / (len - 1)) * (width - pad * 2));
   const y = (value: number) => height - pad - ((value - min) / span) * (height - pad * 2);
+  // Big spikes: a jump of at least £250 between rounds. At most three
+  // bubbles per player, the biggest jumps, so the graph stays readable.
+  // Each bubble carries the note recorded for that round.
+  const drawSeconds = 2.5;
+  const spikes = series.flatMap((row, seatIndex) => {
+    const jumps = row.map((value, index) => ({ index, jump: index === 0 ? 0 : value - row[index - 1]! })).filter((item) => Math.abs(item.jump) >= 250 && (notes[seatIndex]?.[item.index] ?? "") !== "");
+    jumps.sort((a, b) => Math.abs(b.jump) - Math.abs(a.jump));
+    return jumps.slice(0, 3).map((item) => ({ seatIndex, index: item.index, note: notes[seatIndex]?.[item.index] ?? "" }));
+  });
   return (
-    <svg className="worth-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Net worth each round">
-      {series.map((row, index) => (
-        <polyline key={seats[index]?.id ?? index} fill="none" stroke={seats[index]?.hue ?? "#fff"} strokeWidth="3" strokeLinejoin="round" points={row.map((value, point) => `${x(point)},${y(value)}`).join(" ")} />
-      ))}
-    </svg>
+    <div className="worth-wrap">
+      <svg className="worth-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Net worth each round">
+        {series.map((row, index) => (
+          <polyline key={seats[index]?.id ?? index} className="worth-line" pathLength={1} fill="none" stroke={seats[index]?.hue ?? "#fff"} strokeWidth="3" strokeLinejoin="round" points={row.map((value, point) => `${x(point)},${y(value)}`).join(" ")} />
+        ))}
+        {spikes.map((spike) => {
+          const value = series[spike.seatIndex]?.[spike.index] ?? 0;
+          const px = x(spike.index);
+          const py = y(value);
+          const text = spike.note;
+          const bubbleW = Math.min(200, Math.max(60, text.length * 5.2 + 14));
+          const bubbleH = 18;
+          const above = py > 30;
+          const bx = Math.max(4, Math.min(width - bubbleW - 4, px - bubbleW / 2));
+          const by = above ? py - bubbleH - 8 : py + 10;
+          const delay = len <= 1 ? 0 : (spike.index / (len - 1)) * drawSeconds;
+          return (
+            <g key={`${spike.seatIndex}-${spike.index}`} className="worth-spike" style={{ animationDelay: `${delay}s` }}>
+              <rect x={bx} y={by} width={bubbleW} height={bubbleH} rx={8} fill="#ffd9b3" stroke="#e8a06a" strokeWidth="1" />
+              <polygon points={above ? `${px - 5},${by + bubbleH} ${px + 5},${by + bubbleH} ${px},${py - 2}` : `${px - 5},${by} ${px + 5},${by} ${px},${py + 2}`} fill="#ffd9b3" stroke="#e8a06a" strokeWidth="1" />
+              <text x={bx + bubbleW / 2} y={by + 12.5} textAnchor="middle" fontSize="9" fill="#5b3a1e">{text.length > 38 ? `${text.slice(0, 37)}…` : text}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
@@ -900,9 +938,29 @@ function Deeds({
   build: boolean;
   onSend: (command: Command) => void;
 }) {
+  // Selling asks for the price first: tap Sell, see what you will get,
+  // then confirm. Nothing is sold until Confirm is tapped.
+  const [confirm, setConfirm] = useState<{ index: number; kind: "sell" | "sellBuilding" } | null>(null);
   if (owned.length === 0) return null;
+  const confirmItem = confirm ? owned.find((item) => item.index === confirm.index) : null;
+  const confirmPrice = confirmItem && confirm
+    ? confirm.kind === "sellBuilding"
+      ? confirmItem.space.kind === "city" ? Math.floor(confirmItem.space.build * 0.8) : 0
+      : (confirmItem.space.kind === "city" || confirmItem.space.kind === "public")
+        ? saleValue(confirmItem.space.price + (confirmItem.space.kind === "city" ? (confirmItem.lot?.buildings ?? 0) * confirmItem.space.build : 0))
+        : 0
+    : 0;
   return (
     <div className="deeds">
+      {confirmItem && confirm ? (
+        <div className="deed">
+          <span>Sell {confirmItem.space.name}{confirm.kind === "sellBuilding" ? " property" : ""} for <Cash value={confirmPrice} />?</span>
+          <span className="row">
+            <button type="button" className="primary" data-testid="sell-confirm" disabled={busy} onClick={() => { press(); onSend({ type: confirm.kind, space: confirm.index }); setConfirm(null); }}>Confirm</button>
+            <button type="button" className="ghost" data-testid="sell-cancel" onClick={() => { press(); setConfirm(null); }}>Cancel</button>
+          </span>
+        </div>
+      ) : null}
       {owned.map((item) => (
         <div key={item.index} className="deed">
           <span>{item.space.name}{item.lot && item.lot.buildings > 0 ? ` · ${item.lot.buildings}` : ""}</span>
@@ -911,9 +969,9 @@ function Deeds({
               <button type="button" className="ghost" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: item.index }); }}>Build</button>
             ) : null}
             {item.space.kind === "city" && (item.lot?.buildings ?? 0) > 0 ? (
-              <button type="button" className="ghost" disabled={busy} onClick={() => { press(); onSend({ type: "sellBuilding", space: item.index }); }}>Sell property</button>
+              <button type="button" className="ghost" disabled={busy} onClick={() => { press(); setConfirm({ index: item.index, kind: "sellBuilding" }); }}>Sell property</button>
             ) : null}
-            <button type="button" className="ghost" disabled={busy} onClick={() => { press(); onSend({ type: "sell", space: item.index }); }}>Sell</button>
+            <button type="button" className="ghost" disabled={busy} onClick={() => { press(); setConfirm({ index: item.index, kind: "sell" }); }}>Sell</button>
           </span>
         </div>
       ))}
@@ -1072,13 +1130,14 @@ function randomFlick(): Flick {
   return { x: Math.cos(angle) * power, y: Math.sin(angle) * power, seed: Math.floor(Math.random() * 1_000_000_000) };
 }
 
-function useBoardView(server: Table | null): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null } {
+function useBoardView(server: Table | null): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null; fly: { seatId: string; from: number; to: number; p: number; hue: string } | null } {
   const [table, setTable] = useState<Table | null>(null);
   const [tumbling, setTumbling] = useState(false);
   const [animating, setAnimating] = useState(false);
   const [dieFace, setDieFace] = useState<number | null>(null);
   const [toss, setToss] = useState<{ die: number; flick: Flick } | null>(null);
   const [positions, setPositions] = useState<Record<string, number>>({});
+  const [fly, setFly] = useState<{ seatId: string; from: number; to: number; p: number; hue: string } | null>(null);
   const seen = useRef(0);
   const queue = useRef<Table[]>([]);
   const playing = useRef(false);
@@ -1128,6 +1187,29 @@ function useBoardView(server: Table | null): { table: Table | null; tumbling: bo
           if (!next) break;
           const moves = pendingMoves(current.current, next, seen.current);
           for (const move of moves) {
+            // A Fortune travel flies straight to the square — no hopping
+            // round the board. Straight line, an arc (bigger at the top),
+            // fastest in the middle, slowing as it lands, with a shadow
+            // gliding along the board underneath.
+            if (move.travel) {
+              const mover = current.current?.seats.find((seat) => seat.id === move.seatId);
+              const hue = mover?.hue ?? "#be0311";
+              const start = performance.now();
+              const dur = 1200;
+              await new Promise<void>((resolve) => {
+                const tick = (now: number) => {
+                  const p = Math.min(1, (now - start) / dur);
+                  setFly({ seatId: move.seatId, from: move.from, to: move.to, p, hue });
+                  if (p < 1) requestAnimationFrame(tick);
+                  else resolve();
+                };
+                requestAnimationFrame(tick);
+              });
+              setFly(null);
+              setPositions((map) => ({ ...map, [move.seatId]: move.to }));
+              seen.current = move.n;
+              continue;
+            }
             if (DICE_3D && move.flick && move.die >= 1 && move.die <= 6) {
               setToss({ die: move.die, flick: move.flick });
               sfx("roll");
@@ -1170,7 +1252,7 @@ function useBoardView(server: Table | null): { table: Table | null; tumbling: bo
     }
   }, [key, server]);
 
-  return { table, tumbling, animating, dieFace, positions, toss };
+  return { table, tumbling, animating, dieFace, positions, toss, fly };
 }
 
 function pendingMoves(prev: Table | null, next: Table, seenN: number) {
@@ -1181,6 +1263,47 @@ function pendingMoves(prev: Table | null, next: Table, seenN: number) {
   const from = prev.seats.find((seat) => seat.id === moved.id)?.pos ?? moved.pos;
   if ((from + next.die) % SPACES.length !== moved.pos) return [];
   return [{ n: seenN + 1, seatId: moved.id, die: next.die, from, to: moved.pos }];
+}
+
+/** Text-only announcements (no picture) pop up as a speech bubble from the
+ *  property or space the player landed on, then disappear. Announcements
+ *  with a picture stay as the central BankBubble. */
+function SpaceBubble({ table }: { table: Table }) {
+  const [line, setLine] = useState("");
+  const seen = useRef("");
+  const latest = table.log[0] ?? "";
+  useEffect(() => {
+    if (!latest || latest === seen.current) return;
+    seen.current = latest;
+    // Same suppressions as the BankBubble: no bubble for the auction open,
+    // and none for dice rolls.
+    if (/opens the auction|chooses someone to trade with/.test(latest)) { setLine(""); return; }
+    if (/^.+ rolled \d+\.$/.test(latest) || /rolls again\.$/.test(latest)) { setLine(""); return; }
+    if (/goes first|Waiting for players/.test(latest)) { setLine(""); return; }
+    // Picture announcements stay central — only text-only ones bubble here.
+    if (announcerFor(latest, table)) { setLine(""); return; }
+    setLine(latest);
+    const timer = window.setTimeout(() => setLine(""), 2500);
+    return () => window.clearTimeout(timer);
+  }, [latest]);
+  if (!line) return null;
+  // Anchor to the space the player in the announcement landed on: the
+  // first named player in the line, else the player whose turn it is.
+  const named = table.seats.find((seat) => line.includes(seat.name));
+  const anchor = named ?? table.seats[table.turn] ?? table.seats[0];
+  const pos = anchor ? (anchor.pos ?? 0) : 0;
+  const cell = spotCell(pos);
+  const x = ((cell.column - 0.5) / 9) * 100;
+  const y = ((cell.row - 0.5) / 9) * 100;
+  const left = Math.max(14, Math.min(86, x));
+  // Tiles near the top get the bubble below them (tail pointing up);
+  // everywhere else it sits above the tile (tail pointing down).
+  const below = y < 50;
+  return (
+    <div className={`space-bubble${below ? " is-below" : ""}`} data-testid="space-bubble" style={{ left: `${left}%`, top: `${y}%` }}>
+      <FitLine title={fortuneTitle(line)}>{colorNames(line, table.seats)}</FitLine>
+    </div>
+  );
 }
 
 function BankBubble({ table }: { table: Table }) {
@@ -1195,8 +1318,14 @@ function BankBubble({ table }: { table: Table }) {
       setLine("");
       return;
     }
+    // No announcement for dice rolls — the die itself shows the number.
+    if (/^.+ rolled \d+\.$/.test(latest) || /rolls again\.$/.test(latest)) {
+      setLine("");
+      return;
+    }
     setLine(latest);
-    if (latest.includes("bought")) sfx("buy");
+    if (latest.includes("buys property on")) sfx("money");
+    else if (latest.includes("bought")) sfx("buy");
     else if (latest.includes("paid") && latest.includes("rent")) sfx("rent");
     else if (latest.includes("received £") || latest.includes("received $")) sfx("start");
     else if (latest.includes("jail") || latest.includes("walkies") || latest.includes("Arlo") || latest.includes("dog walker")) sfx("jail");
@@ -1209,15 +1338,16 @@ function BankBubble({ table }: { table: Table }) {
   }, [latest]);
   if (!line) return null;
   const art = announcerFor(line, table);
+  // Text-only announcements pop up as a speech bubble from the landed-on
+  // space (SpaceBubble) — only picture announcements stay central here.
+  if (!art) return null;
   const words = <FitLine title={fortuneTitle(line)}>{colorNames(line, table.seats)}</FitLine>;
   return (
-    <div className={art ? "announce" : "announce is-text"} key={line}>
-      {art ? (
-        <span className="announcer-wrap">
-          <img className="announcer" src={art.src} alt="" />
-          {art.sold ? <i className="sold-tint" style={{ background: art.sold.color, left: `${art.sold.box.x}%`, top: `${art.sold.box.y}%`, width: `${art.sold.box.w}%`, height: `${art.sold.box.h}%` }} /> : null}
-        </span>
-      ) : null}
+    <div className="announce" key={line}>
+      <span className="announcer-wrap">
+        <img className="announcer" src={art.src} alt="" />
+        {art.sold ? <i className="sold-tint" style={{ background: art.sold.color, left: `${art.sold.box.x}%`, top: `${art.sold.box.y}%`, width: `${art.sold.box.w}%`, height: `${art.sold.box.h}%` }} /> : null}
+      </span>
       {words}
     </div>
   );
@@ -1485,6 +1615,14 @@ function Cafe() {
 function auctionPulse(table: Table): number[] {
   const auction = table.auction;
   if (!auction || auction.step === "who" || auction.step === "accept") return [];
+  // A Forced Auction's partner step pulses every free rival's property —
+  // the lander picks any rival's, and that sets the partner.
+  if (auction.forced === true && auction.step === "partner") {
+    return SPACES.flatMap((space, index) => {
+      const owner = table.lots[index]?.owner;
+      return owner && owner !== auction.landerId && (space.kind === "city" || space.kind === "public") ? [index] : [];
+    });
+  }
   const actor = auction.step === "partner" ? auction.partnerId : auction.landerId;
   if (!actor) return [];
   return SPACES.flatMap((space, index) => (table.lots[index]?.owner === actor && (space.kind === "city" || space.kind === "public") ? [index] : []));
@@ -1549,7 +1687,9 @@ function AuctionDock({ room, me, busy, onSend }: { room: SavedRoom; me: string; 
       </div>
     );
   }
-  const actor = auction.step === "partner" ? auction.partnerId : auction.landerId;
+  // In a Forced Auction the lander picks both sides, so they are the
+  // actor in the partner step too.
+  const actor = auction.forced === true ? auction.landerId : auction.step === "partner" ? auction.partnerId : auction.landerId;
   if (me !== actor) return hidden;
   // Before picking, the bottom button is Pass — the lander gets it from the
   // very start, and the partner only once the lander has made an offer
@@ -1561,7 +1701,35 @@ function AuctionDock({ room, me, busy, onSend }: { room: SavedRoom; me: string; 
   return <button type="button" className="primary" data-testid="auction-confirm" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm</button>;
 }
 
-function Tiles({ room, positions, pulse, onPick }: { room: SavedRoom; positions: Record<string, number>; pulse: Set<number>; onPick: (index: number) => void }) {
+/** A Fortune travel flies the counter straight to its square: a straight
+ *  line across the board, arcing up (bigger, fastest in the middle) and
+ *  slowing as it lands, with a shadow gliding along the board underneath. */
+function FlyToken({ fly }: { fly: { seatId: string; from: number; to: number; p: number; hue: string } }) {
+  const fromCell = spotCell(fly.from);
+  const toCell = spotCell(fly.to);
+  const fromX = ((fromCell.column - 0.5) / 9) * 100;
+  const fromY = ((fromCell.row - 0.5) / 9) * 100;
+  const toX = ((toCell.column - 0.5) / 9) * 100;
+  const toY = ((toCell.row - 0.5) / 9) * 100;
+  // Ease-in-out (sine): slow off the mark, fastest in the middle, slowing
+  // as it lands. The arc peaks at the middle too.
+  const eased = (1 - Math.cos(fly.p * Math.PI)) / 2;
+  const arc = Math.sin(fly.p * Math.PI);
+  const x = fromX + (toX - fromX) * eased;
+  const y = fromY + (toY - fromY) * eased;
+  const scale = 1 + 0.7 * arc;
+  const lift = arc * 26;
+  const shadowScale = 1 - 0.45 * arc;
+  const shadowOpacity = 0.45 - 0.28 * arc;
+  return (
+    <>
+      <span className="fly-shadow" aria-hidden="true" style={{ left: `${x}%`, top: `${y}%`, transform: `translate(-50%, -50%) scale(${shadowScale})`, opacity: shadowOpacity }} />
+      <span className="fly-token" data-testid={`token-${fly.seatId}`} aria-hidden="true" style={{ left: `${x}%`, top: `${y}%`, background: fly.hue, transform: `translate(-50%, -50%) translateY(${-lift}px) scale(${scale})` }} />
+    </>
+  );
+}
+
+function Tiles({ room, positions, pulse, flyingId, onPick }: { room: SavedRoom; positions: Record<string, number>; pulse: Set<number>; flyingId: string | null; onPick: (index: number) => void }) {
   const seats = room.table.seats;
   return (
     <>
@@ -1569,7 +1737,7 @@ function Tiles({ room, positions, pulse, onPick }: { room: SavedRoom; positions:
         const slot = spotCell(index);
         const lot = room.table.lots[index];
         const owner = seats.find((seat) => seat.id === lot?.owner && !seat.out);
-        const riders = seats.filter((seat) => !seat.out && (positions[seat.id] ?? seat.pos) === index);
+        const riders = seats.filter((seat) => !seat.out && seat.id !== flyingId && (positions[seat.id] ?? seat.pos) === index);
         const face = faceOf(room.table, index);
         const priced = item.kind === "city" || item.kind === "public";
         return (

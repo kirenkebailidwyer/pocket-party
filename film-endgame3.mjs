@@ -55,6 +55,10 @@ for (let i = 0; i < 1500 && !over; i++) {
         await api({ action: "act", code, playerId: KIREN, command: { type: "godMove", space: target } });
       } else if (t.phase === "buy") {
         await api({ action: "act", code, playerId: KIREN, command: { type: "buy" } });
+        // Build a house on it straight away so the rent is big (£420+) and
+        // Rita paying it makes a proper spike (and a peach bubble).
+        const bought = TARGETS[(targetIdx - 1 + TARGETS.length) % TARGETS.length];
+        await api({ action: "act", code, playerId: KIREN, command: { type: "build", space: bought } }).catch(() => {});
       } else if (t.phase === "card") {
         const ok = await api({ action: "act", code, playerId: KIREN, command: { type: "cardPass" } }).catch(() => null);
         if (!ok) {

@@ -709,7 +709,11 @@ function forfeit(table: Table, playerId: string, now: number): void {
   if (seat.cash > 0 && left.length > 0) {
     const share = Math.floor(seat.cash / left.length);
     const remainder = seat.cash - share * left.length;
-    left.forEach((item, index) => { item.cash += share + (index === 0 ? remainder : 0); });
+    left.forEach((item, index) => {
+      const amount = share + (index === 0 ? remainder : 0);
+      item.cash += amount;
+      pushLog(table, `${item.name} received ${money(amount)} from ${seat.name}'s resign.`);
+    });
     pushLog(table, `${seat.name} resigns and splits ${money(seat.cash)} between the players left.`);
   } else {
     pushLog(table, `${seat.name} resigns.`);

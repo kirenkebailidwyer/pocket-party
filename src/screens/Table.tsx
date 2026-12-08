@@ -27,6 +27,7 @@ import {
   rentAmount,
   spotCell,
   type ChestInstead,
+  type ChatMsg,
   type Command,
   type Floor,
   type RoundCap,
@@ -361,6 +362,11 @@ export function TableScreen({
               <button type="button" className="primary is-pulse" disabled aria-hidden="true" tabIndex={-1} style={{ visibility: "hidden" }}>Roll</button>
             )}
           </div>
+          <ChatBar
+            messages={room.table.chat ?? []}
+            seats={room.table.seats}
+            onSend={(text) => { void send({ type: "chat", text }); }}
+          />
         </div>
       ) : null}
       </div>
@@ -462,6 +468,55 @@ function ReactionBar({ cooling, onReact }: { cooling: boolean; onReact: (text: s
           </div>
         </>
       ) : null}
+    </div>
+  );
+}
+
+function ChatBar({ messages, seats, onSend }: { messages: ChatMsg[]; seats: Seat[]; onSend: (text: string) => void }) {
+  const [draft, setDraft] = useState("");
+  const logRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length]);
+  function submit() {
+    const text = draft.trim();
+    if (!text) return;
+    press();
+    onSend(text);
+    setDraft("");
+  }
+  return (
+    <div className="chat-bar" data-testid="chat-bar">
+      <div className="chat-log" ref={logRef} data-testid="chat-log">
+        {messages.length === 0 ? (
+          <p className="chat-empty">No messages yet — send a love note ❤️</p>
+        ) : (
+          messages.map((msg) => {
+            const seat = seats.find((item) => item.id === msg.playerId);
+            return (
+              <p key={`${msg.at}-${msg.playerId}`} className="chat-msg">
+                <b style={{ color: seat?.hue ?? "#fff" }}>{seat?.name ?? "Player"}</b> {msg.text}
+              </p>
+            );
+          })
+        )}
+      </div>
+      <div className="chat-row">
+        <input
+          type="text"
+          value={draft}
+          maxLength={140}
+          autoComplete="off"
+          enterKeyHint="send"
+          placeholder="Send a love note…"
+          aria-label="Chat message"
+          data-testid="chat-input"
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}
+        />
+        <button type="button" className="chat-send" disabled={!draft.trim()} data-testid="chat-send" onClick={submit}>Send</button>
+      </div>
     </div>
   );
 }

@@ -135,6 +135,7 @@ export type Auction = {
 export type Flick = { x: number; y: number; seed: number };
 export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick };
 export type React = { playerId: string; text: string; at: number };
+export type ChatMsg = { playerId: string; text: string; at: number };
 export const REACTIONS = ["😂", "😭", "😤", "🔥", "👏", "Pay up!", "Nice one", "Unlucky", "Buy it!"] as const;
 
 export type Table = {
@@ -163,6 +164,7 @@ export type Table = {
   tax: number;
   moves: Move[];
   reacts: React[];
+  chat: ChatMsg[];
 };
 
 export type SavedRoom = {
@@ -197,6 +199,7 @@ export type Command =
   | { type: "forfeit" }
   | { type: "again" }
   | { type: "react"; text: string }
+  | { type: "chat"; text: string }
   | { type: "color"; hue: string };
 
 export class BoardError extends Error {}
@@ -301,6 +304,7 @@ export function emptyTable(hostId: string, name: string, now: number): Table {
     tax: 25,
     moves: [],
     reacts: [],
+    chat: [],
   };
 }
 
@@ -394,6 +398,7 @@ export function apply(table: Table, playerId: string, command: Command, now: num
   if (command.type === "color") return pickColor(table, playerId, command.hue);
   if (command.type === "start") return start(table, playerId, now, rng);
   if (command.type === "react") return reactTo(table, playerId, command.text, now);
+  if (command.type === "chat") return chatTo(table, playerId, command.text, now);
   if (command.type === "forfeit") return forfeit(table, playerId, now);
   if (command.type === "chestNext") return chestNext(table, playerId, now);
   if (command.type === "ready") return markReady(table, playerId, now, rng);
@@ -610,6 +615,7 @@ function freshMatch(table: Table, now: number, rng: Rng): void {
   table.winnerId = null;
   table.endNote = "";
   table.reacts = [];
+  table.chat = [];
   pushLog(table, `${order[0]?.name ?? "Player"} goes first.`);
   snapshotWorth(table);
 }
@@ -622,6 +628,17 @@ function reactTo(table: Table, playerId: string, text: string, now: number): voi
   const reacts = table.reacts ?? [];
   if (reacts.some((react) => react.playerId === playerId && now - react.at < 3000)) throw new BoardError("Wait a moment.");
   table.reacts = [...reacts, { playerId, text, at: now }].slice(-8);
+}
+
+function chatTo(table: Table, playerId: string, text: string, now: number): void {
+  if (table.phase === "lobby") throw new BoardError("The game hasn't started.");
+  const seat = byId(table, playerId);
+  if (!seat) throw new BoardError("You're not at this table.");
+  const clean = text.replace(/\s+/g, " ").trim().slice(0, 140);
+  if (!clean) throw new BoardError("Write something first.");
+  const chat = table.chat ?? [];
+  if (chat.some((msg) => msg.playerId === playerId && now - msg.at < 2000)) throw new BoardError("Wait a moment.");
+  table.chat = [...chat, { playerId, text: clean, at: now }].slice(-50);
 }
 
 function snapshotWorth(table: Table): void {

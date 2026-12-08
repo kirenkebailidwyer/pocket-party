@@ -531,6 +531,16 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .react-menu-btn { position: relative; z-index: 41; flex: none; width: 28px; height: 28px; padding: 0; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 50%; background: rgba(20, 10, 30, 0.55); font-size: 16px; line-height: 1; box-shadow: none; }
 .react-menu-backdrop { position: fixed; inset: 0; z-index: 40; background: transparent; border: none; padding: 0; }
 .react-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 42; display: flex; flex-wrap: wrap; gap: 3px; max-width: 300px; padding: 6px; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 14px; background: rgba(20, 10, 30, 0.9); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+.chat-bar { display: flex; flex-direction: column; gap: 4px; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 6px 8px; }
+.chat-log { max-height: 62px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
+.chat-empty { color: rgba(255, 246, 232, 0.6); font-size: 12px; font-style: italic; margin: 0; }
+.chat-msg { color: var(--cream); font-size: 13px; line-height: 1.35; margin: 0; overflow-wrap: anywhere; }
+.chat-msg b { font-weight: 800; }
+.chat-row { display: flex; gap: 6px; }
+.chat-row input { flex: 1; min-width: 0; min-height: 34px; padding: 0 10px; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 10px; background: rgba(20, 10, 30, 0.55); color: var(--cream); font-size: 14px; }
+.chat-row input::placeholder { color: rgba(255, 246, 232, 0.5); }
+.chat-send { flex: none; min-height: 34px; padding: 0 14px; border: 2px solid var(--line); border-radius: 10px; background: var(--gold); color: var(--ink); font-family: var(--display); font-size: 15px; box-shadow: none; }
+.chat-send:disabled { opacity: 0.45; }
 .chest-games-drop { position: relative; }
 .chest-games-btn { position: relative; z-index: 41; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 0 12px; border: 3px solid var(--line); border-radius: 14px; background: var(--cream); color: var(--ink); font-size: 15px; box-shadow: 0 3px 0 var(--shadow); }
 .chest-games-backdrop { position: fixed; inset: 0; z-index: 40; background: transparent; border: none; padding: 0; }

@@ -695,7 +695,6 @@ function WorthChart({ seats }: { seats: Seat[] }) {
           return (
             <g key={`${spike.seatIndex}-${spike.index}`} className="worth-spike" style={{ animationDelay: `${delay}s` }}>
               <rect x={bx} y={by} width={bubbleW} height={bubbleH} rx={8} fill="#ffd9b3" stroke="#e8a06a" strokeWidth="1" />
-              <polygon points={above ? `${px - 5},${by + bubbleH} ${px + 5},${by + bubbleH} ${px},${py - 2}` : `${px - 5},${by} ${px + 5},${by} ${px},${py + 2}`} fill="#ffd9b3" stroke="#e8a06a" strokeWidth="1" />
               <text x={bx + bubbleW / 2} y={by + 12.5} textAnchor="middle" fontSize="9" fill="#5b3a1e">{text.length > 38 ? `${text.slice(0, 37)}…` : text}</text>
             </g>
           );

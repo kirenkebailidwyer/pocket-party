@@ -579,7 +579,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .worth-wrap { position: relative; }
 /* The end graph draws itself in real time: each line sweeps across over
    2.5s, and a spike bubble pops in as the line reaches that point. */
-.worth-chart .worth-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: worth-draw 2.5s ease forwards; }
+.worth-chart .worth-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: worth-draw 6s ease forwards; }
 @keyframes worth-draw { to { stroke-dashoffset: 0; } }
 .worth-chart .worth-spike { opacity: 0; animation: worth-pop 0.35s ease forwards; }
 @keyframes worth-pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }

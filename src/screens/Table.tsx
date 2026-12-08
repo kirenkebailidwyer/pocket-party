@@ -669,7 +669,9 @@ function WorthChart({ seats }: { seats: Seat[] }) {
   // Big spikes: a jump of at least £250 between rounds. At most three
   // bubbles per player, the biggest jumps, so the graph stays readable.
   // Each bubble carries the note recorded for that round.
-  const drawSeconds = 2.5;
+  // The line draws slowly enough to follow (about 0.15s per round,
+  // at least 3s, at most 8s) so you can see what happened across the game.
+  const drawSeconds = Math.min(8, 3 + len * 0.15);
   const spikes = series.flatMap((row, seatIndex) => {
     const jumps = row.map((value, index) => ({ index, jump: index === 0 ? 0 : value - row[index - 1]! })).filter((item) => Math.abs(item.jump) >= 250 && (notes[seatIndex]?.[item.index] ?? "") !== "");
     jumps.sort((a, b) => Math.abs(b.jump) - Math.abs(a.jump));
@@ -679,7 +681,7 @@ function WorthChart({ seats }: { seats: Seat[] }) {
     <div className="worth-wrap">
       <svg className="worth-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Net worth each round">
         {series.map((row, index) => (
-          <polyline key={seats[index]?.id ?? index} className="worth-line" pathLength={1} fill="none" stroke={seats[index]?.hue ?? "#fff"} strokeWidth="3" strokeLinejoin="round" points={row.map((value, point) => `${x(point)},${y(value)}`).join(" ")} />
+          <polyline key={seats[index]?.id ?? index} className="worth-line" pathLength={1} fill="none" stroke={seats[index]?.hue ?? "#fff"} strokeWidth="3" strokeLinejoin="round" style={{ animationDuration: `${drawSeconds}s` }} points={row.map((value, point) => `${x(point)},${y(value)}`).join(" ")} />
         ))}
         {spikes.map((spike) => {
           const value = series[spike.seatIndex]?.[spike.index] ?? 0;

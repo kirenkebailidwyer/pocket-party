@@ -170,6 +170,9 @@ export type Table = {
   rev: number;
   tax: number;
   moves: Move[];
+  // A Fortune travel waits here first: the token sits on Fortune while the
+  // "travels to" announcement shows, then the fly and the landing resolve.
+  pendingTravel: { seatId: string; to: number; at: number } | null;
   reacts: React[];
   chat: ChatMsg[];
 };
@@ -311,6 +314,7 @@ export function emptyTable(hostId: string, name: string, now: number): Table {
     rev: 0,
     tax: 25,
     moves: [],
+    pendingTravel: null,
     reacts: [],
     chat: [],
   };
@@ -427,6 +431,9 @@ export function apply(table: Table, playerId: string, command: Command, now: num
   }
   const actor = current(table);
   if (actor.id !== playerId) throw new BoardError("It's not your turn.");
+  // A Fortune travel is mid-announcement: the token sits on Fortune while
+  // "travels to" shows, so no new move until the fly and landing resolve.
+  if (table.pendingTravel) throw new BoardError("Travelling…");
   if (command.type === "build" || command.type === "sell" || command.type === "sellBuilding") sellOrBuild(table, seat, command, now);
   else if (command.type === "roll" || command.type === "jailPay" || command.type === "jailCard" || command.type === "jailStay") jailOrRoll(table, seat, command, now, rng, roll);
   else if (command.type === "buy" || command.type === "pass") decideBuy(table, seat, command.type === "buy", now);
@@ -434,6 +441,12 @@ export function apply(table: Table, playerId: string, command: Command, now: num
 }
 
 export function tick(table: Table, now: number, scores: ChestScore[] = [], roll: () => number = () => 1 + Math.floor(Math.random() * 6)): boolean {
+  // A Fortune travel that has had its announcement beat: fly the token and
+  // trigger the destination's action on landing.
+  if (table.pendingTravel && now - table.pendingTravel.at >= TRAVEL_ANNOUNCE_MS) {
+    resolveTravel(table, now, Math.random);
+    return true;
+  }
   const played = fillBotScores(table, scores, now);
   scores = played;
   table.chestScores = scores;
@@ -626,6 +639,7 @@ function freshMatch(table: Table, now: number, rng: Rng): void {
   table.rolls = 0;
   table.tax = 25;
   table.moves = [];
+  table.pendingTravel = null;
   table.winnerId = null;
   table.endNote = "";
   table.reacts = [];
@@ -1035,6 +1049,10 @@ function payTax(table: Table, seat: Seat): void {
 
 const CARD_KINDS = ["cash", "shop", "heist", "repo", "swap", "annex", "summer", "travel"] as const;
 const TRAVEL_NAMES = ["Wapping", "Dubai", "Paris", "Radlett", "M&S", "Waitrose", "Delhi", "Madrid"];
+// How long the token sits on Fortune while the "travels to" announcement
+// shows, before the fly starts. The announcement bubble lasts 2.5s, so
+// 1.5s leaves it visible while the token flies and lands.
+const TRAVEL_ANNOUNCE_MS = 1500;
 
 function drawFortune(table: Table, seat: Seat, now: number, rng: Rng): void {
   const kind = CARD_KINDS[Math.floor(rng() * CARD_KINDS.length)] ?? "cash";
@@ -1120,6 +1138,25 @@ function travelTo(table: Table, seat: Seat, now: number, rng: Rng): void {
   const stops = TRAVEL_NAMES.map((name) => SPACES.findIndex((space) => space.name === name)).filter((index) => index >= 0 && index !== seat.pos);
   const index = stops[Math.floor(rng() * stops.length)] ?? stops[0];
   if (index == null) return;
+  if (table.phase === "over") return;
+  // Order of events: the token stays on Fortune while the announcement
+  // shows, then the fly happens, then the destination resolves on landing.
+  // So we only announce and park the travel here; the move and the
+  // destination action happen in tick() once the announcement has shown.
+  const text = `${seat.name} travels to ${SPACES[index]?.name ?? "a space"}.`;
+  table.fortune = { text };
+  table.pendingTravel = { seatId: seat.id, to: index, at: now };
+  pushLog(table, text);
+}
+
+// The fly has had its announcement beat: move the token to the destination
+// (the client flies it) and trigger the destination's action on landing.
+function resolveTravel(table: Table, now: number, rng: Rng): void {
+  const pending = table.pendingTravel;
+  if (!pending || table.phase === "over") return;
+  const seat = byId(table, pending.seatId);
+  if (!seat || seat.out) { table.pendingTravel = null; return; }
+  const index = pending.to;
   const prev = seat.pos;
   const dist = (index - prev + SPACES.length) % SPACES.length;
   seat.pos = index;
@@ -1130,14 +1167,8 @@ function travelTo(table: Table, seat: Seat, now: number, rng: Rng): void {
     pushLog(table, `${seat.name} received ${money(START_SALARY)}.`);
     checkGoal(table, seat);
   }
-  const text = `${seat.name} travels to ${SPACES[index]?.name ?? "a space"}.`;
-  table.fortune = { text };
-  if (table.phase === "over") return;
-  // Resolve the destination first, then log the travel last, so the travel
-  // announcement is the one the bubble shows instead of being overwritten
-  // in the same move by the destination's own log line.
+  table.pendingTravel = null;
   resolve(table, seat, now, rng);
-  pushLog(table, text);
 }
 
 function looseProperty(table: Table, index: number): boolean {

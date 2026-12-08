@@ -537,7 +537,7 @@ function ChatBar({ messages, seats, meId, onSend }: { messages: ChatMsg[]; seats
         </div>
       ) : null}
       <button type="button" className="chat-bar" data-testid="chat-bar" onClick={() => { press(); setOpen(true); }}>
-        <span className="chat-bar-hint">Send a love note…</span>
+        <span className="chat-bar-hint">Say hello...</span>
         <span className="chat-bar-send" aria-hidden="true">➤</span>
       </button>
       {open ? (
@@ -550,7 +550,7 @@ function ChatBar({ messages, seats, meId, onSend }: { messages: ChatMsg[]; seats
             </div>
             <div className="chat-sheet-list" ref={listRef} data-testid="chat-list">
               {messages.length === 0 ? (
-                <p className="chat-sheet-empty">No messages yet — send a love note ❤️</p>
+                <p className="chat-sheet-empty">No messages yet — say hello 👋</p>
               ) : (
                 messages.map((msg) => {
                   const seat = seatOf(msg.playerId);
@@ -572,7 +572,7 @@ function ChatBar({ messages, seats, meId, onSend }: { messages: ChatMsg[]; seats
                 maxLength={140}
                 autoComplete="off"
                 enterKeyHint="send"
-                placeholder="Send a love note…"
+                placeholder="Say hello..."
                 aria-label="Chat message"
                 data-testid="chat-input"
                 onChange={(event) => setDraft(event.target.value)}

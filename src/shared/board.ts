@@ -141,7 +141,7 @@ export const REACTIONS = ["😂", "😭", "😤", "🔥", "👏", "Pay up!", "Ni
 export type Table = {
   hostId: string;
   phase: Phase;
-  settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[] };
+  settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[]; chat: boolean };
   seats: Seat[];
   turn: number;
   lap: number;
@@ -176,7 +176,7 @@ export type SavedRoom = {
 };
 
 export type Command =
-  | { type: "settings"; goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames?: GameId[] }
+  | { type: "settings"; goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames?: GameId[]; chat?: boolean }
   | { type: "start" }
   | { type: "build"; space: number }
   | { type: "sell"; space: number }
@@ -281,7 +281,7 @@ export function emptyTable(hostId: string, name: string, now: number): Table {
   return {
     hostId,
     phase: "lobby",
-    settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS] },
+    settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS], chat: true },
     seats: [makeSeat(hostId, name, now, 0)],
     turn: 0,
     lap: 0,
@@ -539,7 +539,7 @@ function pickColor(table: Table, playerId: string, hue: string): void {
   seat.hue = hue;
 }
 
-function settings(table: Table, playerId: string, command: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive?: boolean; partyChest?: boolean; chestInstead?: ChestInstead; chestGames?: GameId[] }): void {
+function settings(table: Table, playerId: string, command: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive?: boolean; partyChest?: boolean; chestInstead?: ChestInstead; chestGames?: GameId[]; chat?: boolean }): void {
   if (table.phase !== "lobby") throw new BoardError("The game already started.");
   if (playerId !== table.hostId) throw new BoardError("Only the host sets the table.");
   if (!isGoal(command.goal) || !isRoundCap(command.rounds) || typeof command.rentInJail !== "boolean" || !isFloor(command.floor)) throw new BoardError("Pick the table settings.");
@@ -554,6 +554,7 @@ function settings(table: Table, playerId: string, command: { goal: Goal; rounds:
     partyChest: typeof command.partyChest === "boolean" ? command.partyChest : true,
     chestInstead: isChestInstead(command.chestInstead) ? command.chestInstead : "fortune",
     chestGames: chestGames.length ? [...new Set(chestGames)] : [...ACTIVE_IDS],
+    chat: typeof command.chat === "boolean" ? command.chat : true,
   };
 }
 
@@ -632,6 +633,7 @@ function reactTo(table: Table, playerId: string, text: string, now: number): voi
 
 function chatTo(table: Table, playerId: string, text: string, now: number): void {
   if (table.phase === "lobby") throw new BoardError("The game hasn't started.");
+  if (table.settings.chat === false) throw new BoardError("Chat is off for this table.");
   const seat = byId(table, playerId);
   if (!seat) throw new BoardError("You're not at this table.");
   const clean = text.replace(/\s+/g, " ").trim().slice(0, 140);

@@ -334,7 +334,11 @@ export function TableScreen({
                       setFocus(-1);
                       return;
                     }
-                    setFocus(index);
+                    // Only property tiles open a card. Tapping Tax, Fortune,
+                    // Party Chest, Start, Walkies or Auction opened an empty
+                    // card with just a Close button in it.
+                    const space = SPACES[index];
+                    if (space && (space.kind === "city" || space.kind === "public")) setFocus(index);
                   }}
                 />
                 {view.animating || cardHold ? null : (
@@ -362,12 +366,14 @@ export function TableScreen({
               <button type="button" className="primary is-pulse" disabled aria-hidden="true" tabIndex={-1} style={{ visibility: "hidden" }}>Roll</button>
             )}
           </div>
-          <ChatBar
-            messages={room.table.chat ?? []}
-            seats={room.table.seats}
-            meId={playerId}
-            onSend={(text) => { void send({ type: "chat", text }); }}
-          />
+          {room.table.settings.chat !== false ? (
+            <ChatBar
+              messages={room.table.chat ?? []}
+              seats={room.table.seats}
+              meId={playerId}
+              onSend={(text) => { void send({ type: "chat", text }); }}
+            />
+          ) : null}
         </div>
       ) : null}
       </div>
@@ -667,6 +673,7 @@ function Lobby({
       partyChest: settings.partyChest !== false,
       chestInstead: settings.chestInstead ?? "fortune",
       chestGames: settings.chestGames ?? [...ACTIVE_IDS],
+      chat: settings.chat !== false,
       ...patch,
     });
   };
@@ -791,6 +798,11 @@ function Lobby({
           <div className="chips">
             <button type="button" className={settings.sellToSurvive ? "chip is-on" : "chip"} data-testid="survive-on" onClick={() => save({ sellToSurvive: true })}>On</button>
             <button type="button" className={!settings.sellToSurvive ? "chip is-on" : "chip"} data-testid="survive-off" onClick={() => save({ sellToSurvive: false })}>Off</button>
+          </div>
+          <p>Chat</p>
+          <div className="chips">
+            <button type="button" className={settings.chat !== false ? "chip is-on" : "chip"} data-testid="chat-on" onClick={() => save({ chat: true })}>On</button>
+            <button type="button" className={settings.chat === false ? "chip is-on" : "chip"} data-testid="chat-off" onClick={() => save({ chat: false })}>Off</button>
           </div>
           <button type="button" className="primary" data-testid="start-game" disabled={busy} onClick={() => { press(); onSend({ type: "start" }); }}>Start</button>
         </section>

@@ -72,6 +72,11 @@ export function TableScreen({
   const [cardAt, setCardAt] = useState(0);
   const [offset, setOffset] = useState(0);
   const [cool, setCool] = useState(0);
+  // Swap animation after an auction trade: the two traded property cards
+  // slide across each other in the board centre, with a shuffle sound.
+  const [swapAnim, setSwapAnim] = useState<{ left: number; right: number } | null>(null);
+  const lastAuctionPair = useRef<{ left: number; right: number } | null>(null);
+  const lastTradeLine = useRef("");
   const sent = useRef("");
   // Highest roll count seen. A poll that was sent before a roll can return
   // after the roll's own response with the older table — if we applied it,
@@ -181,6 +186,27 @@ export function TableScreen({
     if (/opens the auction|chooses someone to trade with/.test(spoken)) return;
     setSpeakUntil(Date.now() + (room && announcerFor(spoken, room.table) ? 3500 : 2500));
   }, [spoken]);
+  // Remember the two properties on offer while the auction is at the
+  // accept step, so the swap animation knows which cards to slide.
+  useEffect(() => {
+    const auction = room?.table.auction;
+    if (auction?.step === "accept" && auction.landerSpace != null && auction.partnerSpace != null) {
+      lastAuctionPair.current = { left: auction.landerSpace, right: auction.partnerSpace };
+    }
+  }, [room?.table.auction]);
+  // When the trade lands in the log, play the card-swap animation with the
+  // shuffle sound. Both players see the same log line, so both animate.
+  useEffect(() => {
+    const line = room?.table.log[0] ?? "";
+    if (!/trade and each collect/.test(line) || line === lastTradeLine.current) return;
+    lastTradeLine.current = line;
+    const pair = lastAuctionPair.current;
+    if (!pair) return;
+    sfx("shuffle");
+    setSwapAnim(pair);
+    const id = window.setTimeout(() => setSwapAnim(null), 1500);
+    return () => window.clearTimeout(id);
+  }, [room?.table.log]);
   useEffect(() => {
     if (table?.phase === "over" && table.winnerId) sfx("win");
   }, [table?.phase, table?.winnerId]);
@@ -301,8 +327,9 @@ export function TableScreen({
               />
             ) : (
               <div className="track" data-testid="board">
-                {!view.animating && room.table.phase === "auction" && room.table.auction ? <AuctionDesk room={room} me={me?.id ?? ""} busy={busy} onSend={(command) => void send(command)} /> : null}
-                {DICE_3D && view.toss ? null : <Die face={view.dieFace} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} />}
+                {!view.animating && room.table.phase === "auction" && room.table.auction ? <AuctionWindow room={room} /> : null}
+                {swapAnim ? <SwapAnim left={swapAnim.left} right={swapAnim.right} /> : null}
+                {room.table.phase === "auction" || (DICE_3D && view.toss) ? null : <Die face={view.dieFace} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} />}
                 {DICE_3D && BoardDie && (view.toss || holdingDie) ? (
                   <Suspense fallback={null}>
                     <BoardDie
@@ -313,7 +340,7 @@ export function TableScreen({
                     />
                   </Suspense>
                 ) : null}
-                {view.animating ? null : <BankBubble table={room.table} />}
+                {view.animating || room.table.phase === "auction" ? null : <BankBubble table={room.table} />}
                 <Tiles
                   room={room}
                   positions={view.positions}
@@ -334,6 +361,13 @@ export function TableScreen({
                       setFocus(-1);
                       return;
                     }
+                    // God mode (dev only): in a turn, tapping any space moves
+                    // the player whose turn it is there — no dice. Your own
+                    // properties still open build above, so you can build.
+                    if (room.table.settings.god && room.table.phase === "turn" && me) {
+                      void send({ type: "godMove", space: index });
+                      return;
+                    }
                     // Only property tiles open a card. Tapping Tax, Fortune,
                     // Party Chest, Start, Walkies or Auction opened an empty
                     // card with just a Close button in it.
@@ -341,7 +375,7 @@ export function TableScreen({
                     if (space && (space.kind === "city" || space.kind === "public")) setFocus(index);
                   }}
                 />
-                {view.animating || cardHold ? null : (
+                {view.animating || cardHold || room.table.phase === "auction" ? null : (
                   <FloatCard
                     room={{ ...room, table }}
                     me={me}
@@ -360,7 +394,9 @@ export function TableScreen({
             )}
           </div>
           <div className="roll-dock">
-            {me && room.table.phase === "turn" && !view.animating && me.jail === 0 && canAct(room.table, me.id) && Date.now() >= speakUntil ? (
+            {room.table.phase === "auction" && room.table.auction ? (
+              <AuctionDock room={room} me={me?.id ?? ""} busy={busy} onSend={(command) => void send(command)} />
+            ) : me && room.table.settings.god !== true && room.table.phase === "turn" && !view.animating && me.jail === 0 && canAct(room.table, me.id) && Date.now() >= speakUntil ? (
               <button type="button" className={room.table.held ? "primary roll-again is-pulse" : "primary is-pulse"} data-testid="roll" disabled={busy} onClick={() => { press(); void send(DICE_3D ? { type: "roll", flick: randomFlick() } : { type: "roll" }); }}>{room.table.held ? "Roll again" : "Roll"}</button>
             ) : (
               <button type="button" className="primary is-pulse" disabled aria-hidden="true" tabIndex={-1} style={{ visibility: "hidden" }}>Roll</button>
@@ -1454,37 +1490,75 @@ function auctionPulse(table: Table): number[] {
   return SPACES.flatMap((space, index) => (table.lots[index]?.owner === actor && (space.kind === "city" || space.kind === "public") ? [index] : []));
 }
 
-function AuctionDesk({ room, me, busy, onSend }: { room: SavedRoom; me: string; busy: boolean; onSend: (command: Command) => void }) {
-  const auction = room.table.auction;
-  if (!auction) return null;
-  const lander = room.table.seats.find((seat) => seat.id === auction.landerId);
-  const partner = room.table.seats.find((seat) => seat.id === auction.partnerId);
-  const actor = auction.step === "partner" ? auction.partnerId : auction.landerId;
-  const label = (slot: "lander" | "partner") => {
-    const index = slot === "lander"
-      ? (auction.step === "lander" && auction.pick != null ? auction.pick : auction.landerSpace)
-      : (auction.step === "partner" && auction.pick != null ? auction.pick : auction.partnerSpace);
-    return index == null ? "" : SPACES[index]?.name ?? "";
-  };
+function AuctionCard({ index, testid }: { index: number | null; testid: string }) {
+  if (index == null) {
+    return (
+      <div className="auction-card is-empty" data-testid={testid}>
+        <header />
+        <div className="auction-card-body"><span>Choose...</span></div>
+      </div>
+    );
+  }
+  const space = SPACES[index];
+  if (!space || (space.kind !== "city" && space.kind !== "public")) return null;
+  const color = space.kind === "city" ? GROUP_INK[space.group] : "#1c1424";
   return (
-    <div className="auction-desk" data-testid="auction-desk">
-      <button type="button" className="text-link auction-pass" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
-      <div className="auction-box" style={{ borderColor: lander?.hue ?? "#c8c4ce" }} data-testid="auction-lander">
-        <b>{lander?.name}</b>
-        <span>{label("lander") || "Choose"}</span>
-      </div>
-      <div className="auction-box" style={{ borderColor: partner?.hue ?? "#c8c4ce" }} data-testid="auction-partner">
-        <b>{partner?.name ?? "Opponent"}</b>
-        <span>{label("partner") || (auction.step === "who" ? "Pick a player" : "Choose")}</span>
-      </div>
-      {auction.step === "accept" && me === auction.landerId ? (
-        <div className="deal-actions">
-          <button type="button" className="btn-pass" data-testid="auction-decline" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Decline</button>
-          <button type="button" className="primary" data-testid="auction-accept" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Accept offer</button>
-        </div>
-      ) : me === actor && auction.pick != null ? <button type="button" className="primary auction-confirm" data-testid="auction-confirm" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm</button> : null}
+    <div className="auction-card" data-testid={testid}>
+      <header style={{ background: color }}>{space.name}</header>
+      <div className="auction-card-body"><Cash value={space.price} /></div>
     </div>
   );
+}
+
+function AuctionWindow({ room }: { room: SavedRoom }) {
+  const auction = room.table.auction;
+  if (!auction) return null;
+  // Left slot is always the lander's offer, right slot the partner's.
+  const landerIndex = auction.step === "lander" && auction.pick != null ? auction.pick : auction.landerSpace;
+  const partnerIndex = auction.step === "partner" && auction.pick != null ? auction.pick : auction.partnerSpace;
+  return (
+    <div className="auction-window" data-testid="auction-window">
+      <img className="auction-sign-img" data-testid="auction-sign" src="/auction-sign.webp" alt="Auction" draggable={false} />
+      <div className="auction-cards">
+        <AuctionCard index={landerIndex} testid="auction-card-lander" />
+        <AuctionCard index={partnerIndex} testid="auction-card-partner" />
+      </div>
+    </div>
+  );
+}
+
+function SwapAnim({ left, right }: { left: number; right: number }) {
+  return (
+    <div className="swap-anim" data-testid="swap-anim" aria-hidden="true">
+      <div className="swap-card is-left"><AuctionCard index={left} testid="swap-card-left" /></div>
+      <div className="swap-card is-right"><AuctionCard index={right} testid="swap-card-right" /></div>
+    </div>
+  );
+}
+
+function AuctionDock({ room, me, busy, onSend }: { room: SavedRoom; me: string; busy: boolean; onSend: (command: Command) => void }) {
+  const auction = room.table.auction;
+  const hidden = <button type="button" className="primary is-pulse" disabled aria-hidden="true" tabIndex={-1} style={{ visibility: "hidden" }}>Roll</button>;
+  if (!auction) return hidden;
+  // Final step: the lander decides. Confirm takes the swap, Pass declines it.
+  if (auction.step === "accept" && me === auction.landerId) {
+    return (
+      <div className="auction-dock-duo">
+        <button type="button" className="btn-pass" data-testid="auction-decline" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
+        <button type="button" className="primary" data-testid="auction-accept" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm</button>
+      </div>
+    );
+  }
+  const actor = auction.step === "partner" ? auction.partnerId : auction.landerId;
+  if (me !== actor) return hidden;
+  // Before picking, the bottom button is Pass — the lander gets it from the
+  // very start, and the partner only once the lander has made an offer
+  // (the partner step only happens after the lander confirms). After
+  // picking, the same button becomes Confirm.
+  if (auction.pick == null) {
+    return <button type="button" className="primary" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>;
+  }
+  return <button type="button" className="primary" data-testid="auction-confirm" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm</button>;
 }
 
 function Tiles({ room, positions, pulse, onPick }: { room: SavedRoom; positions: Record<string, number>; pulse: Set<number>; onPick: (index: number) => void }) {

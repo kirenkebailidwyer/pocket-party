@@ -209,7 +209,7 @@ export function press(): void {
   buzz(10);
 }
 
-export type Sfx = "roll" | "hop" | "buy" | "rent" | "start" | "jail" | "fortune" | "chest" | "win" | "bust" | "tick" | "ding" | "chime" | "coin" | "pay" | "till";
+export type Sfx = "roll" | "hop" | "buy" | "rent" | "start" | "jail" | "fortune" | "chest" | "win" | "bust" | "tick" | "ding" | "chime" | "coin" | "pay" | "till" | "shuffle";
 
 export function sfx(kind: Sfx): void {
   unlockAudio();
@@ -267,6 +267,11 @@ function playSfx(kind: Sfx): void {
     blip(t, 1560, 0.035, "square");
     blip(t + 0.04, 1960, 0.035, "square");
     blip(t + 0.09, 1240, 0.09, "triangle");
+    return;
+  }
+  if (kind === "shuffle") {
+    // Little card shuffle: quick soft ticks, like cards flicking past each other.
+    [1250, 980, 1420, 880, 1180, 760].forEach((freq, index) => blip(t + index * 0.055, freq, 0.03, "square"));
     return;
   }
   if (kind === "coin") {

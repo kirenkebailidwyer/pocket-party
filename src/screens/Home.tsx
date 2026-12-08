@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { actTable, ApiError, createRoom, joinRoom } from "../api.ts";
 import { MuteButton } from "../components/ui.tsx";
 import { press } from "../feedback.ts";
-import { normalizeCode } from "../shared/party.ts";
+import { ACTIVE_IDS, normalizeCode } from "../shared/party.ts";
 
 type Panel = "menu" | "single" | "create" | "join" | "rules";
 
@@ -25,6 +25,9 @@ export function Home({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"create" | "join" | "bots" | "">("");
   const [bots, setBots] = useState(panel === "create" ? 0 : 1);
+  // God mode (dev only): title tap -> confirm box -> pick bots -> straight
+  // into a game with god mode on. "off" | "confirm" | "setup".
+  const [god, setGod] = useState<"off" | "confirm" | "setup">("off");
 
   useEffect(() => {
     document.body.dataset.mode = "menu";
@@ -60,6 +63,30 @@ export function Home({
     }
   }
 
+  // God mode: create a room with the chosen bot count, turn god mode on,
+  // and start straight away — no lobby stop.
+  async function godStart(botCount: number) {
+    if (!needName()) return;
+    setError("");
+    setBusy("bots");
+    try {
+      const data = await createRoom(name, playerId, botCount);
+      if (!data.room) throw new ApiError(500, "Couldn't open a room.");
+      await actTable(data.room.code, playerId, {
+        type: "settings",
+        goal: 3000, rounds: 30, rentInJail: true, floor: -500,
+        sellToSurvive: false, partyChest: true, chestInstead: "fortune",
+        chestGames: [...ACTIVE_IDS], chat: true, god: true,
+      });
+      await actTable(data.room.code, playerId, { type: "start" });
+      onRoom(data.room.code, name.trim());
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Couldn't open a room.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function join() {
     if (!needName()) return;
     setError("");
@@ -87,11 +114,11 @@ export function Home({
         {panel === "menu" ? <span /> : <button type="button" className="text-link" data-testid="menu-back" onClick={back}>Back</button>}
         <MuteButton />
       </div>
-      {panel === "menu" ? (
+      {panel === "menu" && god === "off" ? (
         <>
-          <div className="menu-sign">
+          <button type="button" className="menu-sign" data-testid="god-mode-title" onClick={() => { press(); setError(""); setGod("confirm"); }}>
             <img src="/logo-menu.webp" alt="Monoparty" />
-          </div>
+          </button>
           <div className="menu-list">
             <button type="button" className="menu-btn" data-testid="menu-single" onClick={() => { press(); setBots(1); setError(""); setPanel("single"); }}>Single player</button>
             <button type="button" className="menu-btn" data-testid="menu-create" onClick={() => { press(); setBots(0); setError(""); setPanel("create"); }}>Create game</button>
@@ -103,6 +130,31 @@ export function Home({
             <button type="button" className="text-link" data-testid="privacy" onClick={() => { press(); onPrivacy(); }}>Privacy</button>
           </div>
         </>
+      ) : null}
+      {god === "confirm" ? (
+        <section className="card stack">
+          <h2>God mode</h2>
+          <p>Dev only. Move the player whose turn it is to any space — no dice. Tap a space and they go there.</p>
+          <button type="button" className="menu-btn" data-testid="god-confirm" onClick={() => { press(); setGod("setup"); }}>Confirm god mode</button>
+          <button type="button" className="ghost" onClick={() => { press(); setGod("off"); }}>Cancel</button>
+        </section>
+      ) : null}
+      {god === "setup" ? (
+        <section className="card stack">
+          <h2>God mode</h2>
+          <label>
+            Your name
+            <input data-testid="player-name" maxLength={12} value={name} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+          </label>
+          <p>Bots</p>
+          <div className="chips" data-testid="bot-count">
+            {[1, 2, 3, 4].map((count) => (
+              <button key={count} type="button" className={bots === count ? "chip is-on" : "chip"} disabled={busy !== ""} onClick={() => { press(); setBots(count); void godStart(count); }}>{count}</button>
+            ))}
+          </div>
+          <p className="note">Pick a bot count and you&apos;re straight in. Tap any space to move the player whose turn it is.</p>
+          <button type="button" className="ghost" onClick={() => { press(); setGod("off"); }}>Cancel</button>
+        </section>
       ) : null}
       {panel === "single" || panel === "create" ? (
         <section className="card stack">

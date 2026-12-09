@@ -1704,7 +1704,12 @@ export function botChestScore(game: GameId, playerId: string, rng: Rng): ChestSc
     const hits = spread(4, 14);
     return { playerId, native: hits * 1000 + spread(1000, 12000), text: `${hits} swipes` };
   }
-  if (game === "draw" || game === "prompt" || game === "holdtime" || game === "marble") {
+  if (game === "prompt") {
+    const done = spread(0, 3);
+    const total = done ? spread(500 * done, 3000 * done) : 0;
+    return { playerId, native: done * 1_000_000 + Math.max(0, 180000 - total), text: `${done}/3 · ${(total / 1000).toFixed(2)}s` };
+  }
+  if (game === "draw" || game === "holdtime" || game === "marble") {
     const ms = game === "marble" ? spread(3500, 11000) : game === "draw" ? spread(280, 850) : spread(350, 1600);
     return { playerId, native: ms, text: `${(ms / 1000).toFixed(2)}s` };
   }

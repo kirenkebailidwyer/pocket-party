@@ -658,7 +658,8 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .count-stage i.is-on { background: #fff8ea; }
 .count-up { font-family: var(--display); font-size: 48px; text-align: center; }
 .dash { position: relative; }
-.dash-mark { position: absolute; left: 0; right: 0; top: 36px; text-align: center; font-size: 72px; font-family: var(--display); pointer-events: none; }
+.dash-mark { position: absolute; left: 0; right: 0; top: 36px; text-align: center; font-size: 72px; font-family: var(--display); pointer-events: none; animation: mark-pop .18s ease-out; }
+@keyframes mark-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .dash-mark.tick { color: var(--green); }
 .dash-mark.cross { color: var(--red); }
 .memory-stage {
@@ -1302,7 +1303,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 @keyframes cash-up { to { transform: translateY(-160px) rotate(18deg); opacity: 0; } }
 .desk { background: #1d2420; border-radius: 16px; padding: 8px; }
 .receipts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.receipt { background: #f4efe4; color: #1c1424; border-radius: 4px 4px 10px 10px; padding: 10px 8px; min-height: 92px; box-shadow: 0 8px 0 #c9c2b2; animation: receipt-in 0.35s ease-out; }
+.receipt { background: repeating-linear-gradient(115deg, transparent 0 26px, rgba(120,120,130,.05) 26px 28px, transparent 28px 60px), linear-gradient(115deg, #f8f6f0 0%, #efe9dc 45%, #e9e4d8 60%, #f6f3ea 100%); color: #1c1424; border-radius: 4px 4px 10px 10px; padding: 10px 8px; min-height: 92px; filter: drop-shadow(0 6px 0 rgba(201,194,178,.9)); animation: receipt-in 0.35s ease-out; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), 94% 100%, 88% calc(100% - 5px), 82% 100%, 75% calc(100% - 6px), 68% 100%, 61% calc(100% - 5px), 55% 100%, 48% calc(100% - 6px), 41% 100%, 34% calc(100% - 5px), 27% 100%, 20% calc(100% - 6px), 13% 100%, 6% calc(100% - 5px), 0 100%); }
 .receipt small { display: block; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
 .receipt strong { display: block; margin-top: 8px; font-size: 22px; }
 @keyframes receipt-in { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -1336,30 +1337,36 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .count-stage i.note { width: 46px; height: 24px; border-radius: 3px; background: #1fa85a; border: 2px solid #f5c400; }
 .count-stage i.note.is-moving { animation: coin-drift 0.9s ease-in-out infinite alternate; }
 .vault-prompt, .time-hold, .mem-grid, .vault-door, .safe-door { display: flex; flex-direction: column; align-items: center; gap: 12px; color: #f6f1e4; min-height: 320px; }
-.brass-plate { min-width: 180px; text-align: center; font-size: 40px; letter-spacing: 0.18em; padding: 12px 16px; border-radius: 8px; background: linear-gradient(#f3d98a, #b8860b); color: #1c1424; border: 3px solid #6e5310; }
+.brass-plate { min-width: 180px; text-align: center; font-size: 40px; letter-spacing: 0.18em; padding: 12px 16px; border-radius: 8px; background: radial-gradient(circle at 14px 14px, #ffe9a8 0 2px, #6e5310 2px 4px, transparent 5px), radial-gradient(circle at calc(100% - 14px) 14px, #ffe9a8 0 2px, #6e5310 2px 4px, transparent 5px), radial-gradient(circle at 14px calc(100% - 14px), #ffe9a8 0 2px, #6e5310 2px 4px, transparent 5px), radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), #ffe9a8 0 2px, #6e5310 2px 4px, transparent 5px), linear-gradient(#f3d98a, #b8860b); color: #1c1424; border: 3px solid #6e5310; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.25), 0 4px 0 #4a3808, 0 8px 14px rgba(0,0,0,.4); }
 .numpad { display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; }
-.numpad button, .brass-hold { min-height: 56px; min-width: 72px; font-size: 24px; background: #c5ccd1; color: #1c1424; border-radius: 10px; border: 3px solid #6e5310; }
-.brass-hold { background: linear-gradient(#f3d98a, #b8860b); width: 160px; }
-.vault-ring { position: relative; width: 260px; height: 260px; border-radius: 50%; border: 10px solid #8d938c; background: radial-gradient(circle, #2a3036, #12161a 70%); }
-.vault-light { position: absolute; left: 104px; top: 104px; width: 52px; height: 52px; border-radius: 50%; background: #3a4248; border: 3px solid #c9a227; padding: 0; }
+.numpad button { min-height: 56px; min-width: 72px; font-size: 24px; background: linear-gradient(#3a4248, #1c242b); color: #f6f1e4; border-radius: 10px; border: 3px solid #c9a227; box-shadow: 0 4px 0 #6e5310, inset 0 1px 0 rgba(255,255,255,.18); }
+.numpad button:active { transform: translateY(2px); box-shadow: 0 2px 0 #6e5310, inset 0 1px 0 rgba(255,255,255,.18); }
+.brass-hold { min-height: 56px; min-width: 72px; font-size: 24px; background: linear-gradient(#f3d98a, #b8860b); color: #1c1424; border-radius: 10px; border: 3px solid #6e5310; }
+.vault-ring { position: relative; width: 260px; height: 260px; border-radius: 50%; border: 10px solid #6e5310; background: radial-gradient(circle, #3a4248 0 34%, #2a3036 35%, #12161a 70%); box-shadow: inset 0 0 0 3px #c9a227, inset 0 4px 12px rgba(0,0,0,.6), 0 6px 18px rgba(0,0,0,.5); }
+.vault-ring::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(201,162,39,.7) 0deg .6deg, transparent .6deg 36deg); -webkit-mask: radial-gradient(circle, transparent 0 112px, #000 113px); mask: radial-gradient(circle, transparent 0 112px, #000 113px); pointer-events: none; }
+.vault-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3d98a, #b8860b 60%, #6e5310); border: 3px solid #6e5310; box-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; }
+.vault-light { position: absolute; left: 104px; top: 104px; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4a545c, #1c242b 70%); border: 3px solid #c9a227; padding: 0; box-shadow: inset 0 2px 3px rgba(255,255,255,.25), 0 2px 4px rgba(0,0,0,.5); }
 .vault-light.is-on { background: #f5c400; box-shadow: 0 0 16px #f5c400; }
 .dial { width: 160px; height: 160px; border-radius: 50%; border: 12px solid #c9a227; background: radial-gradient(circle, #2a3036, #12161a); }
 .dial.is-on { box-shadow: 0 0 28px #f5c400; animation: bill-pulse 0.6s ease-in-out infinite; }
 .safe-door { width: min(100%, 320px); min-height: 280px; border-radius: 50%; border: 12px solid #8d938c; background: radial-gradient(circle, #243038, #101418 72%); touch-action: none; justify-content: center; }
 .arrow { font-size: 96px; line-height: 1; }
-.grid-pad { display: grid; gap: 8px; width: min(100%, 280px); }
-.bar { min-height: 52px; border-radius: 8px; background: #2a3036; border: 3px solid #c9a227; }
-.bar.is-gold { background: linear-gradient(#fff1a8, #f5c400); }
+.grid-pad { display: grid; gap: 8px; width: min(100%, 280px); background: #1c242b; padding: 10px; border-radius: 12px; border: 2px solid #6e5310; box-shadow: inset 0 2px 10px rgba(0,0,0,.6), 0 4px 12px rgba(0,0,0,.35); }
+.bar { position: relative; min-height: 52px; border-radius: 8px; background: linear-gradient(#22292f, #12161a); border: 3px solid #3a4248; box-shadow: inset 0 2px 4px rgba(0,0,0,.5); }
+.bar.is-gold { background: linear-gradient(180deg, #fff1a8 0%, #f5c400 55%, #c9a227 100%); border-color: #8a6d1f; box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(0,0,0,.2), 0 0 12px rgba(245,196,0,.45); }
+.bar.is-gold::after { content: "Au"; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 16px; color: #6e5310; }
 .alarm-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 100%; color: #f6f1e4; }
-.alarm-clock { font-variant-numeric: tabular-nums; text-align: center; background: #07140f; border: 3px solid #c9a227; border-radius: 8px; padding: 8px 16px; min-width: 180px; }
-.alarm-clock b { display: block; font-size: 40px; }
-.alarm-clock small { display: block; letter-spacing: 0.08em; }
-.alarm-button { width: min(80%, 280px); min-height: 92px; border-radius: 14px; border: 0; background: linear-gradient(#4a545c, #1c242b); color: white; font-size: 32px; letter-spacing: 0.12em; box-shadow: 0 10px 0 #0a0e12, 0 14px 18px rgba(0,0,0,.35); }
-.alarm-button.is-hot { background: linear-gradient(#ff5a5a, #9d1020); box-shadow: 0 10px 0 #5c0a12, 0 0 24px #e03131; }
+.alarm-clock { font-variant-numeric: tabular-nums; text-align: center; background: #050b08; border: 3px solid #6e5310; border-radius: 8px; padding: 8px 16px; min-width: 180px; box-shadow: 0 0 0 3px #c9a227, inset 0 0 18px rgba(0,0,0,.8); }
+.alarm-clock b { display: block; font-size: 40px; font-family: ui-monospace, "SF Mono", Menlo, monospace; color: #ffb000; text-shadow: 0 0 12px rgba(255,176,0,.65); }
+.alarm-clock small { display: block; letter-spacing: 0.08em; color: #9db3a4; }
+.alarm-clock.is-go b { color: #ff453a; text-shadow: 0 0 14px rgba(255,69,58,.8); }
+.alarm-clock.is-hit b { color: #35d05a; text-shadow: 0 0 14px rgba(53,208,90,.7); }
+.alarm-clock.is-early b { color: #ff453a; text-shadow: 0 0 14px rgba(255,69,58,.8); }
+.alarm-button { width: min(80%, 280px); min-height: 92px; border-radius: 14px; border: 4px solid #6e5310; background: linear-gradient(#4a545c, #1c242b); color: white; font-size: 32px; letter-spacing: 0.12em; box-shadow: 0 0 0 4px #d4af37, 0 10px 0 #0a0e12, 0 14px 18px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.22); }
+.alarm-button.is-hot { background: linear-gradient(#ff5a5a, #9d1020); box-shadow: 0 0 0 4px #d4af37, 0 10px 0 #5c0a12, 0 0 28px #e03131, inset 0 2px 0 rgba(255,255,255,.3); animation: alarm-glow .5s ease-in-out infinite alternate; }
+@keyframes alarm-glow { from { box-shadow: 0 0 0 4px #d4af37, 0 10px 0 #5c0a12, 0 0 18px #e03131, inset 0 2px 0 rgba(255,255,255,.3); } to { box-shadow: 0 0 0 4px #d4af37, 0 10px 0 #5c0a12, 0 0 38px #ff453a, inset 0 2px 0 rgba(255,255,255,.3); } }
 .cash-register { position: relative; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; touch-action: none; }
 .register-key { pointer-events: none; width: min(78%, 260px); min-height: 84px; border-radius: 12px; border: 0; background: linear-gradient(#f3d98a, #b8860b); color: #1c1424; font-size: 28px; box-shadow: 0 8px 0 #6e5310; }
-.fly-numbers { position: relative; width: 100%; height: 140px; overflow: hidden; }
-.fly-numbers span { position: absolute; top: -10%; font-size: 28px; color: #f5c400; animation: bill-fall 1.1s linear forwards; }
 .vault-room { position: relative; min-height: 420px; background: #14211c; border-radius: 16px; overflow: hidden; color: #f6f1e4; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 0 12px; }
 .vault-room > p:first-of-type { position: relative; z-index: 1; }
 .vault-room .vault-light { position: absolute; left: 50%; top: 8px; width: 70px; height: 18px; border-radius: 8px; background: #3a4248; transform: translateX(-50%); }
@@ -1370,8 +1377,14 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .shelf { position: absolute; left: 6%; right: 6%; height: 8px; background: #8d6b3a; border-radius: 2px; }
 .vault-coin { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff1a8, #f5c400); color: #1c1424; font-size: 10px; display: grid; place-items: center; }
 .vault-coin.is-counted { outline: 2px solid #fff; }
-.hold-orb { width: 220px; height: 220px; border-radius: 50%; border: 12px solid #c9a227; background: #243038; color: #f6f1e4; font-size: 28px; }
-.hold-orb.is-on { background: #f5c400; color: #1c1424; box-shadow: 0 0 36px #f5c400; animation-name: hold-pulse; animation-timing-function: linear; animation-iteration-count: infinite; }
+.hold-wrap { position: relative; width: 260px; height: 260px; display: grid; place-items: center; }
+.hold-sweep { position: absolute; inset: 0; width: 260px; height: 260px; transform: rotate(-90deg); pointer-events: none; }
+.hold-sweep .hold-track { fill: none; stroke: rgba(245,196,0,.22); stroke-width: 6; }
+.hold-sweep .hold-arc { fill: none; stroke: #f5c400; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 792; stroke-dashoffset: 792; animation-name: sweep-fill; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes sweep-fill { to { stroke-dashoffset: 0; } }
+.hold-orb { position: relative; width: 220px; height: 220px; border-radius: 50%; border: 12px solid #c9a227; background: radial-gradient(circle at 35% 30%, #3a4a56, #243038 60%, #12161a); color: #f6f1e4; font-size: 28px; box-shadow: 0 0 0 3px #8a6d1f, 0 8px 18px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.12); }
+.hold-orb::after { content: "£"; position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 44px; font-family: var(--display); color: rgba(201,162,39,.35); pointer-events: none; }
+.hold-orb.is-on { background: radial-gradient(circle at 35% 30%, #fff1a8, #f5c400 50%, #c9a227 85%, #8a6d1f); color: #1c1424; box-shadow: 0 0 0 3px #8a6d1f, 0 0 36px rgba(245,196,0,.55), inset 0 2px 0 rgba(255,255,255,.5); }
 .swipe-marks { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .swipe-marks span { min-width: 42px; min-height: 42px; display: grid; place-items: center; border-radius: 8px; font-size: 24px; }
 .swipe-marks .is-right { background: #1fa85a; }

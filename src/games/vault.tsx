@@ -17,12 +17,12 @@ function useDone(onComplete: GameProps["onComplete"]) {
 export function NumberPrompt({ seed, onComplete }: GameProps) {
   const done = useDone(onComplete);
   const codes = useRef(vaultCodes(seed)).current;
-  const times = useRef<number[]>([]);
+  const results = useRef<{ correct: boolean; ms: number }[]>([]);
   const started = useRef(0);
   const [round, setRound] = useState(0);
   const [phase, setPhase] = useState<"show" | "fly" | "enter">("show");
   const [typed, setTyped] = useState("");
-  const flies = flyingNumbers(seed + round * 17);
+  const [jumble, setJumble] = useState("");
   const showMs = [1500, 1200, 900][round] ?? 900;
 
   useEffect(() => {
@@ -41,19 +41,39 @@ export function NumberPrompt({ seed, onComplete }: GameProps) {
     return;
   }, [phase, round, showMs]);
 
-  function finish(all: number[]) {
-    const average = all.reduce((sum, time) => sum + time, 0) / all.length;
+  // While the code is hidden, the plate jumbles: the digits flicker through
+  // random values so the real code is never readable. The jumble is never
+  // allowed to land on the real code, even by chance.
+  useEffect(() => {
+    if (phase !== "fly") return;
+    const code = codes[round] ?? "0000";
+    const tick = () => {
+      let next = "";
+      for (let i = 0; i < 4; i++) next += String(Math.floor(Math.random() * 10));
+      if (next === code) next = `${next.slice(0, 3)}${(Number(next[3]) + 1) % 10}`;
+      setJumble(next);
+    };
+    tick();
+    const timer = window.setInterval(tick, 90);
+    return () => window.clearInterval(timer);
+  }, [phase, round, codes]);
+
+  function finish(all: { correct: boolean; ms: number }[]) {
+    const correctCount = all.filter((item) => item.correct).length;
+    const totalCorrectMs = all.filter((item) => item.correct).reduce((sum, item) => sum + item.ms, 0);
     done.current({
-      // Keep the unrounded average so that, if two players tie, the
-      // fastest true time wins instead of both winning on a rounded tie.
-      native: average,
-      text: `${(average / 1000).toFixed(2)}s`,
-      better: "lower",
+      // Most codes correct wins; ties go to the lowest total time of the
+      // correct rounds. Wrong rounds add nothing. Same count-first encoding
+      // as Code Buster (count dominates, time breaks ties).
+      native: correctCount * 1_000_000 + Math.max(0, 180000 - Math.round(totalCorrectMs)),
+      text: `${correctCount}/3 · ${(totalCorrectMs / 1000).toFixed(2)}s`,
+      better: "higher",
       lines: [
-        ...all.map((time, index) => ({ label: `Round ${index + 1}`, text: `${(time / 1000).toFixed(2)}s` })),
-        { label: "Average", text: `${(average / 1000).toFixed(2)}s` },
+        ...all.map((item, index) => ({ label: `Round ${index + 1}`, text: item.correct ? `${(item.ms / 1000).toFixed(2)}s` : "Wrong" })),
+        { label: "Correct", text: `${correctCount}/3` },
+        { label: "Total time", text: `${(totalCorrectMs / 1000).toFixed(2)}s` },
       ],
-      points: clampScore(100 - average / 80),
+      points: clampScore((100 * correctCount) / 3),
     });
   }
 
@@ -62,9 +82,9 @@ export function NumberPrompt({ seed, onComplete }: GameProps) {
     const next = key === "⌫" ? typed.slice(0, -1) : `${typed}${key}`.slice(0, 4);
     setTyped(next);
     if (key !== "⌫" && next.length === 4) {
-      const ms = next === codes[round] ? performance.now() - started.current : 8000;
-      const all = [...times.current, ms];
-      times.current = all;
+      const ms = performance.now() - started.current;
+      const all = [...results.current, { correct: next === codes[round], ms }];
+      results.current = all;
       if (round >= 2) finish(all);
       else {
         setRound(round + 1);
@@ -76,12 +96,7 @@ export function NumberPrompt({ seed, onComplete }: GameProps) {
   return (
     <div className="vault-prompt" data-testid="number-prompt">
       <p>Round {round + 1} of 3</p>
-      {phase === "show" ? <p className="brass-plate" data-testid="vault-code">{codes[round]}</p> : <p className="brass-plate">{phase === "enter" ? typed || "····" : "····"}</p>}
-      {phase === "fly" ? (
-        <div className="fly-numbers" data-testid="code-distract">
-          {flies.map((item) => <span key={item.n} style={{ left: `${item.x}%`, animationDelay: `${item.delay}ms` }}>{item.n}</span>)}
-        </div>
-      ) : null}
+      {phase === "show" ? <p className="brass-plate" data-testid="vault-code">{codes[round]}</p> : <p className="brass-plate" data-testid={phase === "fly" ? "code-distract" : undefined}>{phase === "enter" ? typed || "····" : jumble || "····"}</p>}
       {phase === "enter" ? (
         <div className="numpad">
           {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((key) => (
@@ -100,7 +115,8 @@ export function PatternTap({ seed, onComplete }: GameProps) {
   const [lit, setLit] = useState(-1);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [entered, setEntered] = useState<number[]>([]);
+  const [flash, setFlash] = useState(-1);
+  const flashTimer = useRef(0);
   const times = useRef<number[]>([]);
   const started = useRef(0);
   const pattern = patterns[round] ?? [];
@@ -110,7 +126,7 @@ export function PatternTap({ seed, onComplete }: GameProps) {
     let i = 0;
     setPlaying(true);
     setStep(0);
-    setEntered([]);
+    setFlash(-1);
     const show = () => {
       if (i >= pattern.length) {
         setLit(-1);
@@ -127,7 +143,10 @@ export function PatternTap({ seed, onComplete }: GameProps) {
       }, 420);
     };
     timer = window.setTimeout(show, 400);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(flashTimer.current);
+    };
   }, [pattern, round]);
 
   function finish(all: number[]) {
@@ -145,7 +164,11 @@ export function PatternTap({ seed, onComplete }: GameProps) {
   function tap(index: number) {
     if (playing) return;
     click(NOTES[index] ?? 660);
-    setEntered((current) => [...current, index]);
+    // A tap flashes its light briefly, then it goes dark again. Tapped
+    // lights do not stay lit — "Repeat n/N" is the progress marker.
+    window.clearTimeout(flashTimer.current);
+    setFlash(index);
+    flashTimer.current = window.setTimeout(() => setFlash(-1), 200);
     if (pattern[step] !== index) {
       const all = [...times.current, 60000];
       times.current = all;
@@ -173,7 +196,7 @@ export function PatternTap({ seed, onComplete }: GameProps) {
             key={note}
             type="button"
             className={lit === index ? "vault-light is-on" : "vault-light"}
-            style={{ transform: `rotate(${index * 36}deg) translateY(-108px)`, background: (playing ? lit === index : entered.includes(index)) ? LIGHTS[index] : undefined, boxShadow: !playing && entered.includes(index) ? `0 0 12px ${LIGHTS[index]}` : undefined }}
+            style={{ transform: `rotate(${index * 36}deg) translateY(-108px)`, background: (playing ? lit === index : flash === index) ? LIGHTS[index] : undefined, boxShadow: !playing && flash === index ? `0 0 16px ${LIGHTS[index]}` : undefined }}
             data-testid="vault-light"
             onPointerDown={(event) => { event.preventDefault(); tap(index); }}
           />
@@ -231,11 +254,17 @@ export function TimeHold({ seed, onComplete }: GameProps) {
   return (
     <div className="time-hold" data-testid="time-hold">
       <p>Round {round + 1} of 3</p>
-      <button
-        type="button"
-        className={phase === "glow" || holding ? "hold-orb is-on" : "hold-orb"}
-        style={{ animationDuration: `${targets[round] ?? 2500}ms` }}
-        data-testid="hold-button"
+      <div className="hold-wrap">
+        {phase === "glow" ? (
+          <svg className="hold-sweep" viewBox="0 0 260 260" aria-hidden="true">
+            <circle className="hold-track" cx="130" cy="130" r="126" />
+            <circle className="hold-arc" cx="130" cy="130" r="126" style={{ animationDuration: `${targets[round] ?? 2500}ms` }} />
+          </svg>
+        ) : null}
+        <button
+          type="button"
+          className={phase === "glow" || holding ? "hold-orb is-on" : "hold-orb"}
+          data-testid="hold-button"
         onPointerDown={(event) => {
           if (phase !== "hold") return;
           event.preventDefault();
@@ -246,7 +275,8 @@ export function TimeHold({ seed, onComplete }: GameProps) {
         onPointerCancel={release}
       >
         {phase === "glow" ? "Watch" : "Hold"}
-      </button>
+        </button>
+      </div>
     </div>
   );
 }
@@ -421,11 +451,6 @@ export function MemoryGrid({ seed, onComplete }: GameProps) {
       {phase === "tap" ? <button type="button" className="primary" data-testid="grid-lock" onClick={lock}>Lock in</button> : <p>Remember the bars</p>}
     </div>
   );
-}
-
-function flyingNumbers(seed: number): { n: number; x: number; delay: number }[] {
-  const rand = mulberry32(seed || 1);
-  return Array.from({ length: 8 }, () => ({ n: Math.floor(rand() * 10), x: 8 + Math.floor(rand() * 80), delay: Math.floor(rand() * 400) }));
 }
 
 function vaultCodes(seed: number): string[] {

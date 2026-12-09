@@ -1872,7 +1872,8 @@ function countText(game: GameId, native: number, step: number) {
   if (game === "marble") return `${(value / 1000).toFixed(2)}s`;
   if (game === "fast") return <Cash value={Math.round(value)} />;
   if (game === "cut" || game === "memgrid") return `${Math.round(value)}%`;
-  if (game === "prompt" || game === "pattern" || game === "holdtime") return `${(value / 1000).toFixed(2)}s`;
+  if (game === "prompt" || game === "pattern") return `${Math.floor(value / 1_000_000)}/3`;
+  if (game === "holdtime") return `${(value / 1000).toFixed(2)}s`;
   if (game === "swipe") return `${Math.floor(value / 1000)} swipes`;
   return String(Math.round(value));
 }

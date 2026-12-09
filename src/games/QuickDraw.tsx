@@ -137,7 +137,7 @@ export function QuickDraw({ seed, difficulty, initialElapsedMs, onComplete }: Ga
 
   return (
     <div className="alarm-screen">
-      <p className="alarm-clock" data-testid="alarm-clock">
+      <p className={`alarm-clock${mode === "go" ? " is-go" : mode === "early" ? " is-early" : mode === "hit" ? " is-hit" : ""}`} data-testid="alarm-clock">
         <b>{detail}</b>
         <small>avg {best}</small>
       </p>

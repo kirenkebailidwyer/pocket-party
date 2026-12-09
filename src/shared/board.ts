@@ -108,6 +108,8 @@ export type Seat = {
   cash: number;
   pos: number;
   jail: number;
+  /** Consecutive doubles rolled on this player's own turn (two-dice mode only). Three in a row sends them to Walkies. */
+  doubles: number;
   freeCard: boolean;
   missed: number;
   out: boolean;
@@ -141,7 +143,7 @@ export type Auction = {
   forced?: boolean;
 };
 export type Flick = { x: number; y: number; seed: number };
-export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick; travel?: boolean };
+export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick; travel?: boolean; dice?: [number, number] };
 export type React = { playerId: string; text: string; at: number };
 export type ChatMsg = { playerId: string; text: string; at: number };
 export const REACTIONS = ["😂", "😭", "😤", "🔥", "👏", "Pay up!", "Nice one", "Unlucky", "Buy it!"] as const;
@@ -149,12 +151,14 @@ export const REACTIONS = ["😂", "😭", "😤", "🔥", "👏", "Pay up!", "Ni
 export type Table = {
   hostId: string;
   phase: Phase;
-  settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[]; chat: boolean; god: boolean };
+  settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[]; chat: boolean; god: boolean; twoDice: boolean };
   seats: Seat[];
   turn: number;
   lap: number;
   lots: Lot[];
   die: number | null;
+  /** Second die when two-dice mode is on; null otherwise (and when no roll). */
+  die2: number | null;
   held: boolean;
   locked: boolean;
   turnStartedAt: number;
@@ -193,7 +197,7 @@ export type SavedRoom = {
 };
 
 export type Command =
-  | { type: "settings"; goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean }
+  | { type: "settings"; goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean }
   | { type: "godMove"; space: number }
   | { type: "start" }
   | { type: "build"; space: number }
@@ -299,12 +303,13 @@ export function emptyTable(hostId: string, name: string, now: number): Table {
   return {
     hostId,
     phase: "lobby",
-    settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS], chat: true, god: false },
+    settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS], chat: true, god: false, twoDice: false },
     seats: [makeSeat(hostId, name, now, 0)],
     turn: 0,
     lap: 0,
     lots: SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false })),
     die: null,
+    die2: null,
     held: false,
     locked: false,
     turnStartedAt: now,
@@ -578,7 +583,7 @@ function pickColor(table: Table, playerId: string, hue: string): void {
   seat.hue = hue;
 }
 
-function settings(table: Table, playerId: string, command: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive?: boolean; partyChest?: boolean; chestInstead?: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean }): void {
+function settings(table: Table, playerId: string, command: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive?: boolean; partyChest?: boolean; chestInstead?: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean }): void {
   if (table.phase !== "lobby") throw new BoardError("The game already started.");
   if (playerId !== table.hostId) throw new BoardError("Only the host sets the table.");
   if (!isGoal(command.goal) || !isRoundCap(command.rounds) || typeof command.rentInJail !== "boolean" || !isFloor(command.floor)) throw new BoardError("Pick the table settings.");
@@ -595,6 +600,7 @@ function settings(table: Table, playerId: string, command: { goal: Goal; rounds:
     chestGames: chestGames.length ? [...new Set(chestGames)] : [...ACTIVE_IDS],
     chat: typeof command.chat === "boolean" ? command.chat : true,
     god: typeof command.god === "boolean" ? command.god : false,
+    twoDice: typeof command.twoDice === "boolean" ? command.twoDice : false,
   };
 }
 
@@ -629,6 +635,7 @@ function freshMatch(table: Table, now: number, rng: Rng): void {
     seat.cash = STARTING[index] ?? 1000;
     seat.pos = 0;
     seat.jail = 0;
+    seat.doubles = 0;
     seat.justJailed = false;
     seat.out = false;
     seat.missed = 0;
@@ -645,6 +652,7 @@ function freshMatch(table: Table, now: number, rng: Rng): void {
   table.locked = false;
   table.held = false;
   table.die = null;
+  table.die2 = null;
   table.lots = SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false }));
   table.dues = [];
   table.auction = null;
@@ -772,9 +780,10 @@ function jailOrRoll(table: Table, seat: Seat, command: Command, now: number, rng
     }
     seat.jail = 0;
     seat.justJailed = false;
+    seat.doubles = 0;
     if (command.type === "jailCard") {
       table.locked = true;
-      doRoll(table, seat, roll(), now, rng);
+      doRoll(table, seat, now, rng, roll);
       return;
     }
     // Paying for a dog walker does not roll straight away. The announcement
@@ -789,7 +798,7 @@ function jailOrRoll(table: Table, seat: Seat, command: Command, now: number, rng
   }
   if (seat.jail > 0) throw new BoardError("Pay for a dog walker or take Arlo for a walk.");
   if (command.type === "roll" && table.held && now - table.turnStartedAt < 1500) return;
-  doRoll(table, seat, roll(), now, rng, command.type === "roll" ? command.flick : undefined);
+  doRoll(table, seat, now, rng, roll, command.type === "roll" ? command.flick : undefined);
 }
 
 function tidyFlick(flick: Flick | undefined, rng: Rng): Flick {
@@ -806,16 +815,59 @@ function tidyFlick(flick: Flick | undefined, rng: Rng): Flick {
   return { x: Math.cos(angle) * power, y: Math.sin(angle) * power, seed: Math.floor(rng() * 1_000_000_000) };
 }
 
-function doRoll(table: Table, seat: Seat, pip: number, now: number, rng: Rng, flick?: Flick): void {
+function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => number, flick?: Flick): void {
   table.fortune = null;
-  table.die = pip;
   table.rolls = (table.rolls ?? 0) + 1;
   table.locked = true;
-  table.held = pip === 6;
-  pushLog(table, `${seat.name} rolled ${pip}.`);
+  // Two dice: move by the sum; a double grants another roll (the 6 rule
+  // does not apply). One die: move by the pip; a 6 grants another roll.
+  // Either way `held` is the roll-again flag, so a double behaves exactly
+  // like the current 6-roll-again: a clean turn for buying, selling and
+  // building, and the Roll button already says "Roll again".
+  let total: number;
+  let dice: [number, number] | undefined;
+  if (table.settings.twoDice) {
+    const a = roll();
+    const b = roll();
+    table.die = a;
+    table.die2 = b;
+    pushLog(table, `${seat.name} rolled ${a} + ${b}.`);
+    if (a === b) {
+      seat.doubles = (seat.doubles ?? 0) + 1;
+      if (seat.doubles >= 3) {
+        // Third double in a row: straight to Walkies. No move, no passing
+        // Go, no Start salary. Same jail state as landing on Walkies, so
+        // the usual way out (pay, free pass, or sit it out) applies, and
+        // the turn ends here.
+        seat.doubles = 0;
+        seat.pos = SPACES.findIndex((space) => space.kind === "jail");
+        seat.jail = 3;
+        seat.justJailed = true;
+        table.held = false;
+        table.locked = false;
+        table.turnStartedAt = now;
+        pushLog(table, `${seat.name} rolled three doubles in a row — off to Walkies!`);
+        return;
+      }
+      table.held = true;
+    } else {
+      seat.doubles = 0;
+      table.held = false;
+    }
+    total = a + b;
+    dice = [a, b];
+  } else {
+    const pip = roll();
+    table.die = pip;
+    table.die2 = null;
+    total = pip;
+    seat.doubles = 0;
+    table.held = pip === 6;
+    pushLog(table, `${seat.name} rolled ${pip}.`);
+  }
   const prev = seat.pos;
-  seat.pos = (prev + pip) % SPACES.length;
-  table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: pip, from: prev, to: seat.pos, flick: tidyFlick(flick, rng) }].slice(-16);
+  seat.pos = (prev + total) % SPACES.length;
+  table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: total, from: prev, to: seat.pos, flick: tidyFlick(flick, rng), dice }].slice(-16);
   if (seat.pos < prev) {
     seat.cash += START_SALARY;
     pushLog(table, `${seat.name} received ${money(START_SALARY)}.`);
@@ -999,6 +1051,7 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
   if (space.kind === "jail") {
     seat.jail = 3;
     seat.justJailed = true;
+    seat.doubles = 0;
     table.held = false;
     return;
   }
@@ -1455,9 +1508,10 @@ function finishLanding(table: Table, now: number): void {
     return;
   }
   if (table.held) {
-    // Rolling a 6 gives you another roll, and the roll-again turn is a clean
-    // turn for actions: the player can buy, sell and build on it exactly as
-    // on their first roll, instead of being locked out once they have rolled.
+    // Rolling a 6 (one die) or a double (two dice) gives you another roll,
+    // and the roll-again turn is a clean turn for actions: the player can
+    // buy, sell and build on it exactly as on their first roll, instead of
+    // being locked out once they have rolled.
     table.phase = "turn";
     table.locked = false;
     table.turnStartedAt = now;
@@ -1501,6 +1555,7 @@ function nextPlayer(table: Table, now: number): void {
   table.held = false;
   table.locked = false;
   table.die = null;
+  table.die2 = null;
   table.auction = null;
   table.phase = "turn";
   table.turnStartedAt = now;
@@ -1513,6 +1568,7 @@ function skipJail(table: Table, now: number, depth = 0): void {
   if (seat.jail <= 0 || seat.justJailed || seat.out) return;
   const left = seat.jail;
   seat.jail -= 1;
+  if (seat.jail === 0) seat.doubles = 0;
   seat.missed = 0;
   pushLog(table, `${seat.name} is on walkies (${left} turn${left === 1 ? "" : "s"} left)`);
   nextPlayer(table, now);
@@ -1558,7 +1614,7 @@ function expire(table: Table, now: number, roll: () => number): void {
   if (table.phase === "turn") {
     const seat = current(table);
     if (!seat.justJailed && seat.jail <= 0) {
-      doRoll(table, seat, roll(), now, Math.random);
+      doRoll(table, seat, now, Math.random, roll);
       return;
     }
   }
@@ -1881,7 +1937,7 @@ function hasAsset(table: Table, seatId: string): boolean {
 }
 
 function makeSeat(id: string, name: string, now: number, index: number): Seat {
-  return { id, name, joinedAt: now, lastSeen: now, cash: 0, pos: 0, jail: 0, justJailed: false, freeCard: false, missed: 0, out: false, hue: HUES[index] ?? HUES[0], chestWins: 0, worthLog: [], worthNote: [] };
+  return { id, name, joinedAt: now, lastSeen: now, cash: 0, pos: 0, jail: 0, doubles: 0, justJailed: false, freeCard: false, missed: 0, out: false, hue: HUES[index] ?? HUES[0], chestWins: 0, worthLog: [], worthNote: [] };
 }
 
 function pushLog(table: Table, text: string): void {

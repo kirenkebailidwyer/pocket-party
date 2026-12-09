@@ -35,11 +35,14 @@ async function resultText() {
 // ---------- 1. Turn Off the Alarm ----------
 await openGame("draw");
 check("alarm renders with LED clock + brass button", await page.locator('[data-testid="alarm-clock"]').isVisible() && await page.locator('[data-testid="draw-pad"]').isVisible());
+check("alarm matches the mock-up (brass bezel, hazard strips, try dots)", (await page.locator(".alarm-bezel").count()) === 1 && (await page.locator(".alarm-hazard").count()) === 2 && (await page.locator(".alarm-dot").count()) === 3);
+const ledText = (await page.locator('[data-testid="alarm-clock"]').textContent()) ?? "";
+check("alarm LED shows the average reaction", ledText.includes("AVG REACTION"), ledText);
 await page.screenshot({ path: `${OUT}/restyle-alarm-wait.png` });
 // Early foul: tap during wait.
 await page.locator('[data-testid="draw-pad"]').click();
 await sleep(150);
-check("early tap is a foul (Early, data-state early)", (await page.locator('[data-testid="alarm-clock"]').textContent())?.includes("Early") && (await page.locator('[data-testid="draw-pad"]').getAttribute("data-state")) === "early");
+check("early tap is a foul (Early, data-state early)", (await page.locator('[data-testid="alarm-status"]').textContent())?.includes("Early") && (await page.locator('[data-testid="draw-pad"]').getAttribute("data-state")) === "early");
 // Wait for a go state, then hit it.
 let hit = false;
 for (let i = 0; i < 40; i++) {
@@ -66,8 +69,9 @@ await correctBtn.first().click();
 await sleep(120);
 check("correct pick flashes a tick", (await page.locator('[data-testid="dash-mark"]').textContent()) === "✓");
 await sleep(300);
-const readout = (await page.locator(".readout").textContent()) ?? "";
-check("readout counts the right answer", readout.includes("1 right"), readout);
+const rightPill = (await page.locator('[data-testid="rent-right"]').textContent()) ?? "";
+check("HUD pill counts the right answer", rightPill.includes("1"), rightPill);
+check("rent count matches the mock-up (receipt label, working slate, gold answers)", ((await page.locator(".r-label").textContent()) ?? "").includes("RECEIPT") && ((await page.locator(".working small").textContent()) ?? "").includes("WORKING") && (await page.locator(".answers .goldbtn").count()) === 4 && (await page.locator(".timerbar").count()) === 1);
 await page.screenshot({ path: `${OUT}/restyle-rent.png` });
 // Wrong pick flashes a cross.
 const wrongBtn = page.locator('[data-testid="dash-choice"][data-correct="0"]');
@@ -80,6 +84,7 @@ check("rent count finishes with a number score", /^-?\d+$/.test(rentResult.trim(
 // ---------- 3. Number Prompt ----------
 await openGame("prompt");
 check("number prompt renders vault plaque + keypad after show", await page.locator('[data-testid="number-prompt"]').isVisible());
+check("plaque carries the vault brand", ((await page.locator(".p-brand").textContent()) ?? "").includes("PARK CITY VAULT"));
 // Round 1: read the code fast (show is 1500ms), then watch the jumble.
 let code = "";
 for (let i = 0; i < 12; i++) {
@@ -105,7 +110,10 @@ check("jumble phase runs and never shows the real code", jumbleSeen && !jumbleLe
 await page.locator('[data-testid="key-1"]').waitFor({ timeout: 5000 });
 await page.screenshot({ path: `${OUT}/restyle-prompt-keypad.png` });
 const wrongCode = `${code[0] === "9" ? "8" : "9"}${code.slice(1)}`;
-for (const digit of wrongCode) await page.locator(`[data-testid="key-${digit}"]`).click();
+await page.locator(`[data-testid="key-${wrongCode[0]}"]`).click();
+const display = (await page.locator(".key-display").textContent()) ?? "";
+check("keypad display shows the typed digit", display.includes(wrongCode[0]), display);
+for (const digit of wrongCode.slice(1)) await page.locator(`[data-testid="key-${digit}"]`).click();
 await sleep(400);
 // Rounds 2 and 3: read code, wait for keypad, type it right.
 for (let round = 2; round <= 3; round++) {
@@ -133,6 +141,7 @@ await page.locator('[data-testid="test-pattern"]').click();
 await page.locator('[data-testid="solo-ready"]').click();
 await page.locator('[data-testid="pattern-tap"]').waitFor({ timeout: 5000 });
 check("code buster renders the dial", await page.locator('[data-testid="pattern-tap"]').isVisible() && (await page.locator('[data-testid="vault-light"]').count()) === 10);
+check("code buster matches the mock-up (SVG dial, step pips, HUD pills)", (await page.locator(".code-dial svg").count()) === 1 && (await page.locator(".step-pip").count()) === 3 && (await page.locator('[data-testid="pattern-status"]').count()) === 1);
 await page.evaluate(() => {
   window.__litSeq = [];
   window.__litLast = -1;
@@ -163,7 +172,7 @@ await page.screenshot({ path: `${OUT}/restyle-pattern.png` });
 async function readPattern() {
   // Wait for playback to end ("Repeat…"), then read + reset the recorder.
   for (let i = 0; i < 100; i++) {
-    const s = ((await page.locator('[data-testid="pattern-tap"] p').first().textContent().catch(() => "")) ?? "").trim();
+    const s = ((await page.locator('[data-testid="pattern-status"]').textContent().catch(() => "")) ?? "").trim();
     if (s.startsWith("Repeat")) break;
     await sleep(100);
   }
@@ -192,6 +201,7 @@ check("code buster finishes with a patterns score", /^\d\/3$/.test(patternResult
 // ---------- 5. Time Hold ----------
 await openGame("holdtime");
 check("time hold renders the coin medallion", await page.locator('[data-testid="hold-button"]').isVisible());
+check("time hold matches the mock-up (ridged medal, £ mark, press & hold)", (await page.locator(".coin-medal").count()) === 1 && ((await page.locator(".cf-pound").textContent()) ?? "") === "£" && ((await page.locator(".cf-sub").textContent()) ?? "").includes("PRESS & HOLD"));
 const sweep = page.locator(".hold-sweep");
 check("sweep ring present during glow", await sweep.count() === 1);
 const off1 = await page.evaluate(() => {
@@ -208,7 +218,7 @@ await page.screenshot({ path: `${OUT}/restyle-hold-glow.png` });
 for (let round = 1; round <= 3; round++) {
   // Wait for the Hold phase, confirm the sweep is gone (blind hold).
   for (let i = 0; i < 60; i++) {
-    if ((await page.locator('[data-testid="hold-button"]').textContent()) === "Hold") break;
+    if (((await page.locator('[data-testid="hold-button"] .cf-word').textContent()) ?? "").trim() === "Hold") break;
     await sleep(150);
   }
   check(`round ${round} sweep gone in hold phase (blind)`, await page.locator(".hold-sweep").count() === 0);
@@ -224,25 +234,28 @@ check("time hold finishes with an average difference", /^\d+\.\d{2}s off$/.test(
 // ---------- 6. Memory Grid ----------
 await openGame("memgrid");
 check("memory grid renders the tray", await page.locator('[data-testid="memory-grid"]').isVisible());
+check("memory grid matches the mock-up (ingot tray, bars-lit pill, gold lock-in)", (await page.locator(".ingot-tray").count()) === 1 && ((await page.locator('[data-testid="memory-grid"] .pill').nth(1).textContent()) ?? "").includes("BARS LIT"));
 for (let round = 1; round <= 3; round++) {
   // Show phase: record the gold cells.
   let gold = [];
   for (let i = 0; i < 20; i++) {
-    gold = await page.evaluate(() => [...document.querySelectorAll('[data-testid="grid-cell"]')].map((el, idx) => (el.classList.contains("is-gold") ? idx : -1)).filter((v) => v >= 0));
+    gold = await page.evaluate(() => [...document.querySelectorAll('[data-testid="grid-cell"]')].map((el, idx) => (el.classList.contains("lit") ? idx : -1)).filter((v) => v >= 0));
     if (gold.length > 0) break;
     await sleep(100);
   }
   check(`round ${round} reveal shows gold bars (${gold.length})`, gold.length === [4, 6, 10][round - 1], gold.join(","));
-  // Au stamp on a gold cell.
+  // Au stamp on a gold cell (the bar's own text, visible when lit).
   const stamp = await page.evaluate(() => {
-    const cell = document.querySelector('[data-testid="grid-cell"].is-gold');
-    return cell ? getComputedStyle(cell, "::after").content : "";
+    const cell = document.querySelector('[data-testid="grid-cell"].lit');
+    return cell ? (cell.textContent ?? "").trim() : "";
   });
-  check(`round ${round} gold bars carry the Au stamp`, stamp === '"Au"', stamp);
+  check(`round ${round} gold bars carry the Au stamp`, stamp === "Au", stamp);
   if (round === 1) await page.screenshot({ path: `${OUT}/restyle-memgrid.png` });
   // Wait for tap phase, tap the same cells, lock in.
   await page.locator('[data-testid="grid-lock"]').waitFor({ timeout: 5000 });
   for (const index of gold) await page.locator('[data-testid="grid-cell"]').nth(index).click();
+  const sel = await page.evaluate(() => [...document.querySelectorAll('[data-testid="grid-cell"]')].some((el) => el.classList.contains("sel")));
+  check(`round ${round} tapped bars read as picked`, sel);
   await page.locator('[data-testid="grid-lock"]').click();
   await sleep(400);
 }

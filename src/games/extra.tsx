@@ -848,21 +848,33 @@ export function NumberDash({ seed, difficulty, initialElapsedMs, onComplete }: G
   }
 
   return (
-    <div className="dash desk wood">
-      <i className="pen" aria-hidden="true" />
-      <p className="readout">{Math.ceil(left / 1000)}s · {correct} right · {wrong} wrong</p>
-      <div className="receipts" data-testid="rent-desk">
-        <article className="receipt"><small>Receipt</small><strong>{question.prompt}</strong></article>
-        <article className="receipt"><small>Working</small><strong>{picked == null ? "?" : picked}</strong></article>
+    <div className="dash">
+      <div className="hud">
+        <span className="pill" data-testid="rent-timer">⏱ {Math.ceil(left / 1000)}s</span>
+        <span className="pill ok" data-testid="rent-right">{correct} RIGHT</span>
+        <span className="pill bad" data-testid="rent-wrong">{wrong} WRONG</span>
       </div>
-      <h2 data-testid="dash-prompt">{question.prompt}</h2>
+      <div className="timerbar" aria-hidden="true"><i style={{ width: `${Math.max(0, (left / NUMBER_MS) * 100)}%` }} /></div>
+      <div className="receipts" data-testid="rent-desk">
+        <article className="receipt">
+          <p className="r-label">RECEIPT · No 0417</p>
+          <p className="r-sum">{question.prompt}</p>
+          <p className="r-foot">PARK CITY LETTINGS — THANK YOU</p>
+        </article>
+        <article className="working">
+          <small>WORKING</small>
+          <p className="r-q">{picked == null ? "?" : picked}</p>
+          <div className="r-lines" aria-hidden="true"><i style={{ width: "82%" }} /><i style={{ width: "58%" }} /><i style={{ width: "70%" }} /></div>
+        </article>
+      </div>
+      <p className="big-sum" data-testid="dash-prompt">{question.prompt}</p>
       {mark ? <p className={mark === "tick" ? "dash-mark tick" : "dash-mark cross"} data-testid="dash-mark">{mark === "tick" ? "✓" : "✗"}</p> : null}
-      <div className="dash-grid">
+      <div className="answers">
         {question.choices.map((choice) => (
           <button
             key={`${index}-${choice}`}
             type="button"
-            className="primary"
+            className="goldbtn"
             data-testid="dash-choice"
             data-correct={choice === question.answer ? "1" : "0"}
             onClick={() => pick(choice)}
@@ -871,6 +883,7 @@ export function NumberDash({ seed, difficulty, initialElapsedMs, onComplete }: G
           </button>
         ))}
       </div>
+      <p className="sub-line" style={{ marginTop: 14 }}>Work it out, then tap your answer</p>
     </div>
   );
 }

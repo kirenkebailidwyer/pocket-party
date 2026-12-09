@@ -13,6 +13,7 @@ export function QuickDraw({ seed, difficulty, initialElapsedMs, onComplete }: Ga
   const [mode, setMode] = useState<Mode>("wait");
   const [detail, setDetail] = useState("Wait");
   const [best, setBest] = useState("0.000s");
+  const [minBest, setMinBest] = useState<string | null>(null);
 
   useEffect(() => {
     const pad = padRef.current;
@@ -79,6 +80,7 @@ export function QuickDraw({ seed, difficulty, initialElapsedMs, onComplete }: Ga
           times[index] = ms;
           index += 1;
           setBest(formatSeconds(times.reduce((sum, time) => sum + time, 0) / times.length, 3));
+          setMinBest((prev) => (prev === null || ms < parseFloat(prev) ? formatSeconds(ms, 3) : prev));
           show("hit", formatSeconds(ms, 3));
           timer = window.setTimeout(arm, 600);
         }, 1200);
@@ -105,6 +107,7 @@ export function QuickDraw({ seed, difficulty, initialElapsedMs, onComplete }: Ga
         times[index] = ms;
         index += 1;
         setBest(formatSeconds(times.reduce((sum, time) => sum + time, 0) / times.length, 3));
+        setMinBest((prev) => (prev === null || ms < parseFloat(prev) ? formatSeconds(ms, 3) : prev));
         show("hit", formatSeconds(ms, 3));
         buzz(12);
         click();
@@ -135,16 +138,30 @@ export function QuickDraw({ seed, difficulty, initialElapsedMs, onComplete }: Ga
     return startAlarm();
   }, [mode]);
 
+  const status = mode === "wait" ? "· · · Wait for it · · ·" : mode === "go" ? "· · · Tap now · · ·" : mode === "early" ? "Early — foul" : detail;
   return (
     <div className="alarm-screen">
+      <div className="alarm-hazard" aria-hidden="true" />
+      <div className="hud">
+        <span className="pill">TRY {round} / 3</span>
+        <span className="pill">BEST {minBest ?? "—"}</span>
+      </div>
       <p className={`alarm-clock${mode === "go" ? " is-go" : mode === "early" ? " is-early" : mode === "hit" ? " is-hit" : ""}`} data-testid="alarm-clock">
-        <b>{detail}</b>
-        <small>avg {best}</small>
+        AVG REACTION&nbsp;&nbsp;{best}
       </p>
-      <button type="button" className={mode === "go" ? "alarm-button is-hot" : "alarm-button"} data-testid="draw-pad" data-state={mode} ref={padRef}>
-        ALARM
-      </button>
-      <p>Try {round}/3</p>
+      <p className={`alarm-status${mode === "go" ? " is-go" : mode === "early" ? " is-early" : mode === "hit" ? " is-hit" : ""}`} data-testid="alarm-status">
+        {status}
+      </p>
+      <div className="alarm-bezel">
+        <button type="button" className={mode === "go" ? "alarm-button is-hot" : "alarm-button"} data-testid="draw-pad" data-state={mode} ref={padRef}>
+          ALARM
+        </button>
+      </div>
+      <div className="alarm-dots" aria-hidden="true">
+        {[0, 1, 2].map((i) => (<span key={i} className={i < round ? "alarm-dot on" : "alarm-dot"} />))}
+      </div>
+      <p className="alarm-foot">Tap the button the instant the alarm sounds</p>
+      <div className="alarm-hazard" aria-hidden="true" />
     </div>
   );
 }

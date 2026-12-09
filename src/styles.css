@@ -12,6 +12,21 @@
   --shadow: #140c1c;
   --display: "Lilita One", "Trebuchet MS", sans-serif;
   --body: "Nunito", "Trebuchet MS", sans-serif;
+  /* Bank-theme tokens, verbatim from the Party Chest mock-ups */
+  --bk-gold: #d9ab2d;
+  --bk-gold-hi: #f8e27c;
+  --bk-gold-pale: #f3d97b;
+  --bk-gold-deep: #8a6410;
+  --bk-brass: #b08d3f;
+  --bk-cream: #f7efdb;
+  --bk-cream-dim: #cfc4a6;
+  --bk-ink: #191410;
+  --bk-panel: rgba(16, 20, 27, 0.88);
+  --bk-panel-edge: rgba(217, 171, 45, 0.45);
+  --bk-green: #3ddc84;
+  --bk-red: #ff5a52;
+  --bk-disp: "Marcellus", Georgia, serif;
+  --bk-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--ink);
   background: var(--plum);
   font-family: var(--body);
@@ -298,8 +313,9 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 @keyframes pop { from { transform: scale(0.7); opacity: 0.4; } to { transform: none; opacity: 1; } }
 
 .play { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.play.is-full { position: fixed; inset: 0; z-index: 30; background: #0c241c; padding: 18px 14px 24px; }
-.play-label { color: var(--cream); text-align: center; }
+.play.is-full { position: fixed; inset: 0; z-index: 30; background: radial-gradient(420px 300px at 50% -60px, rgba(120, 144, 170, 0.20), transparent 70%), linear-gradient(175deg, #232b38 0%, #161c26 46%, #10141c 100%); padding: 18px 14px 24px; }
+.play-label { color: #fdf6df; text-align: center; font-family: var(--bk-disp); font-size: 19px; letter-spacing: 0.06em; margin: 2px 0 4px; }
+.play-label b { color: var(--bk-gold-pale); }
 .readout { color: var(--cream); text-align: center; font-family: var(--display); font-size: 22px; }
 
 .shake-pad, .lamp, .balance, .marble {
@@ -658,10 +674,23 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .count-stage i.is-on { background: #fff8ea; }
 .count-up { font-family: var(--display); font-size: 48px; text-align: center; }
 .dash { position: relative; }
-.dash-mark { position: absolute; left: 0; right: 0; top: 36px; text-align: center; font-size: 72px; font-family: var(--display); pointer-events: none; animation: mark-pop .18s ease-out; }
+.dash-mark { position: absolute; left: 0; right: 0; top: 36px; text-align: center; font-size: 72px; font-family: var(--bk-disp); pointer-events: none; animation: mark-pop .18s ease-out; text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6); }
 @keyframes mark-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.dash-mark.tick { color: var(--green); }
-.dash-mark.cross { color: var(--red); }
+.dash-mark.tick { color: var(--bk-green); }
+.dash-mark.cross { color: var(--bk-red); }
+/* Rent Count — the mock-up's torn marble receipt, brass working slate, big
+   sum and gold answer buttons, verbatim. */
+.big-sum { text-align: center; font-family: var(--bk-mono); font-weight: 700; font-size: 40px; margin: 2px 0 12px; color: #fdf6df; text-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+.answers .goldbtn { height: 64px; font-family: var(--bk-mono); font-size: 26px; }
+.working { border-radius: 10px; padding: 14px; color: var(--bk-cream); background: linear-gradient(170deg, #2b3442, #171d27); border: 1.5px solid var(--bk-brass); box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.7), 0 10px 20px rgba(0, 0, 0, 0.35); }
+.working small { display: block; letter-spacing: 0.24em; font-size: 10.5px; font-weight: 800; opacity: 0.65; }
+.r-q { font-family: var(--bk-mono); font-size: 27px; color: var(--bk-gold-pale); margin-top: 8px; }
+.r-lines { display: grid; gap: 6px; margin-top: 10px; }
+.r-lines i { display: block; height: 5px; border-radius: 4px; background: rgba(247, 239, 219, 0.16); }
+.r-label { font-size: 10.5px; letter-spacing: 0.24em; font-weight: 800; opacity: 0.65; margin: 0 0 8px; }
+.r-sum { font-family: var(--bk-mono); font-size: 27px; font-weight: 700; }
+.r-foot { font-size: 10px; letter-spacing: 0.14em; margin: 10px 0 0; opacity: 0.55; font-weight: 700; }
 .memory-stage {
   position: relative;
   height: 320px;
@@ -1183,6 +1212,12 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .die.is-spin { animation: roll-in 1s linear; }
 .die .pips { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; padding: 5px; box-sizing: border-box; }
 .die .pips i { width: 8px; height: 8px; border-radius: 50%; background: #be0311; place-self: center; }
+/* Two-dice mode: the pair sits where the single die sat, side by side. The
+   dice inside are static flex children, so they cannot overlap. */
+.dice-pair { position: absolute; left: 50%; top: 72%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 6; pointer-events: none; }
+.dice-pair .die { position: static; left: auto; top: auto; transform: none; margin: 0; }
+.dice-pair .die.is-spin { animation: roll-in-pair 1s linear; }
+@keyframes roll-in-pair { 0% { transform: rotate(0deg); } 50% { transform: rotate(180deg) scale(1.15); } 100% { transform: rotate(360deg); } }
 @keyframes roll-in {
   0% { left: 88%; transform: translateX(-50%) rotate(0deg); }
   50% { left: 69%; transform: translateX(-50%) rotate(180deg) scale(1.15); }
@@ -1276,7 +1311,26 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   .bottle.is-popped { transform: none; }
 }
 
-.bank-play { background: radial-gradient(circle at 50% 20%, #2a3340, #121820 70%); border-radius: 18px; padding: 8px; }
+/* The Party Chest phone frame, verbatim from the mock-ups: dark steel gradient
+   with a top glow and a thin gold border. */
+.bank-play { background: radial-gradient(420px 300px at 50% -60px, rgba(120, 144, 170, 0.20), transparent 70%), linear-gradient(175deg, #232b38 0%, #161c26 46%, #10141c 100%); border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 32px; padding: 8px; }
+/* Shared bank-theme pieces from the mock-ups: HUD pills, timer bar, gold
+   button, LED readout and the steel keypad. */
+.hud { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0 10px; }
+.pill { font-family: var(--bk-mono); font-size: 13px; font-weight: 700; color: var(--bk-gold-pale); background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(217, 171, 45, 0.5); border-radius: 999px; padding: 6px 13px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8); }
+.pill.ok { color: var(--bk-green); }
+.pill.bad { color: var(--bk-red); }
+.timerbar { height: 8px; border-radius: 99px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(217, 171, 45, 0.4); margin: 2px 2px 10px; overflow: hidden; }
+.timerbar i { display: block; height: 100%; background: linear-gradient(90deg, #a87e14, var(--bk-gold-pale)); }
+.goldbtn { color: #241a02; font-weight: 800; background: linear-gradient(180deg, #fbe98a 0%, #eec93f 45%, #c99b1d 100%); border-radius: 16px; box-shadow: 0 5px 0 #7a5c0e, 0 12px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -2px 4px rgba(122, 92, 14, 0.5); }
+.goldbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #7a5c0e, 0 8px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -2px 4px rgba(122, 92, 14, 0.5); }
+.led { font-family: var(--bk-mono); background: #0a0f0c; color: #ffb340; border-radius: 10px; border: 1px solid rgba(217, 171, 45, 0.5); box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9), inset 0 0 22px rgba(255, 179, 64, 0.12); text-align: center; }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; width: min(300px, 92%); margin: 10px auto 0; }
+.key { height: 52px; border-radius: 12px; font-family: var(--bk-mono); font-size: 20px; font-weight: 700; color: #f3ead2; background: linear-gradient(180deg, #454f61, #262d3a 55%, #1a2029); border: 1px solid rgba(217, 171, 45, 0.55); box-shadow: 0 3px 0 #0b0e13, inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.key:active { transform: translateY(2px); box-shadow: 0 1px 0 #0b0e13, inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.key.gold { background: linear-gradient(180deg, #fbe98a, #c99b1d); color: #241a02; border-color: var(--bk-gold-deep); box-shadow: 0 3px 0 #6d4f0a, inset 0 1px 0 rgba(255, 255, 255, 0.8); }
+.key-display { font-family: var(--bk-mono); font-size: 22px; letter-spacing: 0.3em; color: var(--bk-gold-pale); background: #0a0f0c; border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 10px; padding: 10px; text-align: center; margin-bottom: 10px; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9); }
+.sub-line { font-size: 14px; color: var(--bk-cream-dim); text-align: center; margin: 0 0 6px; }
 .lamp.is-siren { animation: siren 0.22s steps(2) infinite; color: white; }
 @keyframes siren { 0% { background: #e03131; box-shadow: 0 0 24px #e03131; } 100% { background: #1a56d6; box-shadow: 0 0 24px #1a56d6; } }
 .bill {
@@ -1302,8 +1356,9 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .fly-cash.is-coin { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff1a8, #f5c400 55%, #b8860b); }
 @keyframes cash-up { to { transform: translateY(-160px) rotate(18deg); opacity: 0; } }
 .desk { background: #1d2420; border-radius: 16px; padding: 8px; }
-.receipts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.receipt { background: repeating-linear-gradient(115deg, transparent 0 26px, rgba(120,120,130,.05) 26px 28px, transparent 28px 60px), linear-gradient(115deg, #f8f6f0 0%, #efe9dc 45%, #e9e4d8 60%, #f6f3ea 100%); color: #1c1424; border-radius: 4px 4px 10px 10px; padding: 10px 8px; min-height: 92px; filter: drop-shadow(0 6px 0 rgba(201,194,178,.9)); animation: receipt-in 0.35s ease-out; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), 94% 100%, 88% calc(100% - 5px), 82% 100%, 75% calc(100% - 6px), 68% 100%, 61% calc(100% - 5px), 55% 100%, 48% calc(100% - 6px), 41% 100%, 34% calc(100% - 5px), 27% 100%, 20% calc(100% - 6px), 13% 100%, 6% calc(100% - 5px), 0 100%); }
+.receipts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 12px; }
+.receipt { position: relative; border-radius: 10px 10px 4px 4px; padding: 14px 14px 18px; color: #2b2118; background: linear-gradient(115deg, rgba(160, 150, 120, 0) 62%, rgba(160, 150, 120, 0.20) 66%, transparent 72%), linear-gradient(160deg, #fffdf6, #efe8d5 70%, #e3dac2); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4); animation: receipt-in 0.35s ease-out; }
+.receipt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 8px; background: linear-gradient(45deg, #e9e1cb 25%, transparent 25%), linear-gradient(-45deg, #e9e1cb 25%, transparent 25%); background-size: 12px 24px; }
 .receipt small { display: block; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
 .receipt strong { display: block; margin-top: 8px; font-size: 22px; }
 @keyframes receipt-in { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -1317,8 +1372,6 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .scales { display: flex; align-items: flex-end; justify-content: space-between; height: 72px; margin: 8px 18px 16px; transform-origin: 50% 80%; transition: transform 1.1s ease-in-out; }
 .scales b { background: #1fa85a; color: white; border-radius: 6px; padding: 8px; min-width: 72px; text-align: center; }
 .scales i { flex: 1; height: 8px; margin: 0 6px 18px; background: linear-gradient(#d7dde6, #8d938c); border-radius: 4px; }
-[data-testid="draw-pad"] { background: #07080c; color: #fff; }
-[data-testid="draw-pad"] strong { font-size: 72px; letter-spacing: 0.04em; }
 .bill { display: grid; place-items: center; }
 .bill.is-real::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #f5c400; border: 2px solid #1c1424; justify-self: end; margin-right: 4px; }
 .mini-scales { position: absolute; left: 12px; right: 12px; bottom: 36px; display: flex; align-items: flex-end; justify-content: space-between; height: 36px; transform-origin: 50% 100%; transition: transform 0.25s ease-out; pointer-events: none; }
@@ -1337,34 +1390,72 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .count-stage i.note { width: 46px; height: 24px; border-radius: 3px; background: #1fa85a; border: 2px solid #f5c400; }
 .count-stage i.note.is-moving { animation: coin-drift 0.9s ease-in-out infinite alternate; }
 .vault-prompt, .time-hold, .mem-grid, .vault-door, .safe-door { display: flex; flex-direction: column; align-items: center; gap: 12px; color: #f6f1e4; min-height: 320px; }
-.brass-plate { min-width: 180px; text-align: center; font-size: 40px; letter-spacing: 0.18em; padding: 12px 16px; border-radius: 8px; background: radial-gradient(circle at 14px 14px, #ffe9a8 0 2px, #6e5310 2px 4px, transparent 5px), radial-gradient(circle at calc(100% - 14px) 14px, #ffe9a8 0 2px, #6e5310 2px 4px, transparent 5px), radial-gradient(circle at 14px calc(100% - 14px), #ffe9a8 0 2px, #6e5310 2px 4px, transparent 5px), radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), #ffe9a8 0 2px, #6e5310 2px 4px, transparent 5px), linear-gradient(#f3d98a, #b8860b); color: #1c1424; border: 3px solid #6e5310; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.25), 0 4px 0 #4a3808, 0 8px 14px rgba(0,0,0,.4); }
-.numpad { display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; }
-.numpad button { min-height: 56px; min-width: 72px; font-size: 24px; background: linear-gradient(#3a4248, #1c242b); color: #f6f1e4; border-radius: 10px; border: 3px solid #c9a227; box-shadow: 0 4px 0 #6e5310, inset 0 1px 0 rgba(255,255,255,.18); }
-.numpad button:active { transform: translateY(2px); box-shadow: 0 2px 0 #6e5310, inset 0 1px 0 rgba(255,255,255,.18); }
+/* Number Prompt — the mock-up's riveted gold vault plaque, verbatim. */
+.brass-plate { position: relative; width: min(300px, 92%); margin: 14px auto 12px; padding: 30px 10px 34px; text-align: center; border-radius: 14px; color: #3a2a02; background: linear-gradient(165deg, #fbe98a 0%, #eec93f 42%, #c99b1d 78%, #a87e14 100%); border: 2px solid #7a5c0e; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -6px 14px rgba(122, 92, 14, 0.45); }
+.brass-plate .rivet { position: absolute; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, var(--bk-gold-deep)); box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.55); }
+.brass-plate .rivet.tl { left: 9px; top: 9px; }
+.brass-plate .rivet.tr { right: 9px; top: 9px; }
+.brass-plate .rivet.bl { left: 9px; bottom: 9px; }
+.brass-plate .rivet.br { right: 9px; bottom: 9px; }
+.p-brand { font-size: 10px; letter-spacing: 0.34em; font-weight: 800; margin: 0 0 8px; opacity: 0.62; }
+.p-code { font-family: var(--bk-mono); font-size: 47px; font-weight: 700; letter-spacing: 0.32em; margin: 0; padding-left: 0.32em; text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.55), 0 -1px 1px rgba(90, 66, 4, 0.6); }
+.numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; width: min(300px, 92%); margin: 10px auto 0; }
+.numpad button { height: 52px; border-radius: 12px; font-family: var(--bk-mono); font-size: 20px; font-weight: 700; color: #f3ead2; background: linear-gradient(180deg, #454f61, #262d3a 55%, #1a2029); border: 1px solid rgba(217, 171, 45, 0.55); box-shadow: 0 3px 0 #0b0e13, inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.numpad button:active { transform: translateY(2px); box-shadow: 0 1px 0 #0b0e13, inset 0 1px 0 rgba(255, 255, 255, 0.28); }
 .brass-hold { min-height: 56px; min-width: 72px; font-size: 24px; background: linear-gradient(#f3d98a, #b8860b); color: #1c1424; border-radius: 10px; border: 3px solid #6e5310; }
-.vault-ring { position: relative; width: 260px; height: 260px; border-radius: 50%; border: 10px solid #6e5310; background: radial-gradient(circle, #3a4248 0 34%, #2a3036 35%, #12161a 70%); box-shadow: inset 0 0 0 3px #c9a227, inset 0 4px 12px rgba(0,0,0,.6), 0 6px 18px rgba(0,0,0,.5); }
-.vault-ring::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(201,162,39,.7) 0deg .6deg, transparent .6deg 36deg); -webkit-mask: radial-gradient(circle, transparent 0 112px, #000 113px); mask: radial-gradient(circle, transparent 0 112px, #000 113px); pointer-events: none; }
-.vault-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3d98a, #b8860b 60%, #6e5310); border: 3px solid #6e5310; box-shadow: 0 2px 6px rgba(0,0,0,.5); pointer-events: none; }
-.vault-light { position: absolute; left: 104px; top: 104px; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4a545c, #1c242b 70%); border: 3px solid #c9a227; padding: 0; box-shadow: inset 0 2px 3px rgba(255,255,255,.25), 0 2px 4px rgba(0,0,0,.5); }
+/* Code Buster — the mock-up's combination-lock dial, verbatim: 308px SVG,
+   ten tumblers at the mock-up's centres, brass hub, step pips. The tumblers
+   stay HTML buttons (tappable, testable) over the SVG rings and hub. Each
+   light keeps its own colour, lit in the mock-up's radial style. */
+.dial-wrap { display: grid; place-items: center; margin: 4px 0 2px; }
+.code-dial { position: relative; width: 308px; height: 308px; flex: none; }
+.code-dial svg { display: block; width: 308px; height: 308px; }
+.vault-light { position: absolute; width: 50px; height: 50px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #4b5563, #232a35); border: 3.5px solid #c9a227; padding: 0; box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.5); }
+.vault-light.is-on { box-shadow: 0 0 20px rgba(233, 195, 60, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -5px 10px rgba(122, 92, 14, 0.5); }
+.step-pips { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.step-pip { width: 26px; height: 8px; border-radius: 6px; background: rgba(247, 239, 219, 0.18); }
+.step-pip.on { background: linear-gradient(90deg, #e9c766, #b8860b); box-shadow: 0 0 8px rgba(217, 171, 45, 0.6); }
 .vault-light.is-on { background: #f5c400; box-shadow: 0 0 16px #f5c400; }
 .dial { width: 160px; height: 160px; border-radius: 50%; border: 12px solid #c9a227; background: radial-gradient(circle, #2a3036, #12161a); }
 .dial.is-on { box-shadow: 0 0 28px #f5c400; animation: bill-pulse 0.6s ease-in-out infinite; }
 .safe-door { width: min(100%, 320px); min-height: 280px; border-radius: 50%; border: 12px solid #8d938c; background: radial-gradient(circle, #243038, #101418 72%); touch-action: none; justify-content: center; }
 .arrow { font-size: 96px; line-height: 1; }
-.grid-pad { display: grid; gap: 8px; width: min(100%, 280px); background: #1c242b; padding: 10px; border-radius: 12px; border: 2px solid #6e5310; box-shadow: inset 0 2px 10px rgba(0,0,0,.6), 0 4px 12px rgba(0,0,0,.35); }
-.bar { position: relative; min-height: 52px; border-radius: 8px; background: linear-gradient(#22292f, #12161a); border: 3px solid #3a4248; box-shadow: inset 0 2px 4px rgba(0,0,0,.5); }
-.bar.is-gold { background: linear-gradient(180deg, #fff1a8 0%, #f5c400 55%, #c9a227 100%); border-color: #8a6d1f; box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(0,0,0,.2), 0 0 12px rgba(245,196,0,.45); }
-.bar.is-gold::after { content: "Au"; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-size: 16px; color: #6e5310; }
-.alarm-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 100%; color: #f6f1e4; }
-.alarm-clock { font-variant-numeric: tabular-nums; text-align: center; background: #050b08; border: 3px solid #6e5310; border-radius: 8px; padding: 8px 16px; min-width: 180px; box-shadow: 0 0 0 3px #c9a227, inset 0 0 18px rgba(0,0,0,.8); }
-.alarm-clock b { display: block; font-size: 40px; font-family: ui-monospace, "SF Mono", Menlo, monospace; color: #ffb000; text-shadow: 0 0 12px rgba(255,176,0,.65); }
-.alarm-clock small { display: block; letter-spacing: 0.08em; color: #9db3a4; }
-.alarm-clock.is-go b { color: #ff453a; text-shadow: 0 0 14px rgba(255,69,58,.8); }
-.alarm-clock.is-hit b { color: #35d05a; text-shadow: 0 0 14px rgba(53,208,90,.7); }
-.alarm-clock.is-early b { color: #ff453a; text-shadow: 0 0 14px rgba(255,69,58,.8); }
-.alarm-button { width: min(80%, 280px); min-height: 92px; border-radius: 14px; border: 4px solid #6e5310; background: linear-gradient(#4a545c, #1c242b); color: white; font-size: 32px; letter-spacing: 0.12em; box-shadow: 0 0 0 4px #d4af37, 0 10px 0 #0a0e12, 0 14px 18px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.22); }
-.alarm-button.is-hot { background: linear-gradient(#ff5a5a, #9d1020); box-shadow: 0 0 0 4px #d4af37, 0 10px 0 #5c0a12, 0 0 28px #e03131, inset 0 2px 0 rgba(255,255,255,.3); animation: alarm-glow .5s ease-in-out infinite alternate; }
-@keyframes alarm-glow { from { box-shadow: 0 0 0 4px #d4af37, 0 10px 0 #5c0a12, 0 0 18px #e03131, inset 0 2px 0 rgba(255,255,255,.3); } to { box-shadow: 0 0 0 4px #d4af37, 0 10px 0 #5c0a12, 0 0 38px #ff453a, inset 0 2px 0 rgba(255,255,255,.3); } }
+/* Memory Grid — the mock-up's vault tray of bullion bars, verbatim. The Au
+   stamp is the bar's own text (invisible until lit). A picked bar in the tap
+   phase keeps the gold look plus a bright outline, so it reads as chosen. */
+.ingot-tray { margin: 8px 0 12px; padding: 16px; border-radius: 18px; background: linear-gradient(170deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.28)); border: 1.5px solid var(--bk-brass); box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.8); width: min(100%, 340px); }
+.ingot-grid { display: grid; gap: 11px; }
+.ingot-grid.size-3 .ingot { height: 76px; }
+.ingot-grid.size-4 .ingot { height: 62px; }
+.ingot-grid.size-5 .ingot { height: 52px; }
+.ingot { position: relative; border-radius: 10px; display: grid; place-items: center; font-family: var(--bk-mono); font-size: 12px; font-weight: 700; letter-spacing: 0.18em; background: linear-gradient(180deg, #2c333f, #1a202a); border: 2px solid rgba(201, 162, 39, 0.65); color: transparent; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6); }
+.ingot::before { content: ""; position: absolute; top: 7px; left: 12%; right: 12%; height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); }
+.ingot.lit { background: linear-gradient(180deg, #fbe98a, #eec93f 55%, #c99b1d); color: rgba(58, 42, 2, 0.66); border-color: var(--bk-gold-deep); box-shadow: 0 0 20px rgba(233, 195, 60, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -5px 10px rgba(122, 92, 14, 0.5); }
+.ingot.lit::before { background: rgba(255, 255, 255, 0.4); }
+.ingot.sel { background: linear-gradient(180deg, #fbe98a, #eec93f 55%, #c99b1d); color: rgba(58, 42, 2, 0.66); border-color: var(--bk-gold-deep); box-shadow: 0 0 0 2px var(--bk-gold-hi), 0 0 16px rgba(248, 226, 124, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.85), inset 0 -5px 10px rgba(122, 92, 14, 0.5); }
+.ingot.sel::before { background: rgba(255, 255, 255, 0.4); }
+/* Turn Off the Alarm — the mock-up's brass panic button, verbatim. The grey
+   WAIT button is the same button in the mock-up's steel (tumbler-off) palette;
+   the red GO button is the mock-up's red radial. The flip is a class change,
+   so it stays instant. */
+.alarm-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 100%; color: #f6f1e4; padding: 6px 0; }
+.alarm-hazard { height: 12px; width: 100%; border-radius: 4px; margin: 4px 2px; background: repeating-linear-gradient(45deg, #e9c33c 0 14px, #15161a 14px 28px); opacity: 0.9; }
+.alarm-clock { font-variant-numeric: tabular-nums; font-family: var(--bk-mono); font-size: 15px; color: #ffb340; text-align: center; background: #0a0f0c; border: 1px solid rgba(217, 171, 45, 0.5); border-radius: 10px; padding: 10px; margin: 10px 2px 2px; width: calc(100% - 4px); box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9), inset 0 0 22px rgba(255, 179, 64, 0.12); }
+.alarm-clock.is-go { color: var(--bk-red); }
+.alarm-clock.is-hit { color: var(--bk-green); }
+.alarm-clock.is-early { color: var(--bk-red); }
+.alarm-status { margin-top: 10px; color: #ffb340; font-family: var(--bk-mono); letter-spacing: 0.22em; font-size: 13px; text-align: center; min-height: 18px; text-transform: uppercase; }
+.alarm-status.is-go { color: var(--bk-red); }
+.alarm-status.is-hit { color: var(--bk-green); }
+.alarm-status.is-early { color: var(--bk-red); }
+.alarm-bezel { width: 208px; height: 208px; border-radius: 50%; margin: 16px auto 8px; display: grid; place-items: center; background: conic-gradient(from 210deg, var(--bk-gold-deep), var(--bk-gold-pale), var(--bk-gold-deep), #e9c766, var(--bk-gold-deep)); box-shadow: 0 18px 36px rgba(0, 0, 0, 0.6), inset 0 2px 5px rgba(255, 255, 255, 0.6); }
+.alarm-button { width: 178px; height: 178px; border-radius: 50%; border: 0; background: radial-gradient(circle at 36% 28%, #4b5563, #232a35 60%); color: white; font-family: var(--bk-disp); font-size: 30px; font-weight: 900; letter-spacing: 0.1em; box-shadow: 0 8px 0 #0b0e13, 0 16px 28px rgba(0, 0, 0, 0.55), inset 0 3px 8px rgba(255, 255, 255, 0.5), inset 0 -10px 18px rgba(0, 0, 0, 0.35); text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45); }
+.alarm-button.is-hot { background: radial-gradient(circle at 36% 28%, #ff9d94, #e5322a 52%, #8f130d); box-shadow: 0 8px 0 #5f0b07, 0 16px 28px rgba(0, 0, 0, 0.55), inset 0 3px 8px rgba(255, 255, 255, 0.5), inset 0 -10px 18px rgba(0, 0, 0, 0.35); animation: alarm-glow 0.5s ease-in-out infinite alternate; }
+@keyframes alarm-glow { from { box-shadow: 0 8px 0 #5f0b07, 0 16px 28px rgba(0, 0, 0, 0.55), inset 0 3px 8px rgba(255, 255, 255, 0.5), inset 0 -10px 18px rgba(0, 0, 0, 0.35), 0 0 18px rgba(229, 50, 42, 0.5); } to { box-shadow: 0 8px 0 #5f0b07, 0 16px 28px rgba(0, 0, 0, 0.55), inset 0 3px 8px rgba(255, 255, 255, 0.5), inset 0 -10px 18px rgba(0, 0, 0, 0.35), 0 0 38px rgba(229, 50, 42, 0.85); } }
+.alarm-dots { display: flex; gap: 9px; justify-content: center; margin: 12px 0 4px; }
+.alarm-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--bk-gold); background: transparent; }
+.alarm-dot.on { background: radial-gradient(circle at 35% 30%, var(--bk-gold-hi), #b8860b); box-shadow: 0 0 10px rgba(217, 171, 45, 0.7); }
+.alarm-foot { font-size: 14px; color: var(--bk-cream-dim); text-align: center; margin: 4px 0 0; }
 .cash-register { position: relative; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; touch-action: none; }
 .register-key { pointer-events: none; width: min(78%, 260px); min-height: 84px; border-radius: 12px; border: 0; background: linear-gradient(#f3d98a, #b8860b); color: #1c1424; font-size: 28px; box-shadow: 0 8px 0 #6e5310; }
 .vault-room { position: relative; min-height: 420px; background: #14211c; border-radius: 16px; overflow: hidden; color: #f6f1e4; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 0 12px; }
@@ -1377,14 +1468,19 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .shelf { position: absolute; left: 6%; right: 6%; height: 8px; background: #8d6b3a; border-radius: 2px; }
 .vault-coin { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff1a8, #f5c400); color: #1c1424; font-size: 10px; display: grid; place-items: center; }
 .vault-coin.is-counted { outline: 2px solid #fff; }
-.hold-wrap { position: relative; width: 260px; height: 260px; display: grid; place-items: center; }
-.hold-sweep { position: absolute; inset: 0; width: 260px; height: 260px; transform: rotate(-90deg); pointer-events: none; }
-.hold-sweep .hold-track { fill: none; stroke: rgba(245,196,0,.22); stroke-width: 6; }
-.hold-sweep .hold-arc { fill: none; stroke: #f5c400; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 792; stroke-dashoffset: 792; animation-name: sweep-fill; animation-timing-function: linear; animation-fill-mode: forwards; }
+/* Time Hold — the mock-up's ridged £ coin, verbatim. The sweep ring circles
+   the medal (r136, dasharray 854.5) and fills once over the target duration. */
+.hold-wrap { position: relative; width: 284px; height: 284px; display: grid; place-items: center; }
+.hold-sweep { position: absolute; inset: 0; width: 284px; height: 284px; transform: rotate(-90deg); pointer-events: none; }
+.hold-sweep .hold-track { fill: none; stroke: rgba(217, 171, 45, 0.25); stroke-width: 6; }
+.hold-sweep .hold-arc { fill: none; stroke: var(--bk-gold-pale); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 854.5; stroke-dashoffset: 854.5; animation-name: sweep-fill; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes sweep-fill { to { stroke-dashoffset: 0; } }
-.hold-orb { position: relative; width: 220px; height: 220px; border-radius: 50%; border: 12px solid #c9a227; background: radial-gradient(circle at 35% 30%, #3a4a56, #243038 60%, #12161a); color: #f6f1e4; font-size: 28px; box-shadow: 0 0 0 3px #8a6d1f, 0 8px 18px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.12); }
-.hold-orb::after { content: "£"; position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 44px; font-family: var(--display); color: rgba(201,162,39,.35); pointer-events: none; }
-.hold-orb.is-on { background: radial-gradient(circle at 35% 30%, #fff1a8, #f5c400 50%, #c9a227 85%, #8a6d1f); color: #1c1424; box-shadow: 0 0 0 3px #8a6d1f, 0 0 36px rgba(245,196,0,.55), inset 0 2px 0 rgba(255,255,255,.5); }
+.coin-medal { width: 252px; height: 252px; border-radius: 50%; padding: 11px; background: repeating-conic-gradient(#d9ab2d 0deg 5deg, #96700f 5deg 10deg); box-shadow: 0 0 60px rgba(233, 195, 60, 0.5), 0 20px 38px rgba(0, 0, 0, 0.55), inset 0 3px 6px rgba(255, 255, 255, 0.5); }
+.coin-face { width: 100%; height: 100%; border-radius: 50%; border: 0; display: grid; place-content: center; text-align: center; color: #f3ead2; background: radial-gradient(circle at 36% 28%, #4b5563, #232a35 92%); box-shadow: inset 0 0 0 5px rgba(138, 100, 16, 0.55), inset 0 -12px 24px rgba(122, 92, 14, 0.5), inset 0 8px 16px rgba(255, 255, 255, 0.55); }
+.coin-face.is-on { color: #3a2a02; background: radial-gradient(circle at 36% 28%, #fdf0a6, #eec93f 55%, #b8860b 92%); }
+.cf-pound { font-family: var(--bk-mono); font-size: 19px; font-weight: 700; opacity: 0.55; margin: 0; }
+.cf-word { font-family: var(--bk-disp); font-size: 37px; letter-spacing: 0.05em; margin: 0; }
+.cf-sub { font-size: 11px; letter-spacing: 0.3em; font-weight: 800; margin: 6px 0 0; opacity: 0.65; }
 .swipe-marks { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .swipe-marks span { min-width: 42px; min-height: 42px; display: grid; place-items: center; border-radius: 8px; font-size: 24px; }
 .swipe-marks .is-right { background: #1fa85a; }

@@ -5,6 +5,16 @@ import type { GameProps } from "./types.ts";
 
 const NOTES = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319];
 const LIGHTS = ["#e03131", "#f5c400", "#2eaf4a", "#1a73e8", "#8e44d6", "#ef7a12", "#0e9e98", "#e84380", "#f4f1f6", "#b06a32"];
+// Each light keeps its own colour, lit in the mock-up's radial style
+// (pale highlight top-left, colour at 55%, deep shade at the bottom).
+const LIGHTS_HI = ["#ff9d94", "#fdf0a6", "#8ff5a8", "#8db8f5", "#c79bf2", "#ffc27d", "#7de8e0", "#ffb0cc", "#ffffff", "#e8b07d"];
+const LIGHTS_DEEP = ["#8f130d", "#a87e14", "#0e6e28", "#0d3f8f", "#4d1a80", "#8f4a08", "#055e5a", "#8f1f4d", "#8f8a96", "#5e3a18"];
+// The mock-up's dial centres (viewBox 0 0 300 300), scaled to the 308px dial.
+const TUMBLER_CENTRES: Array<[number, number]> = [
+  [150, 38], [216, 59], [257, 115], [257, 185], [216, 241],
+  [150, 262], [84, 241], [43, 185], [43, 115], [84, 59],
+];
+const DIAL_SCALE = 308 / 300;
 const DIRS = ["up", "down", "left", "right"] as const;
 type Dir = (typeof DIRS)[number];
 
@@ -95,15 +105,33 @@ export function NumberPrompt({ seed, onComplete }: GameProps) {
 
   return (
     <div className="vault-prompt" data-testid="number-prompt">
-      <p>Round {round + 1} of 3</p>
-      {phase === "show" ? <p className="brass-plate" data-testid="vault-code">{codes[round]}</p> : <p className="brass-plate" data-testid={phase === "fly" ? "code-distract" : undefined}>{phase === "enter" ? typed || "····" : jumble || "····"}</p>}
+      <div className="hud">
+        <span className="pill">ROUND {round + 1} OF 3</span>
+      </div>
+      <div className="brass-plate">
+        <i className="rivet tl" aria-hidden="true" />
+        <i className="rivet tr" aria-hidden="true" />
+        <i className="rivet bl" aria-hidden="true" />
+        <i className="rivet br" aria-hidden="true" />
+        <p className="p-brand">PARK CITY VAULT Co.</p>
+        {phase === "show" ? (
+          <p className="p-code" data-testid="vault-code">{codes[round]}</p>
+        ) : (
+          <p className="p-code" data-testid={phase === "fly" ? "code-distract" : undefined}>{phase === "enter" ? "····" : jumble || "····"}</p>
+        )}
+      </div>
       {phase === "enter" ? (
-        <div className="numpad">
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((key) => (
-            <button key={key} type="button" data-testid={`key-${key}`} onPointerDown={(event) => { event.preventDefault(); pressKey(key); }}>{key}</button>
-          ))}
-        </div>
-      ) : <p>Remember the code</p>}
+        <>
+          <div className="key-display" aria-hidden="true">{typed.padEnd(4, "•").split("").join(" ")}</div>
+          <div className="numpad">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((key) => (
+              <button key={key} type="button" data-testid={`key-${key}`} onPointerDown={(event) => { event.preventDefault(); pressKey(key); }}>{key}</button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="sub-line" style={{ fontSize: 16, color: "#fdf6df", fontWeight: 700 }}>Remember the code</p>
+      )}
     </div>
   );
 }
@@ -116,6 +144,7 @@ export function PatternTap({ seed, onComplete }: GameProps) {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [flash, setFlash] = useState(-1);
+  const [shown, setShown] = useState(0);
   const flashTimer = useRef(0);
   const times = useRef<number[]>([]);
   const started = useRef(0);
@@ -127,6 +156,7 @@ export function PatternTap({ seed, onComplete }: GameProps) {
     setPlaying(true);
     setStep(0);
     setFlash(-1);
+    setShown(0);
     const show = () => {
       if (i >= pattern.length) {
         setLit(-1);
@@ -135,6 +165,7 @@ export function PatternTap({ seed, onComplete }: GameProps) {
         return;
       }
       setLit(pattern[i] ?? -1);
+      setShown(i + 1);
       click(NOTES[pattern[i] ?? 0] ?? 660);
       timer = window.setTimeout(() => {
         setLit(-1);
@@ -187,21 +218,62 @@ export function PatternTap({ seed, onComplete }: GameProps) {
     setStep(next);
   }
 
+  // Progress through the pattern: lights shown while watching, taps made
+  // while repeating. The mock-up shows this as "SEQUENCE 3 / 5" + step pips.
+  const progress = playing ? shown : step;
+  const litIndex = playing ? lit : flash;
   return (
     <div className="vault-door" data-testid="pattern-tap">
-      <p>{playing ? "Watch" : `Repeat ${step + 1}/${pattern.length}`}</p>
-      <div className="vault-ring">
-        {NOTES.map((note, index) => (
-          <button
-            key={note}
-            type="button"
-            className={lit === index ? "vault-light is-on" : "vault-light"}
-            style={{ transform: `rotate(${index * 36}deg) translateY(-108px)`, background: (playing ? lit === index : flash === index) ? LIGHTS[index] : undefined, boxShadow: !playing && flash === index ? `0 0 16px ${LIGHTS[index]}` : undefined }}
-            data-testid="vault-light"
-            onPointerDown={(event) => { event.preventDefault(); tap(index); }}
-          />
-        ))}
+      <div className="hud">
+        <span className="pill" data-testid="pattern-status">{playing ? "Watch the dial" : `Repeat ${step + 1}/${pattern.length}`}</span>
+        <span className="pill">SEQUENCE {progress} / {pattern.length}</span>
       </div>
+      <div className="dial-wrap">
+        <div className="code-dial">
+          <svg viewBox="0 0 300 300" aria-hidden="true">
+            <defs>
+              <radialGradient id="tumblerOff" cx="38%" cy="30%" r="75%">
+                <stop offset="0%" stopColor="#4b5563" />
+                <stop offset="100%" stopColor="#232a35" />
+              </radialGradient>
+              <radialGradient id="tumblerLit" cx="35%" cy="30%" r="75%">
+                <stop offset="0%" stopColor="#fdf0a6" />
+                <stop offset="55%" stopColor="#eec93f" />
+                <stop offset="100%" stopColor="#a87e14" />
+              </radialGradient>
+            </defs>
+            <circle cx="150" cy="150" r="118" fill="none" stroke="#79828f" strokeWidth="9" />
+            <circle cx="150" cy="150" r="118" fill="none" stroke="#2a313c" strokeWidth="2.5" strokeDasharray="3 7" />
+            {litIndex >= 0 ? (
+              <circle cx={TUMBLER_CENTRES[litIndex]?.[0]} cy={TUMBLER_CENTRES[litIndex]?.[1]} r="33" fill="none" stroke="#f3d97b" strokeWidth="2" opacity="0.65" />
+            ) : null}
+            <circle cx="150" cy="150" r="40" fill="#1b222d" stroke="#77683f" strokeWidth="5" />
+            <line x1="150" y1="150" x2="150" y2="120" stroke="#c9a227" strokeWidth="6" strokeLinecap="round" />
+            <line x1="150" y1="150" x2="176" y2="165" stroke="#c9a227" strokeWidth="6" strokeLinecap="round" />
+            <line x1="150" y1="150" x2="124" y2="165" stroke="#c9a227" strokeWidth="6" strokeLinecap="round" />
+            <circle cx="150" cy="150" r="9" fill="url(#tumblerLit)" stroke="#8a6410" strokeWidth="2" />
+          </svg>
+          {NOTES.map((note, index) => {
+            const cx = (TUMBLER_CENTRES[index]?.[0] ?? 150) * DIAL_SCALE;
+            const cy = (TUMBLER_CENTRES[index]?.[1] ?? 150) * DIAL_SCALE;
+            const isLit = playing ? lit === index : flash === index;
+            return (
+              <button
+                key={note}
+                type="button"
+                className={lit === index ? "vault-light is-on" : "vault-light"}
+                style={{ left: cx - 25, top: cy - 25, background: isLit ? `radial-gradient(circle at 35% 30%, ${LIGHTS_HI[index]}, ${LIGHTS[index]} 55%, ${LIGHTS_DEEP[index]})` : undefined, boxShadow: !playing && flash === index ? `0 0 16px ${LIGHTS[index]}` : undefined }}
+                data-testid="vault-light"
+                onPointerDown={(event) => { event.preventDefault(); tap(index); }}
+              />
+            );
+          })}
+        </div>
+      </div>
+      <div className="step-pips" aria-hidden="true">
+        {pattern.map((_, i) => (<span key={i} className={i < progress ? "step-pip on" : "step-pip"} />))}
+      </div>
+      <p className="sub-line">Watch the tumblers light, then repeat the sequence</p>
     </div>
   );
 }
@@ -253,30 +325,37 @@ export function TimeHold({ seed, onComplete }: GameProps) {
 
   return (
     <div className="time-hold" data-testid="time-hold">
-      <p>Round {round + 1} of 3</p>
+      <div className="hud">
+        <span className="pill">ROUND {round + 1} OF 3</span>
+      </div>
       <div className="hold-wrap">
         {phase === "glow" ? (
-          <svg className="hold-sweep" viewBox="0 0 260 260" aria-hidden="true">
-            <circle className="hold-track" cx="130" cy="130" r="126" />
-            <circle className="hold-arc" cx="130" cy="130" r="126" style={{ animationDuration: `${targets[round] ?? 2500}ms` }} />
+          <svg className="hold-sweep" viewBox="0 0 284 284" aria-hidden="true">
+            <circle className="hold-track" cx="142" cy="142" r="136" />
+            <circle className="hold-arc" cx="142" cy="142" r="136" style={{ animationDuration: `${targets[round] ?? 2500}ms` }} />
           </svg>
         ) : null}
-        <button
-          type="button"
-          className={phase === "glow" || holding ? "hold-orb is-on" : "hold-orb"}
-          data-testid="hold-button"
-        onPointerDown={(event) => {
-          if (phase !== "hold") return;
-          event.preventDefault();
-          downAt.current = performance.now();
-          setHolding(true);
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-      >
-        {phase === "glow" ? "Watch" : "Hold"}
-        </button>
+        <div className="coin-medal">
+          <button
+            type="button"
+            className={phase === "glow" || holding ? "coin-face is-on" : "coin-face"}
+            data-testid="hold-button"
+            onPointerDown={(event) => {
+              if (phase !== "hold") return;
+              event.preventDefault();
+              downAt.current = performance.now();
+              setHolding(true);
+            }}
+            onPointerUp={release}
+            onPointerCancel={release}
+          >
+            <span className="cf-pound">£</span>
+            <span className="cf-word">{phase === "glow" ? "Watch" : "Hold"}</span>
+            <span className="cf-sub">PRESS &amp; HOLD</span>
+          </button>
+        </div>
       </div>
+      <p className="sub-line">Hold the coin for exactly <b style={{ color: "var(--bk-gold-pale)" }}>as long as it glowed</b> — no clock to help you</p>
     </div>
   );
 }
@@ -428,27 +507,44 @@ export function MemoryGrid({ seed, onComplete }: GameProps) {
 
   return (
     <div className="mem-grid" data-testid="memory-grid">
-      <p>Round {round + 1} of 3</p>
-      <div className="grid-pad" style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}>
-        {Array.from({ length: size * size }, (_, index) => {
-          const gold = pack?.bars.includes(index);
-          const on = phase === "show" ? gold : picked.includes(index);
-          return (
-            <button
-              key={index}
-              type="button"
-              className={on ? "bar is-gold" : "bar"}
-              data-testid="grid-cell"
-              onPointerDown={(event) => {
-                event.preventDefault();
-                if (phase !== "tap") return;
-                setPicked((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index]);
-              }}
-            />
-          );
-        })}
+      <div className="hud">
+        <span className="pill">ROUND {round + 1} OF 3</span>
+        <span className="pill">{pack?.bars.length ?? 0} BARS LIT</span>
       </div>
-      {phase === "tap" ? <button type="button" className="primary" data-testid="grid-lock" onClick={lock}>Lock in</button> : <p>Remember the bars</p>}
+      <div className="ingot-tray">
+        <div className={`ingot-grid size-${size}`} style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}>
+          {Array.from({ length: size * size }, (_, index) => {
+            const gold = pack?.bars.includes(index);
+            const on = phase === "show" ? gold : picked.includes(index);
+            return (
+              <button
+                key={index}
+                type="button"
+                className={phase === "show" ? (on ? "ingot lit" : "ingot") : (on ? "ingot sel" : "ingot")}
+                data-testid="grid-cell"
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  if (phase !== "tap") return;
+                  setPicked((current) => current.includes(index) ? current.filter((item) => item !== index) : [...current, index]);
+                }}
+              >
+                Au
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {phase === "tap" ? (
+        <button type="button" className="goldbtn" data-testid="grid-lock" onClick={lock} style={{ minWidth: 180, minHeight: 52, fontSize: 18 }}>Lock in</button>
+      ) : (
+        <>
+          <p className="sub-line" style={{ fontSize: 16, color: "#fdf6df", fontWeight: 700 }}>Remember the bars</p>
+          <p className="sub-line">The lit bars go dark — tap the ones that shone</p>
+        </>
+      )}
+      <div className="hud" style={{ marginTop: "auto" }}>
+        <span className="pill">ROUND {round + 1} · {phase === "show" ? "WATCHING" : "YOUR PICK"}</span>
+      </div>
     </div>
   );
 }

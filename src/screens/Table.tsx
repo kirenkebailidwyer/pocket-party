@@ -30,6 +30,7 @@ import {
   type ChatMsg,
   type Command,
   type Floor,
+  type Move,
   type RoundCap,
   type SavedRoom,
   type Seat,
@@ -189,7 +190,7 @@ export function TableScreen({
     // Landing on Auction opens the auction desk with no announcement.
     if (/opens the auction|chooses someone to trade with/.test(spoken)) return;
     // No announcement for dice rolls — the die itself shows the number.
-    if (/^.+ rolled \d+\.$/.test(spoken) || /rolls again\.$/.test(spoken)) return;
+    if (/^.+ rolled [\d +]+\.$/.test(spoken) || /rolls again\.$/.test(spoken)) return;
     setSpeakUntil(Date.now() + (room && announcerFor(spoken, room.table) ? 3500 : 2500));
   }, [spoken]);
   // Remember the two properties on offer while the auction is at the
@@ -335,7 +336,14 @@ export function TableScreen({
               <div className="track" data-testid="board">
                 {!view.animating && room.table.phase === "auction" && room.table.auction ? <AuctionWindow room={room} /> : null}
                 {swapAnim ? <SwapAnim left={swapAnim.left} right={swapAnim.right} /> : null}
-                {room.table.phase === "auction" || (DICE_3D && view.toss) ? null : <Die face={view.dieFace} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} />}
+                {room.table.phase === "auction" || (DICE_3D && view.toss) ? null : room.table.settings.twoDice ? (
+                  <div className="dice-pair" data-testid="dice-pair">
+                    <Die face={view.dieFace} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} />
+                    <Die face={view.dieFace2} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} testId="die-2" />
+                  </div>
+                ) : (
+                  <Die face={view.dieFace} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} />
+                )}
                 {DICE_3D && BoardDie && (view.toss || holdingDie) ? (
                   <Suspense fallback={null}>
                     <BoardDie
@@ -751,6 +759,7 @@ function Lobby({
       chestInstead: settings.chestInstead ?? "fortune",
       chestGames: settings.chestGames ?? [...ACTIVE_IDS],
       chat: settings.chat !== false,
+      twoDice: settings.twoDice ?? false,
       ...patch,
     });
   };
@@ -880,6 +889,11 @@ function Lobby({
           <div className="chips">
             <button type="button" className={settings.chat !== false ? "chip is-on" : "chip"} data-testid="chat-on" onClick={() => save({ chat: true })}>On</button>
             <button type="button" className={settings.chat === false ? "chip is-on" : "chip"} data-testid="chat-off" onClick={() => save({ chat: false })}>Off</button>
+          </div>
+          <p>Two dice</p>
+          <div className="chips">
+            <button type="button" className={settings.twoDice ? "chip is-on" : "chip"} data-testid="two-dice-on" onClick={() => save({ twoDice: true })}>On</button>
+            <button type="button" className={!settings.twoDice ? "chip is-on" : "chip"} data-testid="two-dice-off" onClick={() => save({ twoDice: false })}>Off</button>
           </div>
           <button type="button" className="primary" data-testid="start-game" disabled={busy} onClick={() => { press(); onSend({ type: "start" }); }}>Start</button>
         </section>
@@ -1137,11 +1151,12 @@ function randomFlick(): Flick {
   return { x: Math.cos(angle) * power, y: Math.sin(angle) * power, seed: Math.floor(Math.random() * 1_000_000_000) };
 }
 
-function useBoardView(server: Table | null): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null; fly: { seatId: string; from: number; to: number; p: number; hue: string } | null } {
+function useBoardView(server: Table | null): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; dieFace2: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null; fly: { seatId: string; from: number; to: number; p: number; hue: string } | null } {
   const [table, setTable] = useState<Table | null>(null);
   const [tumbling, setTumbling] = useState(false);
   const [animating, setAnimating] = useState(false);
   const [dieFace, setDieFace] = useState<number | null>(null);
+  const [dieFace2, setDieFace2] = useState<number | null>(null);
   const [toss, setToss] = useState<{ die: number; flick: Flick } | null>(null);
   const [positions, setPositions] = useState<Record<string, number>>({});
   const [fly, setFly] = useState<{ seatId: string; from: number; to: number; p: number; hue: string } | null>(null);
@@ -1165,6 +1180,7 @@ function useBoardView(server: Table | null): { table: Table | null; tumbling: bo
         seen.current = last.n - 1;
         setTable(prelude);
         setDieFace(null);
+        setDieFace2(null);
         setPositions(Object.fromEntries(prelude.seats.map((seat) => [seat.id, seat.pos])));
         queue.current.push(server);
         void drain();
@@ -1173,6 +1189,7 @@ function useBoardView(server: Table | null): { table: Table | null; tumbling: bo
       current.current = server;
       setTable(server);
       setDieFace(server.die);
+      setDieFace2(server.die2 ?? null);
       setPositions(Object.fromEntries(server.seats.map((seat) => [seat.id, seat.pos])));
       seen.current = server.moves?.at(-1)?.n ?? 0;
       return;
@@ -1229,9 +1246,13 @@ function useBoardView(server: Table | null): { table: Table | null; tumbling: bo
               sfx("roll");
               await wait(1000);
               setTumbling(false);
-              // A travel Fortune stores the distance (0-31) in move.die, not a
-              // pip value — only show a face for a real 1-6 roll.
-              if (move.die >= 1 && move.die <= 6) setDieFace(move.die);
+              // Two dice: the move carries both faces. One die: a real 1-6
+              // roll shows its face; a travel Fortune stores the distance
+              // (0-31) in move.die, not a pip value.
+              if (move.dice) {
+                setDieFace(move.dice[0]);
+                setDieFace2(move.dice[1]);
+              } else if (move.die >= 1 && move.die <= 6) setDieFace(move.die);
               await wait(350);
             }
             for (let step = 1; step <= move.die; step += 1) {
@@ -1249,6 +1270,7 @@ function useBoardView(server: Table | null): { table: Table | null; tumbling: bo
           current.current = next;
           setTable(next);
           setDieFace(next.die);
+          setDieFace2(next.die2 ?? null);
           setPositions(Object.fromEntries(next.seats.map((seat) => [seat.id, seat.pos])));
         }
       } finally {
@@ -1259,17 +1281,19 @@ function useBoardView(server: Table | null): { table: Table | null; tumbling: bo
     }
   }, [key, server]);
 
-  return { table, tumbling, animating, dieFace, positions, toss, fly };
+  return { table, tumbling, animating, dieFace, dieFace2, positions, toss, fly };
 }
 
-function pendingMoves(prev: Table | null, next: Table, seenN: number) {
+function pendingMoves(prev: Table | null, next: Table, seenN: number): Move[] {
   const listed = (next.moves ?? []).filter((move) => move.n > seenN);
   if (listed.length || !prev) return listed;
   const moved = next.seats.find((seat) => prev.seats.find((item) => item.id === seat.id && item.pos !== seat.pos));
   if (!moved || !next.die) return [];
   const from = prev.seats.find((seat) => seat.id === moved.id)?.pos ?? moved.pos;
-  if ((from + next.die) % SPACES.length !== moved.pos) return [];
-  return [{ n: seenN + 1, seatId: moved.id, die: next.die, from, to: moved.pos }];
+  // Two dice: the distance moved is the sum of both dice.
+  const dist = next.die + (next.die2 ?? 0);
+  if ((from + dist) % SPACES.length !== moved.pos) return [];
+  return [{ n: seenN + 1, seatId: moved.id, die: dist, from, to: moved.pos, dice: next.die2 != null ? [next.die, next.die2] : undefined }];
 }
 
 /** Text-only announcements (no picture) pop up as a speech bubble from the
@@ -1285,7 +1309,7 @@ function SpaceBubble({ table }: { table: Table }) {
     // Same suppressions as the BankBubble: no bubble for the auction open,
     // and none for dice rolls.
     if (/opens the auction|chooses someone to trade with/.test(latest)) { setLine(""); return; }
-    if (/^.+ rolled \d+\.$/.test(latest) || /rolls again\.$/.test(latest)) { setLine(""); return; }
+    if (/^.+ rolled [\d +]+\.$/.test(latest) || /rolls again\.$/.test(latest)) { setLine(""); return; }
     if (/goes first|Waiting for players/.test(latest)) { setLine(""); return; }
     // Picture announcements stay central — only text-only ones bubble here.
     if (announcerFor(latest, table)) { setLine(""); return; }
@@ -1326,7 +1350,7 @@ function BankBubble({ table }: { table: Table }) {
       return;
     }
     // No announcement for dice rolls — the die itself shows the number.
-    if (/^.+ rolled \d+\.$/.test(latest) || /rolls again\.$/.test(latest)) {
+    if (/^.+ rolled [\d +]+\.$/.test(latest) || /rolls again\.$/.test(latest)) {
       setLine("");
       return;
     }
@@ -1784,7 +1808,7 @@ function Tiles({ room, positions, pulse, flyingId, onPick }: { room: SavedRoom; 
   );
 }
 
-function Die({ face, tumbling, color }: { face: number | null; tumbling: boolean; color?: string }) {
+function Die({ face, tumbling, color, testId }: { face: number | null; tumbling: boolean; color?: string; testId?: string }) {
   const [shown, setShown] = useState(face ?? 1);
   useEffect(() => {
     if (!tumbling) {
@@ -1796,7 +1820,7 @@ function Die({ face, tumbling, color }: { face: number | null; tumbling: boolean
   }, [face, tumbling]);
   if (!face && !tumbling) return null;
   return (
-    <div className={tumbling ? "die is-spin" : "die"} data-testid="die">
+    <div className={tumbling ? "die is-spin" : "die"} data-testid={testId ?? "die"}>
       <span className="pips">
         {(PIPS[shown] ?? PIPS[1]).map(([row, col]) => (
           <i key={`${row}-${col}`} style={{ gridRow: row + 1, gridColumn: col + 1, background: color ?? "#be0311" }} />

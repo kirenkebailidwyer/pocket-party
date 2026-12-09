@@ -473,13 +473,182 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .cutter, .simon, .memory, .dash, .count-game { width: 100%; display: flex; flex-direction: column; gap: 10px; color: var(--cream); }
 .cutter canvas { width: 100%; height: 280px; background: var(--cream); border-radius: 16px; border: 3px solid var(--line); touch-action: none; }
 .simon-grid, .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.quiz { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 280px; }
-.quiz-cat { margin: 0; text-align: center; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; color: #f5c400; }
-.quiz-question { margin: 0; color: #f6f1e4; font-size: 20px; line-height: 1.3; text-align: center; }
-.quiz .dash-grid { margin-top: 4px; }
-.quiz-choice { min-height: 64px; white-space: normal; line-height: 1.2; padding: 8px 10px; }
-.quiz-choice.is-right { outline: 3px solid #2eaf4a; }
-.quiz-choice.is-wrong { outline: 3px solid #e53935; }
+/* Kuiz Time! — TV game-show stage. Navy is lifted about 18% from the darker mockup. */
+.kuiz-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding:
+    max(12px, env(safe-area-inset-top))
+    16px
+    max(12px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 45%, rgba(255, 215, 90, 0.28) 0%, rgba(255, 180, 40, 0.08) 40%, transparent 70%),
+    conic-gradient(from 200deg at 50% -10%, transparent 0 8%, rgba(255, 220, 120, 0.12) 9% 14%, transparent 15% 22%, rgba(255, 220, 120, 0.12) 23% 28%, transparent 29% 36%, rgba(255, 220, 120, 0.12) 37% 42%, transparent 43% 100%),
+    radial-gradient(ellipse at 50% 40%, #3448b8 0%, #1a2878 55%, #12163f 100%);
+}
+.kuiz {
+  width: min(100%, 440px);
+  max-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kuiz-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.7dvh, 16px);
+}
+.kuiz-title {
+  font-family: var(--display);
+  font-size: clamp(30px, 4.8dvh, 40px);
+  letter-spacing: 1px;
+  line-height: 1;
+  background: linear-gradient(180deg, #fff3b0, #ffc72e 55%, #e39a00);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px #7a4a00;
+  filter: drop-shadow(0 3px 0 #5a3300) drop-shadow(0 0 18px rgba(255, 200, 60, 0.6));
+}
+.kuiz-timer {
+  width: clamp(76px, 12dvh, 104px);
+  height: clamp(76px, 12dvh, 104px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: radial-gradient(circle at 50% 35%, #3d52d4, #1a2870 75%);
+  border: 5px solid #ffc72e;
+  box-shadow: 0 0 0 3px #7a4a00, 0 0 30px rgba(255, 200, 60, 0.55), inset 0 0 18px rgba(0, 0, 0, 0.45);
+}
+.kuiz-timer .num {
+  font-family: var(--display);
+  font-size: clamp(36px, 6dvh, 52px);
+  line-height: 1;
+  color: #fff;
+}
+.kuiz-timer .unit {
+  font-family: var(--display);
+  font-size: clamp(16px, 2.6dvh, 24px);
+  color: #ffd34d;
+  position: relative;
+  top: 0.18em;
+  margin-left: 2px;
+}
+.kuiz-meta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-family: var(--body);
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-size: clamp(11px, 1.6dvh, 13px);
+}
+.kuiz-meta .cat {
+  color: #ffd34d;
+  border: 1.5px solid #c9a227;
+  border-radius: 999px;
+  padding: 4px 14px;
+  background: rgba(255, 200, 60, 0.08);
+}
+.kuiz-meta .dot { color: #c9a227; }
+.kuiz-meta .qn { color: #cfd6ff; letter-spacing: 1px; }
+.kuiz-card {
+  width: 100%;
+  padding: clamp(12px, 2.2dvh, 22px) 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #2c3cb0, #1a2874);
+  border: 2px solid #d4a72c;
+  box-shadow: 0 6px 0 #10164a, inset 0 0 24px rgba(120, 150, 255, 0.28);
+}
+.kuiz-question {
+  font-family: var(--display);
+  font-size: clamp(20px, 3.5dvh, 30px);
+  line-height: 1.15;
+  color: #fff;
+  text-shadow: 0 2px 0 #12163f;
+}
+.kuiz-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(8px, 1.4dvh, 12px);
+  width: 100%;
+}
+.kuiz-ans {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(48px, 8dvh, 74px);
+  padding: 8px;
+  font-family: var(--display);
+  font-size: clamp(16px, 2.5dvh, 22px);
+  line-height: 1.1;
+  color: #1a1200;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ffe27a, #ffc021 60%, #e9a100);
+  border: 2px solid #fff1a8;
+  box-shadow: 0 5px 0 #8a5a00, 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+.kuiz-ans:disabled { opacity: 1; }
+.kuiz-ans.is-right {
+  color: #06210f;
+  background: linear-gradient(180deg, #c8ffd4, #3dbe6e 60%, #1f8a45);
+  border-color: #e9ffe9;
+  box-shadow: 0 5px 0 #0d5a28, 0 0 22px rgba(61, 190, 110, 0.9);
+}
+.kuiz-ans.is-wrong {
+  color: #2a0606;
+  background: linear-gradient(180deg, #ffc4c0, #e53935 60%, #a31818);
+  border-color: #ffe0de;
+  box-shadow: 0 5px 0 #6d1010, 0 0 22px rgba(229, 57, 53, 0.85);
+}
+.kuiz-board { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.kuiz-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--body);
+  font-weight: 800;
+  font-size: clamp(14px, 2dvh, 16px);
+  color: #fff;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(22, 36, 110, 0.78);
+  border: 1.5px solid #c9a227;
+}
+.kuiz-pill b { color: #ffd34d; font-size: 1.05em; }
+.kuiz-pill .tok { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; flex: none; }
+.kuiz-result-name {
+  font-family: var(--display);
+  font-size: 28px;
+  line-height: 1;
+  margin-bottom: 6px;
+  background: linear-gradient(180deg, #fff3b0, #ffc72e 55%, #e39a00);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px #7a4a00;
+}
+@media (max-height: 700px) {
+  .kuiz-screen { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .kuiz-card { padding: 10px 12px; }
+  .kuiz-meta { letter-spacing: 1px; }
+}
 .simon-grid button, .count-keys button { min-height: 52px; border: 3px solid var(--line); border-radius: 12px; background: var(--cream); color: var(--ink); }
 .count-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .count-flash { min-height: 180px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-content: center; }

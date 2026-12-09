@@ -11,9 +11,13 @@ import {
   buildChoices,
   addBots,
   awardChest,
+  botQuizScore,
   chestReel,
   emptyTable,
   netWorth,
+  nextChestRecent,
+  pickChestGame,
+  quizBotDelay,
   rentAmount,
   faceFromByte,
   spaceIndex,
@@ -21,6 +25,8 @@ import {
   tick,
   type Table,
 } from "../src/shared/board.ts";
+import bank from "../src/shared/quiz-bank.json" with { type: "json" };
+import { loadFreshQuestions, parseTriviaResults, pickQuizDeck, presentQuestion, type QuizQuestion } from "../src/shared/quiz.ts";
 
 assert.equal(SPACES.length, 32);
 assert.equal(SPACES.filter((space) => space.kind === "chest").length, 2);
@@ -55,7 +61,7 @@ assert.equal(faceFromByte(6), 1);
 assert.equal(faceFromByte(251), 6);
 assert.equal(faceFromByte(252), null);
 assert.equal(faceFromByte(255), null);
-assert.deepEqual(ACTIVE_IDS, ["marble", "draw", "bugs", "fast", "numbers", "count", "prompt", "pattern", "holdtime", "swipe", "memgrid"]);
+assert.deepEqual(ACTIVE_IDS, ["marble", "draw", "bugs", "fast", "numbers", "count", "prompt", "pattern", "holdtime", "swipe", "memgrid", "quiz"]);
 
 const stay = () => 0.99;
 const now = 1_000_000;
@@ -445,5 +451,97 @@ bots.held = false;
 bots.turnStartedAt = now - 4000;
 assert.equal(tick(bots, now, [], () => 1), true);
 assert.notEqual(bots.seats[botTurn]?.pos, 0);
+
+const quizBank = bank as QuizQuestion[];
+assert.ok(quizBank.length >= 500);
+const quizIds = new Set<string>();
+const quizTexts = new Set<string>();
+for (const question of quizBank) {
+  assert.equal(quizIds.has(question.id), false);
+  assert.equal(quizTexts.has(question.question), false);
+  quizIds.add(question.id);
+  quizTexts.add(question.question);
+  assert.equal(question.answers.length, 4);
+  assert.equal(new Set(question.answers).size, 4);
+  assert.equal(question.correct, 0);
+}
+const firstDeck = pickQuizDeck(quizBank, [], [], 18, () => 0.3);
+const secondDeck = pickQuizDeck(quizBank, firstDeck.questions.map((question) => question.id), [], 18, () => 0.3);
+const firstIds = new Set(firstDeck.questions.map((question) => question.id));
+assert.equal(secondDeck.questions.some((question) => firstIds.has(question.id)), false);
+const wrapped = pickQuizDeck(quizBank, quizBank.map((question) => question.id), [], 4, () => 0.2);
+assert.equal(wrapped.wrapped, true);
+assert.equal(wrapped.questions.length, 4);
+const shown = presentQuestion(quizBank[0]!, 7);
+assert.equal(shown.choices.length, 4);
+assert.equal(shown.choices[shown.correctIndex], quizBank[0]!.answers[0]);
+assert.deepEqual(presentQuestion(quizBank[0]!, 7).choices, shown.choices);
+
+const decoded = parseTriviaResults({
+  results: [{
+    type: "multiple",
+    category: "Science",
+    question: "What is &quot;H2O&quot;?",
+    correct_answer: "Water",
+    incorrect_answers: ["Gold", "Salt", "Sand"],
+  }],
+});
+assert.equal(decoded[0]?.question, 'What is "H2O"?');
+assert.equal(decoded[0]?.correct, 0);
+const failedFetch = await loadFreshQuestions(() => Promise.reject(new Error("down")), 50);
+assert.deepEqual(failedFetch, []);
+const slowFetch = await loadFreshQuestions((_url, init) => new Promise((_resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error("too slow")), 500);
+  init?.signal?.addEventListener("abort", () => {
+    clearTimeout(timer);
+    reject(new Error("aborted"));
+  });
+}), 40);
+assert.deepEqual(slowFetch, []);
+
+const steady = botQuizScore("bot-1", 10, () => 0.1);
+assert.equal(steady.native, 10);
+assert.equal(steady.text, "10 correct");
+const timedOut = botQuizScore("bot-1", 20, () => 0.1);
+assert.ok(timedOut.native < 20);
+assert.ok(timedOut.native > 0);
+const delay = quizBotDelay("bot-1");
+assert.equal(delay, quizBotDelay("bot-1"));
+assert.ok(delay >= 14000 && delay < 26000);
+
+const tie = emptyTable("a", "Ada", now);
+addBots(tie, 1, now);
+tie.phase = "chest";
+tie.chest = { id: 1, game: "quiz", seed: 1, startedAt: now, doneAt: null, result: "", ready: [], playAt: now, prize: 200 };
+tie.seats.push({ ...tie.seats[0]!, id: "c", name: "Cleo", cash: 500 });
+for (const seat of tie.seats) seat.cash = 500;
+awardChest(tie, [
+  { playerId: "a", native: 6, text: "6 correct" },
+  { playerId: "bot-1", native: 6, text: "6 correct" },
+  { playerId: "c", native: 2, text: "2 correct" },
+], now);
+assert.equal(tie.seats.find((seat) => seat.id === "a")?.cash, 700);
+assert.equal(tie.seats.find((seat) => seat.id === "bot-1")?.cash, 700);
+assert.equal(tie.seats.find((seat) => seat.id === "c")?.cash, 500);
+assert.match(tie.chest?.result ?? "", /Ada and Rita/);
+assert.equal(tie.phase, "chest-done");
+const awarded = tie.chestScores.map((score) => score.playerId).sort();
+tick(tie, now + 5000, [], () => 1);
+assert.deepEqual(tie.chestScores.map((score) => score.playerId).sort(), awarded);
+
+const pool = ["fast", "draw", "bugs", "quiz"] as const;
+let seed = 1;
+const rng = () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+};
+const counts = { fast: 0, draw: 0, bugs: 0, quiz: 0 };
+for (let i = 0; i < 8000; i += 1) counts[pickChestGame(pool, ["fast", "draw"], rng)] += 1;
+assert.ok(counts.fast < counts.draw);
+assert.ok(counts.draw < counts.bugs);
+assert.ok(Math.abs(counts.fast / counts.bugs - 0.25) < 0.06);
+assert.ok(Math.abs(counts.draw / counts.bugs - 0.5) < 0.08);
+assert.deepEqual(nextChestRecent([], "quiz"), ["quiz"]);
+assert.deepEqual(nextChestRecent(["quiz"], "fast"), ["fast", "quiz"]);
 
 console.log("board checks ok");

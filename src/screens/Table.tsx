@@ -38,6 +38,7 @@ import {
 } from "../shared/board.ts";
 import { DICE_3D, THROW_MS, type Flick } from "../dice/timing.ts";
 import { ACTIVE_IDS, GAMES, type GameId } from "../shared/party.ts";
+import { loadQuizSeen } from "../shared/quiz.ts";
 
 const BoardDie = DICE_3D
   ? lazy(() => import("../dice/board-die.tsx").then((mod) => ({ default: mod.BoardDie })))
@@ -319,7 +320,7 @@ export function TableScreen({
                 live={live}
                 sent={sent}
                 offset={offset}
-                onReady={() => void send({ type: "ready" })}
+                onReady={() => void send({ type: "ready", seen: loadQuizSeen() })}
                 onScored={(text) => {
                   void submitChestScore(code, playerId, { native: Number(text.native), text: text.text }).then((data) => {
                     if (data.room) {
@@ -1089,6 +1090,8 @@ function ChestPlay({
   return (
     <GameRunner
       game={chest.game}
+      questions={chest.questions}
+      wrapped={chest.quizWrapped}
       seed={chest.seed}
       difficulty="medium"
       initialElapsedMs={0}

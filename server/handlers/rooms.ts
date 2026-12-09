@@ -16,6 +16,7 @@ import {
 } from "../../src/shared/board.ts";
 import { ROOM_TTL_MS, makeRoomCode, normalizeCode, sanitizeName, validPlayerId } from "../../src/shared/party.ts";
 import type { CommonDeps } from "../http.ts";
+import { ensureQuizDeck, noteQuizReport } from "../quiz-deal.ts";
 
 type Body = Record<string, unknown>;
 
@@ -131,10 +132,14 @@ export function createRoomsHandler(deps: CommonDeps) {
     const playerId = requirePlayer(body);
     const command = body.command;
     if (!command || typeof command !== "object") throw new HttpError(400, "Missing move.");
-    const room = await mutate(code, (current, now) => {
+    const room = await mutate(code, async (current, now) => {
       const me = current.table.seats.find((item) => item.id === playerId);
       if (!me) throw new HttpError(404, "You're not in this room. Join again.");
       me.lastSeen = now;
+      if (command && typeof command === "object" && (command as { type?: unknown }).type === "ready") {
+        noteQuizReport(current.table, playerId, (command as { seen?: unknown }).seen);
+        await ensureQuizDeck(current.table);
+      }
       apply(current.table, playerId, command as Command, now, rng, fairDie);
       current.hostId = current.table.hostId;
       return current;
@@ -231,16 +236,16 @@ export function createRoomsHandler(deps: CommonDeps) {
     return { room };
   }
 
-  async function mutate(code: string, update: (room: SavedRoom, now: number) => SavedRoom | "delete"): Promise<SavedRoom | null> {
+  async function mutate(code: string, update: (room: SavedRoom, now: number) => SavedRoom | "delete" | Promise<SavedRoom | "delete">): Promise<SavedRoom | null> {
     let expired = false;
-    const room = await updateJson<SavedRoom>("rooms", code, (current) => {
+    const room = await updateJson<SavedRoom>("rooms", code, async (current) => {
       if (!current?.table) throw new HttpError(404, "That room doesn't exist.");
       const now = Date.now();
       if (current.expiresAt < now) {
         expired = true;
         return "delete";
       }
-      const next = update(structuredClone(current), now);
+      const next = await update(structuredClone(current), now);
       if (next === "delete") return "delete";
       // Every saved write gets a higher revision, so a client can tell a
       // stale poll (sent before a pick or a roll) from the fresh state and

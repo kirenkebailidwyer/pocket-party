@@ -6,11 +6,13 @@ import { MarbleTilt } from "./MarbleTilt.tsx";
 import { QuickDraw } from "./QuickDraw.tsx";
 import { ShakeOff } from "./ShakeOff.tsx";
 import { DirectionSwipe, MemoryGrid, NumberPrompt, PatternTap, TimeHold } from "./vault.tsx";
+import { Quiz } from "./Quiz.tsx";
+import type { QuizQuestion } from "../shared/quiz.ts";
 import type { GameProps } from "./types.ts";
 
-export function GameRunner({ game, ...props }: GameProps & { game: GameId }) {
+export function GameRunner({ game, questions, wrapped, ...props }: GameProps & { game: GameId; questions?: QuizQuestion[]; wrapped?: boolean }) {
   return (
-    <section className={game === "draw" || game === "bugs" || game === "numbers" || game === "swipe" || game === "count" ? "play bank-play is-full" : "play bank-play"} data-testid="play" data-game={game}>
+    <section className={game === "draw" || game === "bugs" || game === "numbers" || game === "swipe" || game === "count" || game === "quiz" ? "play bank-play is-full" : "play bank-play"} data-testid="play" data-game={game}>
       <p className="play-label">
         <b>{GAMES[game].code}</b> {GAMES[game].name}
       </p>
@@ -32,6 +34,7 @@ export function GameRunner({ game, ...props }: GameProps & { game: GameId }) {
       {game === "holdtime" ? <TimeHold {...props} /> : null}
       {game === "swipe" ? <DirectionSwipe {...props} /> : null}
       {game === "memgrid" ? <MemoryGrid {...props} /> : null}
+      {game === "quiz" ? <Quiz {...props} questions={questions} wrapped={wrapped} /> : null}
     </section>
   );
 }

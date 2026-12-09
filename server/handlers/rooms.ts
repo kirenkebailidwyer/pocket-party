@@ -17,6 +17,7 @@ import {
 import { ROOM_TTL_MS, makeRoomCode, normalizeCode, sanitizeName, validPlayerId } from "../../src/shared/party.ts";
 import type { CommonDeps } from "../http.ts";
 import { ensureQuizDeck, noteQuizReport } from "../quiz-deal.ts";
+import { ensureSpellingDeck, noteSpellingReport } from "../spelling-deal.ts";
 
 type Body = Record<string, unknown>;
 
@@ -139,6 +140,8 @@ export function createRoomsHandler(deps: CommonDeps) {
       if (command && typeof command === "object" && (command as { type?: unknown }).type === "ready") {
         noteQuizReport(current.table, playerId, (command as { seen?: unknown }).seen);
         await ensureQuizDeck(current.table);
+        noteSpellingReport(current.table, playerId, (command as { seen?: unknown }).seen);
+        await ensureSpellingDeck(current.table);
       }
       apply(current.table, playerId, command as Command, now, rng, fairDie);
       current.hostId = current.table.hostId;

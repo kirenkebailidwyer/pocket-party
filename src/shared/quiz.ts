@@ -13,6 +13,7 @@ export type QuizQuestion = {
 };
 
 const SEEN_KEY = "pp-quiz-seen";
+export const SPELLING_SEEN_KEY = "pp-spelling-seen";
 
 export function cleanSeenIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -29,30 +30,42 @@ export function cleanSeenIds(value: unknown): string[] {
   return out;
 }
 
-export function loadQuizSeen(): string[] {
+export function loadSeen(key: string): string[] {
   try {
     if (typeof localStorage === "undefined") return [];
-    return cleanSeenIds(JSON.parse(localStorage.getItem(SEEN_KEY) || "[]") as unknown);
+    return cleanSeenIds(JSON.parse(localStorage.getItem(key) || "[]") as unknown);
   } catch {
     return [];
   }
 }
 
-export function clearQuizSeen(): void {
+export function clearSeen(key: string): void {
   try {
-    localStorage.removeItem(SEEN_KEY);
+    localStorage.removeItem(key);
   } catch {
     /* private mode */
   }
 }
 
-export function rememberQuizSeen(ids: string[]): void {
-  const next = [...new Set([...loadQuizSeen(), ...cleanSeenIds(ids)])];
+export function rememberSeen(key: string, ids: string[]): void {
+  const next = [...new Set([...loadSeen(key), ...cleanSeenIds(ids)])];
   try {
-    localStorage.setItem(SEEN_KEY, JSON.stringify(next));
+    localStorage.setItem(key, JSON.stringify(next));
   } catch {
     /* full or private */
   }
+}
+
+export function loadQuizSeen(): string[] {
+  return loadSeen(SEEN_KEY);
+}
+
+export function clearQuizSeen(): void {
+  clearSeen(SEEN_KEY);
+}
+
+export function rememberQuizSeen(ids: string[]): void {
+  rememberSeen(SEEN_KEY, ids);
 }
 
 export function decodeHtml(value: string): string {

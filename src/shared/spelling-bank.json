@@ -1,0 +1,8362 @@
+[
+  {
+    "id": "e001",
+    "level": "easy",
+    "word": "because",
+    "hint": "for the reason that",
+    "wrong": [
+      "becuase",
+      "becasue",
+      "beacuse"
+    ]
+  },
+  {
+    "id": "e002",
+    "level": "easy",
+    "word": "friend",
+    "hint": "a person you like and trust",
+    "wrong": [
+      "freind",
+      "frend",
+      "friened"
+    ]
+  },
+  {
+    "id": "e003",
+    "level": "easy",
+    "word": "school",
+    "hint": "a place where children learn",
+    "wrong": [
+      "scool",
+      "schol",
+      "schooll"
+    ]
+  },
+  {
+    "id": "e004",
+    "level": "easy",
+    "word": "colour",
+    "hint": "a shade or hue",
+    "wrong": [
+      "color",
+      "coulor",
+      "colur"
+    ]
+  },
+  {
+    "id": "e005",
+    "level": "easy",
+    "word": "favourite",
+    "hint": "the one you like best",
+    "wrong": [
+      "favorite",
+      "favourit",
+      "favouriet"
+    ]
+  },
+  {
+    "id": "e006",
+    "level": "easy",
+    "word": "people",
+    "hint": "human beings in general",
+    "wrong": [
+      "pepole",
+      "peopel",
+      "poeple"
+    ]
+  },
+  {
+    "id": "e007",
+    "level": "easy",
+    "word": "would",
+    "hint": "a polite way to say a wish",
+    "wrong": [
+      "woud",
+      "wuold",
+      "wold"
+    ]
+  },
+  {
+    "id": "e008",
+    "level": "easy",
+    "word": "could",
+    "hint": "was able to",
+    "wrong": [
+      "coud",
+      "cuold",
+      "cold"
+    ]
+  },
+  {
+    "id": "e009",
+    "level": "easy",
+    "word": "should",
+    "hint": "ought to",
+    "wrong": [
+      "shoud",
+      "shuold",
+      "sholud"
+    ]
+  },
+  {
+    "id": "e010",
+    "level": "easy",
+    "word": "their",
+    "hint": "belonging to them",
+    "wrong": [
+      "thier",
+      "ther",
+      "thair"
+    ]
+  },
+  {
+    "id": "e011",
+    "level": "easy",
+    "word": "there",
+    "hint": "in that place",
+    "wrong": [
+      "ther",
+      "thier",
+      "theer"
+    ]
+  },
+  {
+    "id": "e012",
+    "level": "easy",
+    "word": "they",
+    "hint": "those people",
+    "wrong": [
+      "thay",
+      "tehy",
+      "thye"
+    ]
+  },
+  {
+    "id": "e013",
+    "level": "easy",
+    "word": "which",
+    "hint": "asking about a choice",
+    "wrong": [
+      "wich",
+      "whitch",
+      "whihc"
+    ]
+  },
+  {
+    "id": "e014",
+    "level": "easy",
+    "word": "when",
+    "hint": "at what time",
+    "wrong": [
+      "wen",
+      "whan",
+      "wehn"
+    ]
+  },
+  {
+    "id": "e015",
+    "level": "easy",
+    "word": "where",
+    "hint": "in what place",
+    "wrong": [
+      "were",
+      "wher",
+      "whare"
+    ]
+  },
+  {
+    "id": "e016",
+    "level": "easy",
+    "word": "were",
+    "hint": "past of are",
+    "wrong": [
+      "wer",
+      "wher",
+      "where"
+    ]
+  },
+  {
+    "id": "e017",
+    "level": "easy",
+    "word": "said",
+    "hint": "spoke",
+    "wrong": [
+      "siad",
+      "sayed",
+      "sed"
+    ]
+  },
+  {
+    "id": "e018",
+    "level": "easy",
+    "word": "again",
+    "hint": "one more time",
+    "wrong": [
+      "agian",
+      "agin",
+      "agaiin"
+    ]
+  },
+  {
+    "id": "e019",
+    "level": "easy",
+    "word": "always",
+    "hint": "every time",
+    "wrong": [
+      "allways",
+      "alway",
+      "alwayse"
+    ]
+  },
+  {
+    "id": "e020",
+    "level": "easy",
+    "word": "until",
+    "hint": "up to the time",
+    "wrong": [
+      "untill",
+      "intil",
+      "untl"
+    ]
+  },
+  {
+    "id": "e021",
+    "level": "easy",
+    "word": "tomorrow",
+    "hint": "the day after today",
+    "wrong": [
+      "tommorow",
+      "tomorow",
+      "tommorrow"
+    ]
+  },
+  {
+    "id": "e022",
+    "level": "easy",
+    "word": "yesterday",
+    "hint": "the day before today",
+    "wrong": [
+      "yestarday",
+      "yesterdy",
+      "yesteday"
+    ]
+  },
+  {
+    "id": "e023",
+    "level": "easy",
+    "word": "together",
+    "hint": "with each other",
+    "wrong": [
+      "togather",
+      "togehter",
+      "togeter"
+    ]
+  },
+  {
+    "id": "e024",
+    "level": "easy",
+    "word": "another",
+    "hint": "one more",
+    "wrong": [
+      "anohter",
+      "anotehr",
+      "anothar"
+    ]
+  },
+  {
+    "id": "e025",
+    "level": "easy",
+    "word": "answer",
+    "hint": "a reply to a question",
+    "wrong": [
+      "anser",
+      "answr",
+      "anwser"
+    ]
+  },
+  {
+    "id": "e026",
+    "level": "easy",
+    "word": "build",
+    "hint": "to make by putting parts together",
+    "wrong": [
+      "bild",
+      "biuld",
+      "builed"
+    ]
+  },
+  {
+    "id": "e027",
+    "level": "easy",
+    "word": "built",
+    "hint": "already made",
+    "wrong": [
+      "bilt",
+      "biult",
+      "builded"
+    ]
+  },
+  {
+    "id": "e028",
+    "level": "easy",
+    "word": "busy",
+    "hint": "having a lot to do",
+    "wrong": [
+      "buzy",
+      "busey",
+      "bussy"
+    ]
+  },
+  {
+    "id": "e029",
+    "level": "easy",
+    "word": "buy",
+    "hint": "to pay money for something",
+    "wrong": [
+      "by",
+      "bye",
+      "biy"
+    ]
+  },
+  {
+    "id": "e030",
+    "level": "easy",
+    "word": "coming",
+    "hint": "on the way",
+    "wrong": [
+      "comming",
+      "comeing",
+      "comin"
+    ]
+  },
+  {
+    "id": "e031",
+    "level": "easy",
+    "word": "does",
+    "hint": "present of do for one person",
+    "wrong": [
+      "dose",
+      "doese",
+      "doos"
+    ]
+  },
+  {
+    "id": "e032",
+    "level": "easy",
+    "word": "done",
+    "hint": "finished",
+    "wrong": [
+      "don",
+      "doen",
+      "dun"
+    ]
+  },
+  {
+    "id": "e033",
+    "level": "easy",
+    "word": "early",
+    "hint": "before the usual time",
+    "wrong": [
+      "erlay",
+      "erley",
+      "eary"
+    ]
+  },
+  {
+    "id": "e034",
+    "level": "easy",
+    "word": "every",
+    "hint": "each one",
+    "wrong": [
+      "evry",
+      "everey",
+      "evrey"
+    ]
+  },
+  {
+    "id": "e035",
+    "level": "easy",
+    "word": "first",
+    "hint": "before all the others",
+    "wrong": [
+      "frist",
+      "fisrt",
+      "furst"
+    ]
+  },
+  {
+    "id": "e036",
+    "level": "easy",
+    "word": "found",
+    "hint": "discovered",
+    "wrong": [
+      "foud",
+      "fonud",
+      "fownd"
+    ]
+  },
+  {
+    "id": "e037",
+    "level": "easy",
+    "word": "goes",
+    "hint": "moves along",
+    "wrong": [
+      "gose",
+      "goese",
+      "goos"
+    ]
+  },
+  {
+    "id": "e038",
+    "level": "easy",
+    "word": "great",
+    "hint": "very good or large",
+    "wrong": [
+      "grate",
+      "graet",
+      "gret"
+    ]
+  },
+  {
+    "id": "e039",
+    "level": "easy",
+    "word": "heard",
+    "hint": "noticed a sound",
+    "wrong": [
+      "herd",
+      "heared",
+      "haerd"
+    ]
+  },
+  {
+    "id": "e040",
+    "level": "easy",
+    "word": "hour",
+    "hint": "sixty minutes",
+    "wrong": [
+      "hor",
+      "hower",
+      "houre"
+    ]
+  },
+  {
+    "id": "e041",
+    "level": "easy",
+    "word": "house",
+    "hint": "a building to live in",
+    "wrong": [
+      "haus",
+      "howse",
+      "houes"
+    ]
+  },
+  {
+    "id": "e042",
+    "level": "easy",
+    "word": "knew",
+    "hint": "was aware of",
+    "wrong": [
+      "new",
+      "knwe",
+      "knu"
+    ]
+  },
+  {
+    "id": "e043",
+    "level": "easy",
+    "word": "know",
+    "hint": "to be aware of",
+    "wrong": [
+      "no",
+      "kno",
+      "knwo"
+    ]
+  },
+  {
+    "id": "e044",
+    "level": "easy",
+    "word": "little",
+    "hint": "small in size",
+    "wrong": [
+      "littel",
+      "litle",
+      "littl"
+    ]
+  },
+  {
+    "id": "e045",
+    "level": "easy",
+    "word": "might",
+    "hint": "perhaps or strength",
+    "wrong": [
+      "mite",
+      "mihgt",
+      "migt"
+    ]
+  },
+  {
+    "id": "e046",
+    "level": "easy",
+    "word": "money",
+    "hint": "coins and notes",
+    "wrong": [
+      "mony",
+      "monee",
+      "moeny"
+    ]
+  },
+  {
+    "id": "e047",
+    "level": "easy",
+    "word": "morning",
+    "hint": "the early part of the day",
+    "wrong": [
+      "moring",
+      "mornin",
+      "mournin"
+    ]
+  },
+  {
+    "id": "e048",
+    "level": "easy",
+    "word": "mother",
+    "hint": "a female parent",
+    "wrong": [
+      "mothar",
+      "mohter",
+      "muther"
+    ]
+  },
+  {
+    "id": "e049",
+    "level": "easy",
+    "word": "father",
+    "hint": "a male parent",
+    "wrong": [
+      "fathar",
+      "fahter",
+      "futher"
+    ]
+  },
+  {
+    "id": "e050",
+    "level": "easy",
+    "word": "number",
+    "hint": "a figure used for counting",
+    "wrong": [
+      "numbar",
+      "numbr",
+      "nubmer"
+    ]
+  },
+  {
+    "id": "e051",
+    "level": "easy",
+    "word": "often",
+    "hint": "many times",
+    "wrong": [
+      "ofen",
+      "offten",
+      "oftan"
+    ]
+  },
+  {
+    "id": "e052",
+    "level": "easy",
+    "word": "once",
+    "hint": "one time only",
+    "wrong": [
+      "onse",
+      "wunce",
+      "onc"
+    ]
+  },
+  {
+    "id": "e053",
+    "level": "easy",
+    "word": "only",
+    "hint": "and no other",
+    "wrong": [
+      "onley",
+      "onyl",
+      "onely"
+    ]
+  },
+  {
+    "id": "e054",
+    "level": "easy",
+    "word": "other",
+    "hint": "a different one",
+    "wrong": [
+      "othar",
+      "ohter",
+      "uther"
+    ]
+  },
+  {
+    "id": "e055",
+    "level": "easy",
+    "word": "place",
+    "hint": "a particular spot",
+    "wrong": [
+      "plaec",
+      "plase",
+      "plac"
+    ]
+  },
+  {
+    "id": "e056",
+    "level": "easy",
+    "word": "right",
+    "hint": "correct or the opposite of left",
+    "wrong": [
+      "rite",
+      "rihgt",
+      "ryght"
+    ]
+  },
+  {
+    "id": "e057",
+    "level": "easy",
+    "word": "small",
+    "hint": "not large",
+    "wrong": [
+      "smal",
+      "smaal",
+      "smoll"
+    ]
+  },
+  {
+    "id": "e058",
+    "level": "easy",
+    "word": "something",
+    "hint": "a thing not named",
+    "wrong": [
+      "somthing",
+      "somethink",
+      "sumthing"
+    ]
+  },
+  {
+    "id": "e059",
+    "level": "easy",
+    "word": "sometimes",
+    "hint": "now and then",
+    "wrong": [
+      "somtimes",
+      "sometime",
+      "sumtimes"
+    ]
+  },
+  {
+    "id": "e060",
+    "level": "easy",
+    "word": "started",
+    "hint": "began",
+    "wrong": [
+      "startid",
+      "starrted",
+      "starded"
+    ]
+  },
+  {
+    "id": "e061",
+    "level": "easy",
+    "word": "stopped",
+    "hint": "came to a halt",
+    "wrong": [
+      "stoped",
+      "stoppt",
+      "stopted"
+    ]
+  },
+  {
+    "id": "e062",
+    "level": "easy",
+    "word": "thought",
+    "hint": "an idea or the past of think",
+    "wrong": [
+      "thoght",
+      "thawt",
+      "thort"
+    ]
+  },
+  {
+    "id": "e063",
+    "level": "easy",
+    "word": "through",
+    "hint": "from one side to the other",
+    "wrong": [
+      "thru",
+      "thorugh",
+      "throug"
+    ]
+  },
+  {
+    "id": "e064",
+    "level": "easy",
+    "word": "today",
+    "hint": "this day",
+    "wrong": [
+      "toaday",
+      "tody",
+      "todya"
+    ]
+  },
+  {
+    "id": "e065",
+    "level": "easy",
+    "word": "water",
+    "hint": "the liquid we drink",
+    "wrong": [
+      "watter",
+      "watr",
+      "warter"
+    ]
+  },
+  {
+    "id": "e066",
+    "level": "easy",
+    "word": "write",
+    "hint": "to put words on paper",
+    "wrong": [
+      "rite",
+      "writ",
+      "wriet"
+    ]
+  },
+  {
+    "id": "e067",
+    "level": "easy",
+    "word": "young",
+    "hint": "not old",
+    "wrong": [
+      "yung",
+      "yong",
+      "yooung"
+    ]
+  },
+  {
+    "id": "e068",
+    "level": "easy",
+    "word": "beautiful",
+    "hint": "lovely to look at",
+    "wrong": [
+      "beutiful",
+      "beatiful",
+      "beautifull"
+    ]
+  },
+  {
+    "id": "e069",
+    "level": "easy",
+    "word": "birthday",
+    "hint": "the day you were born",
+    "wrong": [
+      "birhtday",
+      "birthdy",
+      "brithday"
+    ]
+  },
+  {
+    "id": "e070",
+    "level": "easy",
+    "word": "children",
+    "hint": "young people",
+    "wrong": [
+      "childern",
+      "childran",
+      "childerns"
+    ]
+  },
+  {
+    "id": "e071",
+    "level": "easy",
+    "word": "different",
+    "hint": "not the same",
+    "wrong": [
+      "diffrent",
+      "diferent",
+      "differant"
+    ]
+  },
+  {
+    "id": "e072",
+    "level": "easy",
+    "word": "everyone",
+    "hint": "all the people",
+    "wrong": [
+      "evryone",
+      "everone",
+      "everryone"
+    ]
+  },
+  {
+    "id": "e073",
+    "level": "easy",
+    "word": "excited",
+    "hint": "very happy and eager",
+    "wrong": [
+      "exited",
+      "exsited",
+      "excitted"
+    ]
+  },
+  {
+    "id": "e074",
+    "level": "easy",
+    "word": "family",
+    "hint": "the people you live with",
+    "wrong": [
+      "famly",
+      "familey",
+      "familly"
+    ]
+  },
+  {
+    "id": "e075",
+    "level": "easy",
+    "word": "garden",
+    "hint": "land by a house for plants",
+    "wrong": [
+      "gardan",
+      "gardn",
+      "gardin"
+    ]
+  },
+  {
+    "id": "e076",
+    "level": "easy",
+    "word": "holiday",
+    "hint": "a day or trip for rest",
+    "wrong": [
+      "holyday",
+      "holliday",
+      "holida"
+    ]
+  },
+  {
+    "id": "e077",
+    "level": "easy",
+    "word": "library",
+    "hint": "a place to borrow books",
+    "wrong": [
+      "libary",
+      "librery",
+      "libarry"
+    ]
+  },
+  {
+    "id": "e078",
+    "level": "easy",
+    "word": "minute",
+    "hint": "sixty seconds",
+    "wrong": [
+      "minit",
+      "minuet",
+      "minite"
+    ]
+  },
+  {
+    "id": "e079",
+    "level": "easy",
+    "word": "picture",
+    "hint": "a drawing or photo",
+    "wrong": [
+      "picure",
+      "pictur",
+      "pichure"
+    ]
+  },
+  {
+    "id": "e080",
+    "level": "easy",
+    "word": "present",
+    "hint": "a gift or the time now",
+    "wrong": [
+      "presant",
+      "pressent",
+      "prezent"
+    ]
+  },
+  {
+    "id": "e081",
+    "level": "easy",
+    "word": "remember",
+    "hint": "to keep in your mind",
+    "wrong": [
+      "rember",
+      "remeber",
+      "remmember"
+    ]
+  },
+  {
+    "id": "e082",
+    "level": "easy",
+    "word": "surprise",
+    "hint": "something unexpected",
+    "wrong": [
+      "suprise",
+      "surprize",
+      "surprice"
+    ]
+  },
+  {
+    "id": "e083",
+    "level": "easy",
+    "word": "teacher",
+    "hint": "a person who helps you learn",
+    "wrong": [
+      "teecher",
+      "techer",
+      "teachor"
+    ]
+  },
+  {
+    "id": "e084",
+    "level": "easy",
+    "word": "weather",
+    "hint": "sun, rain or wind outside",
+    "wrong": [
+      "wether",
+      "wheather",
+      "weathar"
+    ]
+  },
+  {
+    "id": "e085",
+    "level": "easy",
+    "word": "whether",
+    "hint": "if, when there is a choice",
+    "wrong": [
+      "wether",
+      "wheather",
+      "wheter"
+    ]
+  },
+  {
+    "id": "e086",
+    "level": "easy",
+    "word": "animal",
+    "hint": "a living creature that is not a plant",
+    "wrong": [
+      "animle",
+      "anmial",
+      "animall"
+    ]
+  },
+  {
+    "id": "e087",
+    "level": "easy",
+    "word": "autumn",
+    "hint": "the season after summer",
+    "wrong": [
+      "autum",
+      "automn",
+      "autumne"
+    ]
+  },
+  {
+    "id": "e088",
+    "level": "easy",
+    "word": "castle",
+    "hint": "a large old fortified home",
+    "wrong": [
+      "casle",
+      "castel",
+      "cassle"
+    ]
+  },
+  {
+    "id": "e089",
+    "level": "easy",
+    "word": "circle",
+    "hint": "a round shape",
+    "wrong": [
+      "circel",
+      "cirkle",
+      "circal"
+    ]
+  },
+  {
+    "id": "e090",
+    "level": "easy",
+    "word": "doctor",
+    "hint": "a person who treats illness",
+    "wrong": [
+      "docter",
+      "docktor",
+      "docctor"
+    ]
+  },
+  {
+    "id": "e091",
+    "level": "easy",
+    "word": "double",
+    "hint": "twice as much",
+    "wrong": [
+      "dubble",
+      "duble",
+      "doubel"
+    ]
+  },
+  {
+    "id": "e092",
+    "level": "easy",
+    "word": "enough",
+    "hint": "as much as needed",
+    "wrong": [
+      "enogh",
+      "enuff",
+      "enouge"
+    ]
+  },
+  {
+    "id": "e093",
+    "level": "easy",
+    "word": "fruit",
+    "hint": "sweet food from a plant",
+    "wrong": [
+      "frute",
+      "froot",
+      "friut"
+    ]
+  },
+  {
+    "id": "e094",
+    "level": "easy",
+    "word": "group",
+    "hint": "several people or things",
+    "wrong": [
+      "gruop",
+      "groop",
+      "groupe"
+    ]
+  },
+  {
+    "id": "e095",
+    "level": "easy",
+    "word": "happy",
+    "hint": "feeling glad",
+    "wrong": [
+      "hapy",
+      "happi",
+      "happpy"
+    ]
+  },
+  {
+    "id": "e096",
+    "level": "easy",
+    "word": "island",
+    "hint": "land with water all around",
+    "wrong": [
+      "iland",
+      "ilande",
+      "islande"
+    ]
+  },
+  {
+    "id": "e097",
+    "level": "easy",
+    "word": "kitchen",
+    "hint": "the room where food is cooked",
+    "wrong": [
+      "kitchin",
+      "kitcen",
+      "kichen"
+    ]
+  },
+  {
+    "id": "e098",
+    "level": "easy",
+    "word": "laugh",
+    "hint": "to make a happy sound",
+    "wrong": [
+      "laff",
+      "lagh",
+      "laught"
+    ]
+  },
+  {
+    "id": "e099",
+    "level": "easy",
+    "word": "listen",
+    "hint": "to pay attention to sound",
+    "wrong": [
+      "lissen",
+      "listn",
+      "listan"
+    ]
+  },
+  {
+    "id": "e100",
+    "level": "easy",
+    "word": "orange",
+    "hint": "a round citrus fruit",
+    "wrong": [
+      "orenge",
+      "ornge",
+      "orrange"
+    ]
+  },
+  {
+    "id": "e101",
+    "level": "easy",
+    "word": "pencil",
+    "hint": "a tool for writing or drawing",
+    "wrong": [
+      "pensil",
+      "pensel",
+      "pencill"
+    ]
+  },
+  {
+    "id": "e102",
+    "level": "easy",
+    "word": "queen",
+    "hint": "a woman who rules a country",
+    "wrong": [
+      "qeen",
+      "quean",
+      "queene"
+    ]
+  },
+  {
+    "id": "e103",
+    "level": "easy",
+    "word": "rabbit",
+    "hint": "a small animal with long ears",
+    "wrong": [
+      "rabit",
+      "rabbitt",
+      "rabbet"
+    ]
+  },
+  {
+    "id": "e104",
+    "level": "easy",
+    "word": "sugar",
+    "hint": "a sweet substance",
+    "wrong": [
+      "suger",
+      "shugar",
+      "sugur"
+    ]
+  },
+  {
+    "id": "e105",
+    "level": "easy",
+    "word": "table",
+    "hint": "furniture with a flat top",
+    "wrong": [
+      "tabel",
+      "tabl",
+      "tabble"
+    ]
+  },
+  {
+    "id": "e106",
+    "level": "easy",
+    "word": "uncle",
+    "hint": "the brother of a parent",
+    "wrong": [
+      "unkle",
+      "uncel",
+      "uncal"
+    ]
+  },
+  {
+    "id": "e107",
+    "level": "easy",
+    "word": "voice",
+    "hint": "the sound a person makes",
+    "wrong": [
+      "voyce",
+      "voise",
+      "voic"
+    ]
+  },
+  {
+    "id": "e108",
+    "level": "easy",
+    "word": "window",
+    "hint": "an opening that lets in light",
+    "wrong": [
+      "windoe",
+      "windo",
+      "windoow"
+    ]
+  },
+  {
+    "id": "e109",
+    "level": "easy",
+    "word": "yellow",
+    "hint": "the colour of a lemon",
+    "wrong": [
+      "yello",
+      "yelow",
+      "yelloh"
+    ]
+  },
+  {
+    "id": "e110",
+    "level": "easy",
+    "word": "grey",
+    "hint": "a mix of black and white",
+    "wrong": [
+      "gray",
+      "grei",
+      "grrey"
+    ]
+  },
+  {
+    "id": "m001",
+    "level": "medium",
+    "word": "accommodation",
+    "hint": "a place to stay",
+    "wrong": [
+      "accomodation",
+      "acommodation",
+      "acomodation"
+    ]
+  },
+  {
+    "id": "m002",
+    "level": "medium",
+    "word": "necessary",
+    "hint": "needed and not optional",
+    "wrong": [
+      "necesary",
+      "neccessary",
+      "necessery"
+    ]
+  },
+  {
+    "id": "m003",
+    "level": "medium",
+    "word": "separate",
+    "hint": "to keep apart",
+    "wrong": [
+      "seperate",
+      "seperete",
+      "sepparate"
+    ]
+  },
+  {
+    "id": "m004",
+    "level": "medium",
+    "word": "definitely",
+    "hint": "without any doubt",
+    "wrong": [
+      "definately",
+      "definatly",
+      "definitley"
+    ]
+  },
+  {
+    "id": "m005",
+    "level": "medium",
+    "word": "embarrass",
+    "hint": "to make someone feel awkward",
+    "wrong": [
+      "embarass",
+      "embarras",
+      "embaress"
+    ]
+  },
+  {
+    "id": "m006",
+    "level": "medium",
+    "word": "rhythm",
+    "hint": "a pattern of beats",
+    "wrong": [
+      "rythm",
+      "rhytm",
+      "rhythem"
+    ]
+  },
+  {
+    "id": "m007",
+    "level": "medium",
+    "word": "queue",
+    "hint": "a line of people waiting",
+    "wrong": [
+      "que",
+      "qeue",
+      "cueue"
+    ]
+  },
+  {
+    "id": "m008",
+    "level": "medium",
+    "word": "occurrence",
+    "hint": "something that happens",
+    "wrong": [
+      "occurence",
+      "occurrance",
+      "ocurence"
+    ]
+  },
+  {
+    "id": "m009",
+    "level": "medium",
+    "word": "recommend",
+    "hint": "to suggest as a good choice",
+    "wrong": [
+      "recomend",
+      "reccomend",
+      "reccommend"
+    ]
+  },
+  {
+    "id": "m010",
+    "level": "medium",
+    "word": "conscience",
+    "hint": "a sense of right and wrong",
+    "wrong": [
+      "concience",
+      "consciance",
+      "conshence"
+    ]
+  },
+  {
+    "id": "m011",
+    "level": "medium",
+    "word": "mischievous",
+    "hint": "playfully naughty",
+    "wrong": [
+      "mischievious",
+      "mischevious",
+      "mischievos"
+    ]
+  },
+  {
+    "id": "m012",
+    "level": "medium",
+    "word": "pronunciation",
+    "hint": "the way a word is spoken",
+    "wrong": [
+      "pronounciation",
+      "pronuncation",
+      "pronounciationn"
+    ]
+  },
+  {
+    "id": "m013",
+    "level": "medium",
+    "word": "maintenance",
+    "hint": "the work of keeping something in order",
+    "wrong": [
+      "maintainance",
+      "maintenence",
+      "mantainance"
+    ]
+  },
+  {
+    "id": "m014",
+    "level": "medium",
+    "word": "privilege",
+    "hint": "a special advantage",
+    "wrong": [
+      "priviledge",
+      "privlege",
+      "privelege"
+    ]
+  },
+  {
+    "id": "m015",
+    "level": "medium",
+    "word": "restaurant",
+    "hint": "a place where meals are served",
+    "wrong": [
+      "restarant",
+      "restaraunt",
+      "restraunt"
+    ]
+  },
+  {
+    "id": "m016",
+    "level": "medium",
+    "word": "schedule",
+    "hint": "a plan of times",
+    "wrong": [
+      "shedule",
+      "schedual",
+      "scedule"
+    ]
+  },
+  {
+    "id": "m017",
+    "level": "medium",
+    "word": "temperature",
+    "hint": "how hot or cold something is",
+    "wrong": [
+      "temperture",
+      "tempereture",
+      "temprature"
+    ]
+  },
+  {
+    "id": "m018",
+    "level": "medium",
+    "word": "threshold",
+    "hint": "a doorway, or the point where something starts",
+    "wrong": [
+      "threshhold",
+      "threashold",
+      "thresholld"
+    ]
+  },
+  {
+    "id": "m019",
+    "level": "medium",
+    "word": "weird",
+    "hint": "strange and unusual",
+    "wrong": [
+      "wierd",
+      "weerd",
+      "wiered"
+    ]
+  },
+  {
+    "id": "m020",
+    "level": "medium",
+    "word": "calendar",
+    "hint": "a chart of the months",
+    "wrong": [
+      "callendar",
+      "calendare",
+      "calendra"
+    ]
+  },
+  {
+    "id": "m021",
+    "level": "medium",
+    "word": "february",
+    "hint": "the second month of the year",
+    "wrong": [
+      "febbruary",
+      "februarye",
+      "februayr"
+    ]
+  },
+  {
+    "id": "m022",
+    "level": "medium",
+    "word": "wednesday",
+    "hint": "the middle day of the week",
+    "wrong": [
+      "weddnesday",
+      "wednesdaye",
+      "wednesdya"
+    ]
+  },
+  {
+    "id": "m023",
+    "level": "medium",
+    "word": "believe",
+    "hint": "to accept something as true",
+    "wrong": [
+      "bellieve",
+      "beleive",
+      "believ"
+    ]
+  },
+  {
+    "id": "m024",
+    "level": "medium",
+    "word": "receive",
+    "hint": "to be given something",
+    "wrong": [
+      "recceive",
+      "recieve",
+      "receiv"
+    ]
+  },
+  {
+    "id": "m025",
+    "level": "medium",
+    "word": "achieve",
+    "hint": "to succeed in doing",
+    "wrong": [
+      "acchieve",
+      "acheive",
+      "achiev"
+    ]
+  },
+  {
+    "id": "m026",
+    "level": "medium",
+    "word": "piece",
+    "hint": "a part of a whole",
+    "wrong": [
+      "piecce",
+      "peice",
+      "piec"
+    ]
+  },
+  {
+    "id": "m027",
+    "level": "medium",
+    "word": "peace",
+    "hint": "quiet, or a time without fighting",
+    "wrong": [
+      "peacce",
+      "peac",
+      "peaec"
+    ]
+  },
+  {
+    "id": "m028",
+    "level": "medium",
+    "word": "choose",
+    "hint": "to pick from a group",
+    "wrong": [
+      "chose",
+      "choosse",
+      "choos"
+    ]
+  },
+  {
+    "id": "m029",
+    "level": "medium",
+    "word": "loose",
+    "hint": "not tight or not fixed",
+    "wrong": [
+      "lose",
+      "loosse",
+      "loos"
+    ]
+  },
+  {
+    "id": "m030",
+    "level": "medium",
+    "word": "lose",
+    "hint": "to misplace something",
+    "wrong": [
+      "losse",
+      "los",
+      "lse"
+    ]
+  },
+  {
+    "id": "m031",
+    "level": "medium",
+    "word": "whose",
+    "hint": "belonging to which person",
+    "wrong": [
+      "whosse",
+      "whos",
+      "whoes"
+    ]
+  },
+  {
+    "id": "m032",
+    "level": "medium",
+    "word": "advice",
+    "hint": "a suggestion you are given",
+    "wrong": [
+      "addvice",
+      "advic",
+      "adviec"
+    ]
+  },
+  {
+    "id": "m033",
+    "level": "medium",
+    "word": "advise",
+    "hint": "to offer a suggestion",
+    "wrong": [
+      "advize",
+      "addvise",
+      "advis"
+    ]
+  },
+  {
+    "id": "m034",
+    "level": "medium",
+    "word": "practice",
+    "hint": "a training session",
+    "wrong": [
+      "prractice",
+      "practic",
+      "practiec"
+    ]
+  },
+  {
+    "id": "m035",
+    "level": "medium",
+    "word": "practise",
+    "hint": "to rehearse a skill",
+    "wrong": [
+      "practize",
+      "prractise",
+      "practis"
+    ]
+  },
+  {
+    "id": "m036",
+    "level": "medium",
+    "word": "licence",
+    "hint": "official permission",
+    "wrong": [
+      "liccence",
+      "licenc",
+      "licenec"
+    ]
+  },
+  {
+    "id": "m037",
+    "level": "medium",
+    "word": "license",
+    "hint": "to grant official permission",
+    "wrong": [
+      "liccense",
+      "licens",
+      "licenes"
+    ]
+  },
+  {
+    "id": "m038",
+    "level": "medium",
+    "word": "affect",
+    "hint": "to change or influence",
+    "wrong": [
+      "afect",
+      "affecct",
+      "affecte"
+    ]
+  },
+  {
+    "id": "m039",
+    "level": "medium",
+    "word": "effect",
+    "hint": "a result of a change",
+    "wrong": [
+      "efect",
+      "effecct",
+      "effecte"
+    ]
+  },
+  {
+    "id": "m040",
+    "level": "medium",
+    "word": "accept",
+    "hint": "to agree to take something",
+    "wrong": [
+      "acept",
+      "acceppt",
+      "accepte"
+    ]
+  },
+  {
+    "id": "m041",
+    "level": "medium",
+    "word": "except",
+    "hint": "not including",
+    "wrong": [
+      "exccept",
+      "excepte",
+      "excetp"
+    ]
+  },
+  {
+    "id": "m042",
+    "level": "medium",
+    "word": "principal",
+    "hint": "the head of a school",
+    "wrong": [
+      "prrincipal",
+      "principale",
+      "principla"
+    ]
+  },
+  {
+    "id": "m043",
+    "level": "medium",
+    "word": "principle",
+    "hint": "a basic rule or belief",
+    "wrong": [
+      "prrinciple",
+      "principl",
+      "principel"
+    ]
+  },
+  {
+    "id": "m044",
+    "level": "medium",
+    "word": "stationary",
+    "hint": "not moving",
+    "wrong": [
+      "sttationary",
+      "stationarye",
+      "stationayr"
+    ]
+  },
+  {
+    "id": "m045",
+    "level": "medium",
+    "word": "stationery",
+    "hint": "paper, pens and envelopes",
+    "wrong": [
+      "sttationery",
+      "stationerye",
+      "stationeyr"
+    ]
+  },
+  {
+    "id": "m046",
+    "level": "medium",
+    "word": "complement",
+    "hint": "something that completes another",
+    "wrong": [
+      "commplement",
+      "complemente",
+      "complemetn"
+    ]
+  },
+  {
+    "id": "m047",
+    "level": "medium",
+    "word": "compliment",
+    "hint": "a kind remark",
+    "wrong": [
+      "commpliment",
+      "complimente",
+      "complimetn"
+    ]
+  },
+  {
+    "id": "m048",
+    "level": "medium",
+    "word": "desert",
+    "hint": "dry land with very little rain",
+    "wrong": [
+      "dessert",
+      "deserte",
+      "desetr"
+    ]
+  },
+  {
+    "id": "m049",
+    "level": "medium",
+    "word": "dessert",
+    "hint": "a sweet course after a meal",
+    "wrong": [
+      "desert",
+      "desserrt",
+      "desserte"
+    ]
+  },
+  {
+    "id": "m050",
+    "level": "medium",
+    "word": "aloud",
+    "hint": "in a voice others can hear",
+    "wrong": [
+      "alloud",
+      "aloude",
+      "alodu"
+    ]
+  },
+  {
+    "id": "m051",
+    "level": "medium",
+    "word": "allowed",
+    "hint": "permitted to do something",
+    "wrong": [
+      "alowed",
+      "allowede",
+      "allowde"
+    ]
+  },
+  {
+    "id": "m052",
+    "level": "medium",
+    "word": "brake",
+    "hint": "to slow a vehicle down",
+    "wrong": [
+      "brrake",
+      "brak",
+      "braek"
+    ]
+  },
+  {
+    "id": "m053",
+    "level": "medium",
+    "word": "break",
+    "hint": "to snap into pieces",
+    "wrong": [
+      "brreak",
+      "breake",
+      "breka"
+    ]
+  },
+  {
+    "id": "m054",
+    "level": "medium",
+    "word": "cereal",
+    "hint": "a breakfast food made from grain",
+    "wrong": [
+      "cerreal",
+      "cereale",
+      "cerela"
+    ]
+  },
+  {
+    "id": "m055",
+    "level": "medium",
+    "word": "serial",
+    "hint": "one after another in a series",
+    "wrong": [
+      "serrial",
+      "seriale",
+      "serila"
+    ]
+  },
+  {
+    "id": "m056",
+    "level": "medium",
+    "word": "council",
+    "hint": "a group that governs a town",
+    "wrong": [
+      "counncil",
+      "councile",
+      "councli"
+    ]
+  },
+  {
+    "id": "m057",
+    "level": "medium",
+    "word": "counsel",
+    "hint": "advice, or to give advice",
+    "wrong": [
+      "counnsel",
+      "counsele",
+      "counsle"
+    ]
+  },
+  {
+    "id": "m058",
+    "level": "medium",
+    "word": "currant",
+    "hint": "a small dried grape",
+    "wrong": [
+      "curant",
+      "currannt",
+      "currante"
+    ]
+  },
+  {
+    "id": "m059",
+    "level": "medium",
+    "word": "current",
+    "hint": "a flow of water or the present time",
+    "wrong": [
+      "curent",
+      "currennt",
+      "currente"
+    ]
+  },
+  {
+    "id": "m060",
+    "level": "medium",
+    "word": "draught",
+    "hint": "a cold breeze indoors",
+    "wrong": [
+      "drraught",
+      "draughte",
+      "draugth"
+    ]
+  },
+  {
+    "id": "m061",
+    "level": "medium",
+    "word": "flour",
+    "hint": "powder used for baking bread",
+    "wrong": [
+      "flor",
+      "fllour",
+      "floure"
+    ]
+  },
+  {
+    "id": "m062",
+    "level": "medium",
+    "word": "flower",
+    "hint": "the bloom of a plant",
+    "wrong": [
+      "fllower",
+      "flowere",
+      "flowre"
+    ]
+  },
+  {
+    "id": "m063",
+    "level": "medium",
+    "word": "heal",
+    "hint": "to make an injury well again",
+    "wrong": [
+      "heale",
+      "hal",
+      "heall"
+    ]
+  },
+  {
+    "id": "m064",
+    "level": "medium",
+    "word": "heel",
+    "hint": "the back part of a foot",
+    "wrong": [
+      "hel",
+      "heele",
+      "heell"
+    ]
+  },
+  {
+    "id": "m065",
+    "level": "medium",
+    "word": "hear",
+    "hint": "to notice a sound",
+    "wrong": [
+      "heare",
+      "har",
+      "hhear"
+    ]
+  },
+  {
+    "id": "m066",
+    "level": "medium",
+    "word": "here",
+    "hint": "in this place",
+    "wrong": [
+      "herre",
+      "her",
+      "hre"
+    ]
+  },
+  {
+    "id": "m067",
+    "level": "medium",
+    "word": "knot",
+    "hint": "a tied loop in rope",
+    "wrong": [
+      "knnot",
+      "knote",
+      "knt"
+    ]
+  },
+  {
+    "id": "m068",
+    "level": "medium",
+    "word": "mail",
+    "hint": "letters and parcels",
+    "wrong": [
+      "maile",
+      "mil",
+      "maill"
+    ]
+  },
+  {
+    "id": "m069",
+    "level": "medium",
+    "word": "male",
+    "hint": "a boy or a man",
+    "wrong": [
+      "malle",
+      "mal",
+      "mle"
+    ]
+  },
+  {
+    "id": "m070",
+    "level": "medium",
+    "word": "meat",
+    "hint": "flesh used as food",
+    "wrong": [
+      "meate",
+      "mat",
+      "mmeat"
+    ]
+  },
+  {
+    "id": "m071",
+    "level": "medium",
+    "word": "meet",
+    "hint": "to come together with someone",
+    "wrong": [
+      "met",
+      "meete",
+      "mmeet"
+    ]
+  },
+  {
+    "id": "m072",
+    "level": "medium",
+    "word": "passed",
+    "hint": "went by",
+    "wrong": [
+      "pased",
+      "passede",
+      "passde"
+    ]
+  },
+  {
+    "id": "m073",
+    "level": "medium",
+    "word": "past",
+    "hint": "an earlier time",
+    "wrong": [
+      "passt",
+      "paste",
+      "pst"
+    ]
+  },
+  {
+    "id": "m074",
+    "level": "medium",
+    "word": "plain",
+    "hint": "simple, or flat open land",
+    "wrong": [
+      "pllain",
+      "plaine",
+      "plani"
+    ]
+  },
+  {
+    "id": "m075",
+    "level": "medium",
+    "word": "plane",
+    "hint": "a machine that flies",
+    "wrong": [
+      "pllane",
+      "plan",
+      "plaen"
+    ]
+  },
+  {
+    "id": "m076",
+    "level": "medium",
+    "word": "quiet",
+    "hint": "making very little noise",
+    "wrong": [
+      "queit",
+      "quiete",
+      "quite"
+    ]
+  },
+  {
+    "id": "m077",
+    "level": "medium",
+    "word": "quite",
+    "hint": "fairly, or completely",
+    "wrong": [
+      "quitte",
+      "quit",
+      "quiet"
+    ]
+  },
+  {
+    "id": "m078",
+    "level": "medium",
+    "word": "sail",
+    "hint": "a cloth that catches the wind",
+    "wrong": [
+      "saile",
+      "sil",
+      "saill"
+    ]
+  },
+  {
+    "id": "m079",
+    "level": "medium",
+    "word": "sale",
+    "hint": "a time when prices are lower",
+    "wrong": [
+      "salle",
+      "sal",
+      "sle"
+    ]
+  },
+  {
+    "id": "m080",
+    "level": "medium",
+    "word": "scene",
+    "hint": "a view, or part of a play",
+    "wrong": [
+      "sccene",
+      "scen",
+      "sceen"
+    ]
+  },
+  {
+    "id": "m081",
+    "level": "medium",
+    "word": "seen",
+    "hint": "noticed with the eyes",
+    "wrong": [
+      "sen",
+      "seene",
+      "sseen"
+    ]
+  },
+  {
+    "id": "m082",
+    "level": "medium",
+    "word": "steal",
+    "hint": "to take what is not yours",
+    "wrong": [
+      "stteal",
+      "steale",
+      "stela"
+    ]
+  },
+  {
+    "id": "m083",
+    "level": "medium",
+    "word": "steel",
+    "hint": "a strong metal made from iron",
+    "wrong": [
+      "stel",
+      "stteel",
+      "steele"
+    ]
+  },
+  {
+    "id": "m084",
+    "level": "medium",
+    "word": "waist",
+    "hint": "the middle of the body",
+    "wrong": [
+      "waisst",
+      "waiste",
+      "waits"
+    ]
+  },
+  {
+    "id": "m085",
+    "level": "medium",
+    "word": "waste",
+    "hint": "to use something carelessly",
+    "wrong": [
+      "wasste",
+      "wast",
+      "waset"
+    ]
+  },
+  {
+    "id": "m086",
+    "level": "medium",
+    "word": "weak",
+    "hint": "not strong",
+    "wrong": [
+      "weake",
+      "wak",
+      "wweak"
+    ]
+  },
+  {
+    "id": "m087",
+    "level": "medium",
+    "word": "week",
+    "hint": "seven days",
+    "wrong": [
+      "wek",
+      "weeke",
+      "wweek"
+    ]
+  },
+  {
+    "id": "m088",
+    "level": "medium",
+    "word": "wear",
+    "hint": "to have clothes on",
+    "wrong": [
+      "weare",
+      "war",
+      "wwear"
+    ]
+  },
+  {
+    "id": "m089",
+    "level": "medium",
+    "word": "witch",
+    "hint": "a woman in folk tales who uses magic",
+    "wrong": [
+      "wittch",
+      "witche",
+      "withc"
+    ]
+  },
+  {
+    "id": "m090",
+    "level": "medium",
+    "word": "road",
+    "hint": "a way for cars and people",
+    "wrong": [
+      "roade",
+      "rad",
+      "rroad"
+    ]
+  },
+  {
+    "id": "m091",
+    "level": "medium",
+    "word": "rode",
+    "hint": "travelled on a horse or bike",
+    "wrong": [
+      "rodde",
+      "rod",
+      "rde"
+    ]
+  },
+  {
+    "id": "m092",
+    "level": "medium",
+    "word": "whole",
+    "hint": "all of something, not a part",
+    "wrong": [
+      "wholle",
+      "whol",
+      "whoel"
+    ]
+  },
+  {
+    "id": "m093",
+    "level": "medium",
+    "word": "hole",
+    "hint": "an opening or a gap",
+    "wrong": [
+      "holle",
+      "hol",
+      "hle"
+    ]
+  },
+  {
+    "id": "m094",
+    "level": "medium",
+    "word": "knight",
+    "hint": "a mounted soldier of old",
+    "wrong": [
+      "knnight",
+      "knighte",
+      "knigth"
+    ]
+  },
+  {
+    "id": "m095",
+    "level": "medium",
+    "word": "night",
+    "hint": "the dark time after sunset",
+    "wrong": [
+      "nigght",
+      "nighte",
+      "nigth"
+    ]
+  },
+  {
+    "id": "m096",
+    "level": "medium",
+    "word": "no",
+    "hint": "the opposite of yes",
+    "wrong": [
+      "noe",
+      "nno",
+      "noo"
+    ]
+  },
+  {
+    "id": "m097",
+    "level": "medium",
+    "word": "new",
+    "hint": "not old or not used before",
+    "wrong": [
+      "newe",
+      "nw",
+      "nnew"
+    ]
+  },
+  {
+    "id": "m098",
+    "level": "medium",
+    "word": "blue",
+    "hint": "the colour of a clear sky",
+    "wrong": [
+      "bllue",
+      "blu",
+      "ble"
+    ]
+  },
+  {
+    "id": "m099",
+    "level": "medium",
+    "word": "blew",
+    "hint": "past of blow",
+    "wrong": [
+      "bllew",
+      "blewe",
+      "blw"
+    ]
+  },
+  {
+    "id": "m100",
+    "level": "medium",
+    "word": "our",
+    "hint": "belonging to us",
+    "wrong": [
+      "or",
+      "oure",
+      "oour"
+    ]
+  },
+  {
+    "id": "m101",
+    "level": "medium",
+    "word": "are",
+    "hint": "the plural of is",
+    "wrong": [
+      "arre",
+      "ar",
+      "aare"
+    ]
+  },
+  {
+    "id": "m102",
+    "level": "medium",
+    "word": "eight",
+    "hint": "the number after seven",
+    "wrong": [
+      "eigght",
+      "ieght",
+      "eighte"
+    ]
+  },
+  {
+    "id": "m103",
+    "level": "medium",
+    "word": "ate",
+    "hint": "past of eat",
+    "wrong": [
+      "atte",
+      "at",
+      "aate"
+    ]
+  },
+  {
+    "id": "m104",
+    "level": "medium",
+    "word": "for",
+    "hint": "meant to be given to",
+    "wrong": [
+      "fore",
+      "fr",
+      "ffor"
+    ]
+  },
+  {
+    "id": "m105",
+    "level": "medium",
+    "word": "four",
+    "hint": "the number after three",
+    "wrong": [
+      "for",
+      "foure",
+      "fur"
+    ]
+  },
+  {
+    "id": "m106",
+    "level": "medium",
+    "word": "too",
+    "hint": "as well, or more than enough",
+    "wrong": [
+      "to",
+      "tooe",
+      "ttoo"
+    ]
+  },
+  {
+    "id": "m107",
+    "level": "medium",
+    "word": "two",
+    "hint": "the number after one",
+    "wrong": [
+      "twoe",
+      "ttwo",
+      "twoo"
+    ]
+  },
+  {
+    "id": "m108",
+    "level": "medium",
+    "word": "sea",
+    "hint": "a large area of salt water",
+    "wrong": [
+      "seae",
+      "sa",
+      "ssea"
+    ]
+  },
+  {
+    "id": "m109",
+    "level": "medium",
+    "word": "see",
+    "hint": "to notice with your eyes",
+    "wrong": [
+      "se",
+      "ssee",
+      "seee"
+    ]
+  },
+  {
+    "id": "m110",
+    "level": "medium",
+    "word": "sun",
+    "hint": "the star that lights the day",
+    "wrong": [
+      "sune",
+      "sn",
+      "ssun"
+    ]
+  },
+  {
+    "id": "m111",
+    "level": "medium",
+    "word": "son",
+    "hint": "a male child",
+    "wrong": [
+      "sone",
+      "sn",
+      "sson"
+    ]
+  },
+  {
+    "id": "m112",
+    "level": "medium",
+    "word": "one",
+    "hint": "the number before two",
+    "wrong": [
+      "onne",
+      "on",
+      "oone"
+    ]
+  },
+  {
+    "id": "m113",
+    "level": "medium",
+    "word": "won",
+    "hint": "came first in a contest",
+    "wrong": [
+      "wone",
+      "wn",
+      "wwon"
+    ]
+  },
+  {
+    "id": "m114",
+    "level": "medium",
+    "word": "bee",
+    "hint": "a flying insect that makes honey",
+    "wrong": [
+      "be",
+      "bbee",
+      "beee"
+    ]
+  },
+  {
+    "id": "m115",
+    "level": "medium",
+    "word": "bear",
+    "hint": "a large furry animal",
+    "wrong": [
+      "beare",
+      "bar",
+      "bbear"
+    ]
+  },
+  {
+    "id": "m116",
+    "level": "medium",
+    "word": "bare",
+    "hint": "not covered",
+    "wrong": [
+      "barre",
+      "bar",
+      "bre"
+    ]
+  },
+  {
+    "id": "m117",
+    "level": "medium",
+    "word": "pair",
+    "hint": "two things that match",
+    "wrong": [
+      "paire",
+      "pir",
+      "ppair"
+    ]
+  },
+  {
+    "id": "m118",
+    "level": "medium",
+    "word": "pear",
+    "hint": "a sweet fruit with a thin neck",
+    "wrong": [
+      "peare",
+      "par",
+      "ppear"
+    ]
+  },
+  {
+    "id": "m119",
+    "level": "medium",
+    "word": "pause",
+    "hint": "a short stop",
+    "wrong": [
+      "pausse",
+      "paus",
+      "paues"
+    ]
+  },
+  {
+    "id": "m120",
+    "level": "medium",
+    "word": "paws",
+    "hint": "the feet of an animal",
+    "wrong": [
+      "pawse",
+      "pws",
+      "ppaws"
+    ]
+  },
+  {
+    "id": "m121",
+    "level": "medium",
+    "word": "tail",
+    "hint": "the part that sticks out behind an animal",
+    "wrong": [
+      "taile",
+      "til",
+      "taill"
+    ]
+  },
+  {
+    "id": "m122",
+    "level": "medium",
+    "word": "tale",
+    "hint": "a story",
+    "wrong": [
+      "talle",
+      "tal",
+      "tle"
+    ]
+  },
+  {
+    "id": "m123",
+    "level": "medium",
+    "word": "wait",
+    "hint": "to stay until something happens",
+    "wrong": [
+      "waite",
+      "wit",
+      "wwait"
+    ]
+  },
+  {
+    "id": "m124",
+    "level": "medium",
+    "word": "weight",
+    "hint": "how heavy something is",
+    "wrong": [
+      "weigght",
+      "wieght",
+      "weighte"
+    ]
+  },
+  {
+    "id": "m125",
+    "level": "medium",
+    "word": "wood",
+    "hint": "the material from a tree",
+    "wrong": [
+      "wod",
+      "woode",
+      "wwood"
+    ]
+  },
+  {
+    "id": "m126",
+    "level": "medium",
+    "word": "centre",
+    "hint": "the middle of something",
+    "wrong": [
+      "cenntre",
+      "centr",
+      "center"
+    ]
+  },
+  {
+    "id": "m127",
+    "level": "medium",
+    "word": "metre",
+    "hint": "a unit of length",
+    "wrong": [
+      "mettre",
+      "metr",
+      "meter"
+    ]
+  },
+  {
+    "id": "m128",
+    "level": "medium",
+    "word": "litre",
+    "hint": "a unit for measuring liquid",
+    "wrong": [
+      "littre",
+      "litr",
+      "liter"
+    ]
+  },
+  {
+    "id": "m129",
+    "level": "medium",
+    "word": "theatre",
+    "hint": "a building where plays are performed",
+    "wrong": [
+      "theattre",
+      "theatr",
+      "theater"
+    ]
+  },
+  {
+    "id": "m130",
+    "level": "medium",
+    "word": "fibre",
+    "hint": "a thin thread or strand",
+    "wrong": [
+      "fibbre",
+      "fibr",
+      "fiber"
+    ]
+  },
+  {
+    "id": "m131",
+    "level": "medium",
+    "word": "defence",
+    "hint": "protection against attack",
+    "wrong": [
+      "deffence",
+      "defenc",
+      "defenec"
+    ]
+  },
+  {
+    "id": "m132",
+    "level": "medium",
+    "word": "offence",
+    "hint": "a crime, or the attacking side",
+    "wrong": [
+      "ofence",
+      "offennce",
+      "offenc"
+    ]
+  },
+  {
+    "id": "m133",
+    "level": "medium",
+    "word": "jewellery",
+    "hint": "ornaments such as rings and necklaces",
+    "wrong": [
+      "jewelery",
+      "jewellerry",
+      "jewellerye"
+    ]
+  },
+  {
+    "id": "m134",
+    "level": "medium",
+    "word": "traveller",
+    "hint": "a person on a journey",
+    "wrong": [
+      "traveler",
+      "trraveller",
+      "travellere"
+    ]
+  },
+  {
+    "id": "m135",
+    "level": "medium",
+    "word": "labelled",
+    "hint": "marked with a name or note",
+    "wrong": [
+      "labeled",
+      "labbelled",
+      "labellede"
+    ]
+  },
+  {
+    "id": "m136",
+    "level": "medium",
+    "word": "cancelled",
+    "hint": "called off and not happening",
+    "wrong": [
+      "canceled",
+      "canncelled",
+      "cancellede"
+    ]
+  },
+  {
+    "id": "m137",
+    "level": "medium",
+    "word": "marvellous",
+    "hint": "wonderful and impressive",
+    "wrong": [
+      "marvelous",
+      "marrvellous",
+      "marvellouse"
+    ]
+  },
+  {
+    "id": "m138",
+    "level": "medium",
+    "word": "woollen",
+    "hint": "made from the coat of a sheep",
+    "wrong": [
+      "wollen",
+      "woollene",
+      "woollne"
+    ]
+  },
+  {
+    "id": "m139",
+    "level": "medium",
+    "word": "honour",
+    "hint": "respect, or a special award",
+    "wrong": [
+      "honor",
+      "honnour",
+      "honoure"
+    ]
+  },
+  {
+    "id": "m140",
+    "level": "medium",
+    "word": "neighbour",
+    "hint": "a person who lives next door",
+    "wrong": [
+      "neighbor",
+      "neigghbour",
+      "nieghbour"
+    ]
+  },
+  {
+    "id": "m141",
+    "level": "medium",
+    "word": "behaviour",
+    "hint": "the way someone acts",
+    "wrong": [
+      "behavior",
+      "behavioure",
+      "behavioru"
+    ]
+  },
+  {
+    "id": "m142",
+    "level": "medium",
+    "word": "flavour",
+    "hint": "the taste of food",
+    "wrong": [
+      "flavor",
+      "fllavour",
+      "flavoure"
+    ]
+  },
+  {
+    "id": "m143",
+    "level": "medium",
+    "word": "harbour",
+    "hint": "a sheltered place for boats",
+    "wrong": [
+      "harbor",
+      "harrbour",
+      "harboure"
+    ]
+  },
+  {
+    "id": "m144",
+    "level": "medium",
+    "word": "humour",
+    "hint": "the quality of being funny",
+    "wrong": [
+      "humor",
+      "hummour",
+      "humoure"
+    ]
+  },
+  {
+    "id": "m145",
+    "level": "medium",
+    "word": "labour",
+    "hint": "hard work",
+    "wrong": [
+      "labor",
+      "labbour",
+      "laboure"
+    ]
+  },
+  {
+    "id": "m146",
+    "level": "medium",
+    "word": "rumour",
+    "hint": "a story that may not be true",
+    "wrong": [
+      "rumor",
+      "rummour",
+      "rumoure"
+    ]
+  },
+  {
+    "id": "m147",
+    "level": "medium",
+    "word": "armour",
+    "hint": "a metal covering for protection",
+    "wrong": [
+      "armor",
+      "arrmour",
+      "armoure"
+    ]
+  },
+  {
+    "id": "m148",
+    "level": "medium",
+    "word": "organise",
+    "hint": "to arrange in a clear order",
+    "wrong": [
+      "organize",
+      "orrganise",
+      "organis"
+    ]
+  },
+  {
+    "id": "m149",
+    "level": "medium",
+    "word": "realise",
+    "hint": "to become aware of",
+    "wrong": [
+      "realize",
+      "reallise",
+      "realis"
+    ]
+  },
+  {
+    "id": "m150",
+    "level": "medium",
+    "word": "recognise",
+    "hint": "to know someone when you see them",
+    "wrong": [
+      "recognize",
+      "reccognise",
+      "recognis"
+    ]
+  },
+  {
+    "id": "m151",
+    "level": "medium",
+    "word": "apologise",
+    "hint": "to say you are sorry",
+    "wrong": [
+      "apologize",
+      "appologise",
+      "apologis"
+    ]
+  },
+  {
+    "id": "m152",
+    "level": "medium",
+    "word": "criticise",
+    "hint": "to point out faults",
+    "wrong": [
+      "criticize",
+      "crriticise",
+      "criticis"
+    ]
+  },
+  {
+    "id": "m153",
+    "level": "medium",
+    "word": "memorise",
+    "hint": "to learn so you can recall it",
+    "wrong": [
+      "memorize",
+      "memmorise",
+      "memoris"
+    ]
+  },
+  {
+    "id": "m154",
+    "level": "medium",
+    "word": "analyse",
+    "hint": "to examine in detail",
+    "wrong": [
+      "annalyse",
+      "analys",
+      "analyes"
+    ]
+  },
+  {
+    "id": "m155",
+    "level": "medium",
+    "word": "emphasise",
+    "hint": "to give special importance",
+    "wrong": [
+      "emphasize",
+      "emmphasise",
+      "emphasis"
+    ]
+  },
+  {
+    "id": "m156",
+    "level": "medium",
+    "word": "summarise",
+    "hint": "to give the main points briefly",
+    "wrong": [
+      "summarize",
+      "sumarise",
+      "summarrise"
+    ]
+  },
+  {
+    "id": "m157",
+    "level": "medium",
+    "word": "programme",
+    "hint": "a show on television or radio",
+    "wrong": [
+      "programe",
+      "prrogramme",
+      "programm"
+    ]
+  },
+  {
+    "id": "m158",
+    "level": "medium",
+    "word": "tyre",
+    "hint": "the rubber ring on a wheel",
+    "wrong": [
+      "tyrre",
+      "tyr",
+      "tire"
+    ]
+  },
+  {
+    "id": "m159",
+    "level": "medium",
+    "word": "kerb",
+    "hint": "the edge of a pavement",
+    "wrong": [
+      "kerrb",
+      "kerbe",
+      "krb"
+    ]
+  },
+  {
+    "id": "m160",
+    "level": "medium",
+    "word": "plough",
+    "hint": "a farm tool that turns the soil",
+    "wrong": [
+      "pllough",
+      "ploughe",
+      "plouhg"
+    ]
+  },
+  {
+    "id": "m161",
+    "level": "medium",
+    "word": "cheque",
+    "hint": "a written order to a bank",
+    "wrong": [
+      "chequ",
+      "cheqeu",
+      "sheque"
+    ]
+  },
+  {
+    "id": "m162",
+    "level": "medium",
+    "word": "pyjamas",
+    "hint": "soft clothes worn in bed",
+    "wrong": [
+      "pyjammas",
+      "pyjamase",
+      "pyjamsa"
+    ]
+  },
+  {
+    "id": "m163",
+    "level": "medium",
+    "word": "aeroplane",
+    "hint": "a machine that flies",
+    "wrong": [
+      "eroplane",
+      "aerroplane",
+      "aeroplan"
+    ]
+  },
+  {
+    "id": "m164",
+    "level": "medium",
+    "word": "aluminium",
+    "hint": "a light silver metal",
+    "wrong": [
+      "alluminium",
+      "aluminiume",
+      "aluminimu"
+    ]
+  },
+  {
+    "id": "m165",
+    "level": "medium",
+    "word": "catalogue",
+    "hint": "a list of items for sale",
+    "wrong": [
+      "cattalogue",
+      "catalogu",
+      "catalogeu"
+    ]
+  },
+  {
+    "id": "m166",
+    "level": "medium",
+    "word": "dialogue",
+    "hint": "a conversation in a story",
+    "wrong": [
+      "diallogue",
+      "dialogu",
+      "dialogeu"
+    ]
+  },
+  {
+    "id": "m167",
+    "level": "medium",
+    "word": "monologue",
+    "hint": "a speech by one person",
+    "wrong": [
+      "monnologue",
+      "monologu",
+      "monologeu"
+    ]
+  },
+  {
+    "id": "m168",
+    "level": "medium",
+    "word": "analogue",
+    "hint": "using a continuous signal, not digits",
+    "wrong": [
+      "annalogue",
+      "analogu",
+      "analogeu"
+    ]
+  },
+  {
+    "id": "m169",
+    "level": "medium",
+    "word": "travelling",
+    "hint": "going from place to place",
+    "wrong": [
+      "traveling",
+      "trravelling",
+      "travellinge"
+    ]
+  },
+  {
+    "id": "m170",
+    "level": "medium",
+    "word": "modelling",
+    "hint": "making or posing as a shape",
+    "wrong": [
+      "modeling",
+      "moddelling",
+      "modellinge"
+    ]
+  },
+  {
+    "id": "m171",
+    "level": "medium",
+    "word": "signalling",
+    "hint": "sending a message with a sign",
+    "wrong": [
+      "signaling",
+      "siggnalling",
+      "signallinge"
+    ]
+  },
+  {
+    "id": "m172",
+    "level": "medium",
+    "word": "quarrelling",
+    "hint": "arguing angrily",
+    "wrong": [
+      "quarelling",
+      "quarrellinng",
+      "quarrellinge"
+    ]
+  },
+  {
+    "id": "m173",
+    "level": "medium",
+    "word": "coloured",
+    "hint": "having a shade added",
+    "wrong": [
+      "colored",
+      "colloured",
+      "colourede"
+    ]
+  },
+  {
+    "id": "m174",
+    "level": "medium",
+    "word": "honoured",
+    "hint": "shown respect",
+    "wrong": [
+      "honored",
+      "honnoured",
+      "honourede"
+    ]
+  },
+  {
+    "id": "m175",
+    "level": "medium",
+    "word": "neighbourhood",
+    "hint": "the area around your home",
+    "wrong": [
+      "neighborhood",
+      "neighbourhod",
+      "neigghbourhood"
+    ]
+  },
+  {
+    "id": "m176",
+    "level": "medium",
+    "word": "behavioural",
+    "hint": "to do with how people act",
+    "wrong": [
+      "behavioral",
+      "behaviourral",
+      "behaviourale"
+    ]
+  },
+  {
+    "id": "m177",
+    "level": "medium",
+    "word": "flavoured",
+    "hint": "given a particular taste",
+    "wrong": [
+      "flavored",
+      "fllavoured",
+      "flavourede"
+    ]
+  },
+  {
+    "id": "m178",
+    "level": "medium",
+    "word": "humorous",
+    "hint": "funny",
+    "wrong": [
+      "hummorous",
+      "humorouse",
+      "humorosu"
+    ]
+  },
+  {
+    "id": "m179",
+    "level": "medium",
+    "word": "laborious",
+    "hint": "needing a lot of effort",
+    "wrong": [
+      "labborious",
+      "laboriouse",
+      "laboriosu"
+    ]
+  },
+  {
+    "id": "m180",
+    "level": "medium",
+    "word": "rumoured",
+    "hint": "said to be true, but not confirmed",
+    "wrong": [
+      "rumored",
+      "rummoured",
+      "rumourede"
+    ]
+  },
+  {
+    "id": "m181",
+    "level": "medium",
+    "word": "organised",
+    "hint": "arranged neatly",
+    "wrong": [
+      "organized",
+      "orrganised",
+      "organisede"
+    ]
+  },
+  {
+    "id": "m182",
+    "level": "medium",
+    "word": "realised",
+    "hint": "became aware",
+    "wrong": [
+      "realized",
+      "reallised",
+      "realisede"
+    ]
+  },
+  {
+    "id": "m183",
+    "level": "medium",
+    "word": "recognised",
+    "hint": "knew who someone was",
+    "wrong": [
+      "recognized",
+      "reccognised",
+      "recognisede"
+    ]
+  },
+  {
+    "id": "m184",
+    "level": "medium",
+    "word": "apologised",
+    "hint": "said sorry",
+    "wrong": [
+      "apologized",
+      "appologised",
+      "apologisede"
+    ]
+  },
+  {
+    "id": "m185",
+    "level": "medium",
+    "word": "criticised",
+    "hint": "pointed out a fault",
+    "wrong": [
+      "criticized",
+      "crriticised",
+      "criticisede"
+    ]
+  },
+  {
+    "id": "m186",
+    "level": "medium",
+    "word": "memorised",
+    "hint": "learned by heart",
+    "wrong": [
+      "memorized",
+      "memmorised",
+      "memorisede"
+    ]
+  },
+  {
+    "id": "m187",
+    "level": "medium",
+    "word": "analysed",
+    "hint": "examined carefully",
+    "wrong": [
+      "annalysed",
+      "analysede",
+      "analysde"
+    ]
+  },
+  {
+    "id": "m188",
+    "level": "medium",
+    "word": "emphasised",
+    "hint": "stressed as important",
+    "wrong": [
+      "emphasized",
+      "emmphasised",
+      "emphasisede"
+    ]
+  },
+  {
+    "id": "m189",
+    "level": "medium",
+    "word": "summarised",
+    "hint": "gave a short account",
+    "wrong": [
+      "summarized",
+      "sumarised",
+      "summarrised"
+    ]
+  },
+  {
+    "id": "m190",
+    "level": "medium",
+    "word": "specialise",
+    "hint": "to focus on one subject",
+    "wrong": [
+      "specialize",
+      "sppecialise",
+      "specialis"
+    ]
+  },
+  {
+    "id": "m191",
+    "level": "medium",
+    "word": "civilise",
+    "hint": "to bring a society into an ordered way",
+    "wrong": [
+      "civilize",
+      "civillise",
+      "civilis"
+    ]
+  },
+  {
+    "id": "m192",
+    "level": "medium",
+    "word": "modernise",
+    "hint": "to bring up to date",
+    "wrong": [
+      "modernize",
+      "moddernise",
+      "modernis"
+    ]
+  },
+  {
+    "id": "m193",
+    "level": "medium",
+    "word": "standardise",
+    "hint": "to make things follow one pattern",
+    "wrong": [
+      "standardize",
+      "sttandardise",
+      "standardis"
+    ]
+  },
+  {
+    "id": "m194",
+    "level": "medium",
+    "word": "hospitalise",
+    "hint": "to admit someone for medical care",
+    "wrong": [
+      "hospitalize",
+      "hosspitalise",
+      "hospitalis"
+    ]
+  },
+  {
+    "id": "m195",
+    "level": "medium",
+    "word": "characterise",
+    "hint": "to describe the nature of",
+    "wrong": [
+      "characterize",
+      "charracterise",
+      "characteris"
+    ]
+  },
+  {
+    "id": "m196",
+    "level": "medium",
+    "word": "symbolise",
+    "hint": "to stand for something else",
+    "wrong": [
+      "symbolize",
+      "symmbolise",
+      "symbolis"
+    ]
+  },
+  {
+    "id": "m197",
+    "level": "medium",
+    "word": "authorise",
+    "hint": "to give official permission",
+    "wrong": [
+      "authorize",
+      "autthorise",
+      "authoris"
+    ]
+  },
+  {
+    "id": "m198",
+    "level": "medium",
+    "word": "familiarise",
+    "hint": "to make well known",
+    "wrong": [
+      "familiarize",
+      "fammiliarise",
+      "familiaris"
+    ]
+  },
+  {
+    "id": "m199",
+    "level": "medium",
+    "word": "stabilise",
+    "hint": "to make steady",
+    "wrong": [
+      "stabilize",
+      "sttabilise",
+      "stabilis"
+    ]
+  },
+  {
+    "id": "m200",
+    "level": "medium",
+    "word": "mobilise",
+    "hint": "to get people ready to act",
+    "wrong": [
+      "mobilize",
+      "mobbilise",
+      "mobilis"
+    ]
+  },
+  {
+    "id": "m201",
+    "level": "medium",
+    "word": "equalise",
+    "hint": "to make amounts the same",
+    "wrong": [
+      "equalize",
+      "equallise",
+      "equalis"
+    ]
+  },
+  {
+    "id": "m202",
+    "level": "medium",
+    "word": "finalise",
+    "hint": "to settle the last details",
+    "wrong": [
+      "finalize",
+      "finnalise",
+      "finalis"
+    ]
+  },
+  {
+    "id": "m203",
+    "level": "medium",
+    "word": "minimise",
+    "hint": "to make as small as possible",
+    "wrong": [
+      "minimize",
+      "minnimise",
+      "minimis"
+    ]
+  },
+  {
+    "id": "m204",
+    "level": "medium",
+    "word": "maximise",
+    "hint": "to make as large as possible",
+    "wrong": [
+      "maximize",
+      "maximmise",
+      "maximis"
+    ]
+  },
+  {
+    "id": "m205",
+    "level": "medium",
+    "word": "optimise",
+    "hint": "to make as effective as possible",
+    "wrong": [
+      "optimize",
+      "opptimise",
+      "optimis"
+    ]
+  },
+  {
+    "id": "m206",
+    "level": "medium",
+    "word": "visualise",
+    "hint": "to picture in the mind",
+    "wrong": [
+      "visualize",
+      "vissualise",
+      "visualis"
+    ]
+  },
+  {
+    "id": "m207",
+    "level": "medium",
+    "word": "utilise",
+    "hint": "to make use of",
+    "wrong": [
+      "utilize",
+      "uttilise",
+      "utilis"
+    ]
+  },
+  {
+    "id": "m208",
+    "level": "medium",
+    "word": "economise",
+    "hint": "to spend less",
+    "wrong": [
+      "economize",
+      "ecconomise",
+      "economis"
+    ]
+  },
+  {
+    "id": "m209",
+    "level": "medium",
+    "word": "harmonise",
+    "hint": "to bring into agreement",
+    "wrong": [
+      "harmonize",
+      "harrmonise",
+      "harmonis"
+    ]
+  },
+  {
+    "id": "m210",
+    "level": "medium",
+    "word": "improvise",
+    "hint": "to make up as you go",
+    "wrong": [
+      "improvize",
+      "immprovise",
+      "improvis"
+    ]
+  },
+  {
+    "id": "m211",
+    "level": "medium",
+    "word": "compromise",
+    "hint": "a settlement where each side gives way",
+    "wrong": [
+      "compromize",
+      "commpromise",
+      "compromis"
+    ]
+  },
+  {
+    "id": "m212",
+    "level": "medium",
+    "word": "enterprise",
+    "hint": "a bold project or a business",
+    "wrong": [
+      "enterprize",
+      "ennterprise",
+      "enterpris"
+    ]
+  },
+  {
+    "id": "m213",
+    "level": "medium",
+    "word": "exercise",
+    "hint": "activity that keeps the body fit",
+    "wrong": [
+      "exercize",
+      "exerrcise",
+      "exercis"
+    ]
+  },
+  {
+    "id": "m214",
+    "level": "medium",
+    "word": "promise",
+    "hint": "a statement that you will do something",
+    "wrong": [
+      "promize",
+      "prromise",
+      "promis"
+    ]
+  },
+  {
+    "id": "m215",
+    "level": "medium",
+    "word": "premise",
+    "hint": "a starting idea, or a building",
+    "wrong": [
+      "premize",
+      "prremise",
+      "premis"
+    ]
+  },
+  {
+    "id": "m216",
+    "level": "medium",
+    "word": "precise",
+    "hint": "exact and careful",
+    "wrong": [
+      "precize",
+      "prrecise",
+      "precis"
+    ]
+  },
+  {
+    "id": "m217",
+    "level": "medium",
+    "word": "concise",
+    "hint": "using few words",
+    "wrong": [
+      "concize",
+      "conncise",
+      "concis"
+    ]
+  },
+  {
+    "id": "m218",
+    "level": "medium",
+    "word": "practising",
+    "hint": "rehearsing a skill",
+    "wrong": [
+      "prractising",
+      "practisinge",
+      "practisign"
+    ]
+  },
+  {
+    "id": "m219",
+    "level": "medium",
+    "word": "licensing",
+    "hint": "granting official permission",
+    "wrong": [
+      "liccensing",
+      "licensinge",
+      "licensign"
+    ]
+  },
+  {
+    "id": "m220",
+    "level": "medium",
+    "word": "advising",
+    "hint": "offering a suggestion",
+    "wrong": [
+      "addvising",
+      "advisinge",
+      "advisign"
+    ]
+  },
+  {
+    "id": "m221",
+    "level": "medium",
+    "word": "advertising",
+    "hint": "telling the public about a product",
+    "wrong": [
+      "addvertising",
+      "advertisinge",
+      "advertisign"
+    ]
+  },
+  {
+    "id": "m222",
+    "level": "medium",
+    "word": "recognising",
+    "hint": "knowing someone on sight",
+    "wrong": [
+      "reccognising",
+      "recognisinge",
+      "recognisign"
+    ]
+  },
+  {
+    "id": "m223",
+    "level": "medium",
+    "word": "organising",
+    "hint": "putting things in order",
+    "wrong": [
+      "orrganising",
+      "organisinge",
+      "organisign"
+    ]
+  },
+  {
+    "id": "m224",
+    "level": "medium",
+    "word": "realising",
+    "hint": "becoming aware",
+    "wrong": [
+      "reallising",
+      "realisinge",
+      "realisign"
+    ]
+  },
+  {
+    "id": "m225",
+    "level": "medium",
+    "word": "apologising",
+    "hint": "saying sorry",
+    "wrong": [
+      "appologising",
+      "apologisinge",
+      "apologisign"
+    ]
+  },
+  {
+    "id": "m226",
+    "level": "medium",
+    "word": "criticising",
+    "hint": "finding fault",
+    "wrong": [
+      "crriticising",
+      "criticisinge",
+      "criticisign"
+    ]
+  },
+  {
+    "id": "m227",
+    "level": "medium",
+    "word": "emphasising",
+    "hint": "stressing a point",
+    "wrong": [
+      "emmphasising",
+      "emphasisinge",
+      "emphasisign"
+    ]
+  },
+  {
+    "id": "m228",
+    "level": "medium",
+    "word": "summarising",
+    "hint": "giving a short version",
+    "wrong": [
+      "sumarising",
+      "summarrising",
+      "summarisinge"
+    ]
+  },
+  {
+    "id": "m229",
+    "level": "medium",
+    "word": "travellers",
+    "hint": "people on a journey",
+    "wrong": [
+      "travelers",
+      "trravellers",
+      "travellerse"
+    ]
+  },
+  {
+    "id": "m230",
+    "level": "medium",
+    "word": "counselling",
+    "hint": "giving careful advice",
+    "wrong": [
+      "counseling",
+      "counnselling",
+      "counsellinge"
+    ]
+  },
+  {
+    "id": "m231",
+    "level": "medium",
+    "word": "jeweller",
+    "hint": "a person who sells rings and watches",
+    "wrong": [
+      "jeweler",
+      "jewellere",
+      "jewellre"
+    ]
+  },
+  {
+    "id": "m232",
+    "level": "medium",
+    "word": "counsellor",
+    "hint": "a person who gives careful advice",
+    "wrong": [
+      "counselor",
+      "counnsellor",
+      "counsellore"
+    ]
+  },
+  {
+    "id": "m233",
+    "level": "medium",
+    "word": "signaller",
+    "hint": "a person who sends signals",
+    "wrong": [
+      "signaler",
+      "siggnaller",
+      "signallere"
+    ]
+  },
+  {
+    "id": "m234",
+    "level": "medium",
+    "word": "quarrelled",
+    "hint": "argued angrily",
+    "wrong": [
+      "quarelled",
+      "quarrellede",
+      "quarrellde"
+    ]
+  },
+  {
+    "id": "m235",
+    "level": "medium",
+    "word": "marvelled",
+    "hint": "felt wonder",
+    "wrong": [
+      "marveled",
+      "marrvelled",
+      "marvellede"
+    ]
+  },
+  {
+    "id": "m236",
+    "level": "medium",
+    "word": "levelled",
+    "hint": "made flat",
+    "wrong": [
+      "leveled",
+      "levellede",
+      "levellde"
+    ]
+  },
+  {
+    "id": "m237",
+    "level": "medium",
+    "word": "channelled",
+    "hint": "directed along a path",
+    "wrong": [
+      "chanelled",
+      "channellede",
+      "channellde"
+    ]
+  },
+  {
+    "id": "m238",
+    "level": "medium",
+    "word": "panelled",
+    "hint": "covered with flat strips of wood",
+    "wrong": [
+      "paneled",
+      "pannelled",
+      "panellede"
+    ]
+  },
+  {
+    "id": "m239",
+    "level": "medium",
+    "word": "fuelled",
+    "hint": "supplied with fuel",
+    "wrong": [
+      "fueled",
+      "fuellede",
+      "fuellde"
+    ]
+  },
+  {
+    "id": "m240",
+    "level": "medium",
+    "word": "skilful",
+    "hint": "good at a task",
+    "wrong": [
+      "skkilful",
+      "skilfule",
+      "skilflu"
+    ]
+  },
+  {
+    "id": "m241",
+    "level": "medium",
+    "word": "wilful",
+    "hint": "determined to have one's way",
+    "wrong": [
+      "willful",
+      "wilfule",
+      "wilflu"
+    ]
+  },
+  {
+    "id": "m242",
+    "level": "medium",
+    "word": "fulfil",
+    "hint": "to carry out a promise",
+    "wrong": [
+      "fullfil",
+      "fulfile",
+      "fulfli"
+    ]
+  },
+  {
+    "id": "m243",
+    "level": "medium",
+    "word": "enrol",
+    "hint": "to sign up for a course",
+    "wrong": [
+      "ennrol",
+      "enrole",
+      "enrlo"
+    ]
+  },
+  {
+    "id": "m244",
+    "level": "medium",
+    "word": "distil",
+    "hint": "to purify a liquid by boiling",
+    "wrong": [
+      "disstil",
+      "distile",
+      "distli"
+    ]
+  },
+  {
+    "id": "m245",
+    "level": "medium",
+    "word": "instalment",
+    "hint": "one of several payments",
+    "wrong": [
+      "innstalment",
+      "instalmente",
+      "instalmetn"
+    ]
+  },
+  {
+    "id": "m246",
+    "level": "medium",
+    "word": "fulfilment",
+    "hint": "the act of carrying something out",
+    "wrong": [
+      "fullfilment",
+      "fulfilmente",
+      "fulfilmetn"
+    ]
+  },
+  {
+    "id": "m247",
+    "level": "medium",
+    "word": "skilfully",
+    "hint": "in a skilled way",
+    "wrong": [
+      "skilfuly",
+      "skkilfully",
+      "skilfullye"
+    ]
+  },
+  {
+    "id": "m248",
+    "level": "medium",
+    "word": "enrolment",
+    "hint": "the act of signing up",
+    "wrong": [
+      "ennrolment",
+      "enrolmente",
+      "enrolmetn"
+    ]
+  },
+  {
+    "id": "m249",
+    "level": "medium",
+    "word": "judgement",
+    "hint": "a decision by a court or a careful opinion",
+    "wrong": [
+      "juddgement",
+      "judgemente",
+      "judgemetn"
+    ]
+  },
+  {
+    "id": "m250",
+    "level": "medium",
+    "word": "acknowledgement",
+    "hint": "a statement that something has been received",
+    "wrong": [
+      "accknowledgement",
+      "acknowledgemente",
+      "acknowledgemetn"
+    ]
+  },
+  {
+    "id": "m251",
+    "level": "medium",
+    "word": "ageing",
+    "hint": "growing older",
+    "wrong": [
+      "aggeing",
+      "agieng",
+      "ageinge"
+    ]
+  },
+  {
+    "id": "m252",
+    "level": "medium",
+    "word": "likeable",
+    "hint": "easy to like",
+    "wrong": [
+      "likkeable",
+      "likeabl",
+      "likeabel"
+    ]
+  },
+  {
+    "id": "m253",
+    "level": "medium",
+    "word": "sizeable",
+    "hint": "fairly large",
+    "wrong": [
+      "sizeabble",
+      "sizeabl",
+      "sizeabel"
+    ]
+  },
+  {
+    "id": "m254",
+    "level": "medium",
+    "word": "saleable",
+    "hint": "able to be sold",
+    "wrong": [
+      "salleable",
+      "saleabl",
+      "saleabel"
+    ]
+  },
+  {
+    "id": "m255",
+    "level": "medium",
+    "word": "moveable",
+    "hint": "able to be moved",
+    "wrong": [
+      "moveabble",
+      "moveabl",
+      "moveabel"
+    ]
+  },
+  {
+    "id": "m256",
+    "level": "medium",
+    "word": "loveable",
+    "hint": "easy to feel affection for",
+    "wrong": [
+      "loveabble",
+      "loveabl",
+      "loveabel"
+    ]
+  },
+  {
+    "id": "h001",
+    "level": "hard",
+    "word": "conscientious",
+    "hint": "careful to do what is right",
+    "wrong": [
+      "connscientious",
+      "consceintious",
+      "conscientiouse"
+    ]
+  },
+  {
+    "id": "h002",
+    "level": "hard",
+    "word": "onomatopoeia",
+    "hint": "a word that imitates a sound",
+    "wrong": [
+      "onomatopeia",
+      "onnomatopoeia",
+      "onomatopoiea"
+    ]
+  },
+  {
+    "id": "h003",
+    "level": "hard",
+    "word": "bureaucracy",
+    "hint": "a system of official rules and offices",
+    "wrong": [
+      "burreaucracy",
+      "bureaucracye",
+      "bureaucrayc"
+    ]
+  },
+  {
+    "id": "h004",
+    "level": "hard",
+    "word": "liaison",
+    "hint": "a link between groups",
+    "wrong": [
+      "liaisson",
+      "liaisone",
+      "liaisno"
+    ]
+  },
+  {
+    "id": "h005",
+    "level": "hard",
+    "word": "pharaoh",
+    "hint": "a ruler of ancient Egypt",
+    "wrong": [
+      "pharraoh",
+      "pharaohe",
+      "pharaho"
+    ]
+  },
+  {
+    "id": "h006",
+    "level": "hard",
+    "word": "cemetery",
+    "hint": "a burial ground",
+    "wrong": [
+      "cemmetery",
+      "cemeterye",
+      "cemeteyr"
+    ]
+  },
+  {
+    "id": "h007",
+    "level": "hard",
+    "word": "rhythmical",
+    "hint": "having a steady beat",
+    "wrong": [
+      "rhytthmical",
+      "rhythmicale",
+      "rhythmicla"
+    ]
+  },
+  {
+    "id": "h008",
+    "level": "hard",
+    "word": "queueing",
+    "hint": "standing in a waiting line",
+    "wrong": [
+      "queueinng",
+      "queuieng",
+      "queueinge"
+    ]
+  },
+  {
+    "id": "h009",
+    "level": "hard",
+    "word": "acquaintance",
+    "hint": "a person you know slightly",
+    "wrong": [
+      "accquaintance",
+      "acquaintanc",
+      "acquaintanec"
+    ]
+  },
+  {
+    "id": "h010",
+    "level": "hard",
+    "word": "acknowledge",
+    "hint": "to admit or to say you have received",
+    "wrong": [
+      "accknowledge",
+      "acknowledg",
+      "acknowledeg"
+    ]
+  },
+  {
+    "id": "h011",
+    "level": "hard",
+    "word": "acquiesce",
+    "hint": "to accept without protest",
+    "wrong": [
+      "accquiesce",
+      "acqueisce",
+      "acquiesc"
+    ]
+  },
+  {
+    "id": "h012",
+    "level": "hard",
+    "word": "acquire",
+    "hint": "to gain or obtain",
+    "wrong": [
+      "accquire",
+      "acquir",
+      "acquier"
+    ]
+  },
+  {
+    "id": "h013",
+    "level": "hard",
+    "word": "acquit",
+    "hint": "to clear of a charge",
+    "wrong": [
+      "accquit",
+      "acquite",
+      "acquti"
+    ]
+  },
+  {
+    "id": "h014",
+    "level": "hard",
+    "word": "address",
+    "hint": "the details of where someone lives",
+    "wrong": [
+      "adress",
+      "addrress",
+      "addresse"
+    ]
+  },
+  {
+    "id": "h015",
+    "level": "hard",
+    "word": "adjacent",
+    "hint": "next to",
+    "wrong": [
+      "addjacent",
+      "adjacente",
+      "adjacetn"
+    ]
+  },
+  {
+    "id": "h016",
+    "level": "hard",
+    "word": "adolescent",
+    "hint": "a young person between child and adult",
+    "wrong": [
+      "addolescent",
+      "adolescente",
+      "adolescetn"
+    ]
+  },
+  {
+    "id": "h017",
+    "level": "hard",
+    "word": "advantageous",
+    "hint": "helpful and favourable",
+    "wrong": [
+      "addvantageous",
+      "advantageouse",
+      "advantageosu"
+    ]
+  },
+  {
+    "id": "h018",
+    "level": "hard",
+    "word": "advertisement",
+    "hint": "a public notice about a product",
+    "wrong": [
+      "advertizement",
+      "addvertisement",
+      "advertisemente"
+    ]
+  },
+  {
+    "id": "h019",
+    "level": "hard",
+    "word": "aggravate",
+    "hint": "to make worse",
+    "wrong": [
+      "agravate",
+      "aggrravate",
+      "aggravat"
+    ]
+  },
+  {
+    "id": "h020",
+    "level": "hard",
+    "word": "aggressive",
+    "hint": "ready to attack",
+    "wrong": [
+      "agressive",
+      "aggrressive",
+      "aggressiv"
+    ]
+  },
+  {
+    "id": "h021",
+    "level": "hard",
+    "word": "allegiance",
+    "hint": "loyal support",
+    "wrong": [
+      "alegiance",
+      "alleggiance",
+      "allegianc"
+    ]
+  },
+  {
+    "id": "h022",
+    "level": "hard",
+    "word": "amateur",
+    "hint": "someone who does an activity for pleasure",
+    "wrong": [
+      "ammateur",
+      "amateure",
+      "amateru"
+    ]
+  },
+  {
+    "id": "h023",
+    "level": "hard",
+    "word": "ambiguous",
+    "hint": "open to more than one meaning",
+    "wrong": [
+      "ammbiguous",
+      "ambiguouse",
+      "ambiguosu"
+    ]
+  },
+  {
+    "id": "h024",
+    "level": "hard",
+    "word": "amendment",
+    "hint": "a change to a document",
+    "wrong": [
+      "ammendment",
+      "amendmente",
+      "amendmetn"
+    ]
+  },
+  {
+    "id": "h025",
+    "level": "hard",
+    "word": "annihilate",
+    "hint": "to destroy completely",
+    "wrong": [
+      "anihilate",
+      "annihillate",
+      "annihilat"
+    ]
+  },
+  {
+    "id": "h026",
+    "level": "hard",
+    "word": "anonymous",
+    "hint": "with the name unknown",
+    "wrong": [
+      "annonymous",
+      "anonymouse",
+      "anonymosu"
+    ]
+  },
+  {
+    "id": "h027",
+    "level": "hard",
+    "word": "apparatus",
+    "hint": "equipment for a task",
+    "wrong": [
+      "aparatus",
+      "apparratus",
+      "apparatuse"
+    ]
+  },
+  {
+    "id": "h028",
+    "level": "hard",
+    "word": "apparent",
+    "hint": "seeming clear",
+    "wrong": [
+      "aparent",
+      "apparrent",
+      "apparente"
+    ]
+  },
+  {
+    "id": "h029",
+    "level": "hard",
+    "word": "appearance",
+    "hint": "the way something looks",
+    "wrong": [
+      "apearance",
+      "appearrance",
+      "appearanc"
+    ]
+  },
+  {
+    "id": "h030",
+    "level": "hard",
+    "word": "appreciate",
+    "hint": "to be grateful for",
+    "wrong": [
+      "apreciate",
+      "apprreciate",
+      "appreciat"
+    ]
+  },
+  {
+    "id": "h031",
+    "level": "hard",
+    "word": "approach",
+    "hint": "to come nearer",
+    "wrong": [
+      "aproach",
+      "apprroach",
+      "approache"
+    ]
+  },
+  {
+    "id": "h032",
+    "level": "hard",
+    "word": "appropriate",
+    "hint": "suitable for the situation",
+    "wrong": [
+      "apropriate",
+      "apprropriate",
+      "appropriat"
+    ]
+  },
+  {
+    "id": "h033",
+    "level": "hard",
+    "word": "argument",
+    "hint": "a disagreement, or a line of reasoning",
+    "wrong": [
+      "arrgument",
+      "argumente",
+      "argumetn"
+    ]
+  },
+  {
+    "id": "h034",
+    "level": "hard",
+    "word": "arrangement",
+    "hint": "a plan for how things are set",
+    "wrong": [
+      "arangement",
+      "arranngement",
+      "arrangemente"
+    ]
+  },
+  {
+    "id": "h035",
+    "level": "hard",
+    "word": "ascend",
+    "hint": "to go up",
+    "wrong": [
+      "asscend",
+      "ascende",
+      "ascedn"
+    ]
+  },
+  {
+    "id": "h036",
+    "level": "hard",
+    "word": "ascertain",
+    "hint": "to find out for certain",
+    "wrong": [
+      "asscertain",
+      "ascertaine",
+      "ascertani"
+    ]
+  },
+  {
+    "id": "h037",
+    "level": "hard",
+    "word": "assessment",
+    "hint": "a judgement of value or skill",
+    "wrong": [
+      "asessment",
+      "assessmment",
+      "assessmente"
+    ]
+  },
+  {
+    "id": "h038",
+    "level": "hard",
+    "word": "assistance",
+    "hint": "help",
+    "wrong": [
+      "asistance",
+      "assisstance",
+      "assistanc"
+    ]
+  },
+  {
+    "id": "h039",
+    "level": "hard",
+    "word": "association",
+    "hint": "a group joined for a purpose",
+    "wrong": [
+      "asociation",
+      "assocciation",
+      "associatione"
+    ]
+  },
+  {
+    "id": "h040",
+    "level": "hard",
+    "word": "athlete",
+    "hint": "a person trained in sport",
+    "wrong": [
+      "atthlete",
+      "athlet",
+      "athleet"
+    ]
+  },
+  {
+    "id": "h041",
+    "level": "hard",
+    "word": "atmosphere",
+    "hint": "the air around the earth, or a mood",
+    "wrong": [
+      "attmosphere",
+      "atmospher",
+      "atmospheer"
+    ]
+  },
+  {
+    "id": "h042",
+    "level": "hard",
+    "word": "attachment",
+    "hint": "a fondness, or a file sent with a message",
+    "wrong": [
+      "atachment",
+      "attacchment",
+      "attachmente"
+    ]
+  },
+  {
+    "id": "h043",
+    "level": "hard",
+    "word": "attendance",
+    "hint": "being present",
+    "wrong": [
+      "atendance",
+      "attenndance",
+      "attendanc"
+    ]
+  },
+  {
+    "id": "h044",
+    "level": "hard",
+    "word": "attention",
+    "hint": "careful notice",
+    "wrong": [
+      "atention",
+      "attenntion",
+      "attentione"
+    ]
+  },
+  {
+    "id": "h045",
+    "level": "hard",
+    "word": "attitude",
+    "hint": "a way of thinking",
+    "wrong": [
+      "atitude",
+      "attittude",
+      "attitud"
+    ]
+  },
+  {
+    "id": "h046",
+    "level": "hard",
+    "word": "audience",
+    "hint": "the people watching or listening",
+    "wrong": [
+      "auddience",
+      "audeince",
+      "audienc"
+    ]
+  },
+  {
+    "id": "h047",
+    "level": "hard",
+    "word": "authority",
+    "hint": "the power to decide",
+    "wrong": [
+      "autthority",
+      "authoritye",
+      "authoriyt"
+    ]
+  },
+  {
+    "id": "h048",
+    "level": "hard",
+    "word": "automatic",
+    "hint": "working by itself",
+    "wrong": [
+      "auttomatic",
+      "automatice",
+      "automatci"
+    ]
+  },
+  {
+    "id": "h049",
+    "level": "hard",
+    "word": "available",
+    "hint": "ready to be used",
+    "wrong": [
+      "availlable",
+      "availabl",
+      "availabel"
+    ]
+  },
+  {
+    "id": "h050",
+    "level": "hard",
+    "word": "awkward",
+    "hint": "clumsy or uncomfortable",
+    "wrong": [
+      "awkkward",
+      "awkwarde",
+      "awkwadr"
+    ]
+  },
+  {
+    "id": "h051",
+    "level": "hard",
+    "word": "bachelor",
+    "hint": "an unmarried man",
+    "wrong": [
+      "bacchelor",
+      "bachelore",
+      "bachelro"
+    ]
+  },
+  {
+    "id": "h052",
+    "level": "hard",
+    "word": "balance",
+    "hint": "an even distribution of weight",
+    "wrong": [
+      "ballance",
+      "balanc",
+      "balanec"
+    ]
+  },
+  {
+    "id": "h053",
+    "level": "hard",
+    "word": "balloon",
+    "hint": "a bag filled with air or gas",
+    "wrong": [
+      "baloon",
+      "balloone",
+      "ballono"
+    ]
+  },
+  {
+    "id": "h054",
+    "level": "hard",
+    "word": "bargain",
+    "hint": "an agreement, or a low price",
+    "wrong": [
+      "barrgain",
+      "bargaine",
+      "bargani"
+    ]
+  },
+  {
+    "id": "h055",
+    "level": "hard",
+    "word": "barrier",
+    "hint": "something that blocks the way",
+    "wrong": [
+      "barier",
+      "barreir",
+      "barriere"
+    ]
+  },
+  {
+    "id": "h056",
+    "level": "hard",
+    "word": "beginning",
+    "hint": "the start",
+    "wrong": [
+      "begining",
+      "begginning",
+      "beginninge"
+    ]
+  },
+  {
+    "id": "h057",
+    "level": "hard",
+    "word": "belief",
+    "hint": "something accepted as true",
+    "wrong": [
+      "bellief",
+      "beleif",
+      "beliefe"
+    ]
+  },
+  {
+    "id": "h058",
+    "level": "hard",
+    "word": "beneficial",
+    "hint": "doing good",
+    "wrong": [
+      "benneficial",
+      "beneficiale",
+      "beneficila"
+    ]
+  },
+  {
+    "id": "h059",
+    "level": "hard",
+    "word": "boundary",
+    "hint": "a line that marks an edge",
+    "wrong": [
+      "bounndary",
+      "boundarye",
+      "boundayr"
+    ]
+  },
+  {
+    "id": "h060",
+    "level": "hard",
+    "word": "brilliant",
+    "hint": "very bright or very clever",
+    "wrong": [
+      "briliant",
+      "brrilliant",
+      "brilliante"
+    ]
+  },
+  {
+    "id": "h061",
+    "level": "hard",
+    "word": "brochure",
+    "hint": "a small booklet of information",
+    "wrong": [
+      "brrochure",
+      "brochur",
+      "brochuer"
+    ]
+  },
+  {
+    "id": "h062",
+    "level": "hard",
+    "word": "business",
+    "hint": "the work of buying and selling",
+    "wrong": [
+      "busines",
+      "bussiness",
+      "businesse"
+    ]
+  },
+  {
+    "id": "h063",
+    "level": "hard",
+    "word": "campaign",
+    "hint": "a planned set of actions",
+    "wrong": [
+      "cammpaign",
+      "campaigne",
+      "campaing"
+    ]
+  },
+  {
+    "id": "h064",
+    "level": "hard",
+    "word": "candidate",
+    "hint": "a person seeking a post",
+    "wrong": [
+      "canndidate",
+      "candidat",
+      "candidaet"
+    ]
+  },
+  {
+    "id": "h065",
+    "level": "hard",
+    "word": "capacity",
+    "hint": "the amount something can hold",
+    "wrong": [
+      "cappacity",
+      "capacitye",
+      "capaciyt"
+    ]
+  },
+  {
+    "id": "h066",
+    "level": "hard",
+    "word": "carefully",
+    "hint": "with great care",
+    "wrong": [
+      "carefuly",
+      "carrefully",
+      "carefullye"
+    ]
+  },
+  {
+    "id": "h067",
+    "level": "hard",
+    "word": "carriage",
+    "hint": "a vehicle pulled by horses",
+    "wrong": [
+      "cariage",
+      "carriagge",
+      "carriag"
+    ]
+  },
+  {
+    "id": "h068",
+    "level": "hard",
+    "word": "category",
+    "hint": "a class or group",
+    "wrong": [
+      "cattegory",
+      "categorye",
+      "categoyr"
+    ]
+  },
+  {
+    "id": "h069",
+    "level": "hard",
+    "word": "cautious",
+    "hint": "careful to avoid risk",
+    "wrong": [
+      "cauttious",
+      "cautiouse",
+      "cautiosu"
+    ]
+  },
+  {
+    "id": "h070",
+    "level": "hard",
+    "word": "ceiling",
+    "hint": "the upper surface of a room",
+    "wrong": [
+      "ceilling",
+      "cieling",
+      "ceilinge"
+    ]
+  },
+  {
+    "id": "h071",
+    "level": "hard",
+    "word": "celebration",
+    "hint": "a joyful event",
+    "wrong": [
+      "cellebration",
+      "celebratione",
+      "celebratino"
+    ]
+  },
+  {
+    "id": "h072",
+    "level": "hard",
+    "word": "century",
+    "hint": "a period of one hundred years",
+    "wrong": [
+      "cenntury",
+      "centurye",
+      "centuyr"
+    ]
+  },
+  {
+    "id": "h073",
+    "level": "hard",
+    "word": "ceremony",
+    "hint": "a formal set of actions",
+    "wrong": [
+      "cerremony",
+      "ceremonye",
+      "ceremoyn"
+    ]
+  },
+  {
+    "id": "h074",
+    "level": "hard",
+    "word": "challenge",
+    "hint": "a difficult task",
+    "wrong": [
+      "chalenge",
+      "challennge",
+      "challeng"
+    ]
+  },
+  {
+    "id": "h075",
+    "level": "hard",
+    "word": "champion",
+    "hint": "a winner of a contest",
+    "wrong": [
+      "chammpion",
+      "champione",
+      "champino"
+    ]
+  },
+  {
+    "id": "h076",
+    "level": "hard",
+    "word": "character",
+    "hint": "a person in a story, or moral nature",
+    "wrong": [
+      "charracter",
+      "charactere",
+      "charactre"
+    ]
+  },
+  {
+    "id": "h077",
+    "level": "hard",
+    "word": "chemical",
+    "hint": "a substance used in science",
+    "wrong": [
+      "chemmical",
+      "chemicale",
+      "chemicla"
+    ]
+  },
+  {
+    "id": "h078",
+    "level": "hard",
+    "word": "chocolate",
+    "hint": "a sweet made from cocoa",
+    "wrong": [
+      "choccolate",
+      "chocolat",
+      "chocolaet"
+    ]
+  },
+  {
+    "id": "h079",
+    "level": "hard",
+    "word": "circumstance",
+    "hint": "a condition that affects an event",
+    "wrong": [
+      "cirrcumstance",
+      "circumstanc",
+      "circumstanec"
+    ]
+  },
+  {
+    "id": "h080",
+    "level": "hard",
+    "word": "citizen",
+    "hint": "a member of a country",
+    "wrong": [
+      "cittizen",
+      "citizene",
+      "citizne"
+    ]
+  },
+  {
+    "id": "h081",
+    "level": "hard",
+    "word": "civilisation",
+    "hint": "a developed society",
+    "wrong": [
+      "civillisation",
+      "civilisatione",
+      "civilisatino"
+    ]
+  },
+  {
+    "id": "h082",
+    "level": "hard",
+    "word": "colleague",
+    "hint": "a person you work with",
+    "wrong": [
+      "coleague",
+      "colleaggue",
+      "colleagu"
+    ]
+  },
+  {
+    "id": "h083",
+    "level": "hard",
+    "word": "college",
+    "hint": "a place of further study",
+    "wrong": [
+      "colege",
+      "collegge",
+      "colleg"
+    ]
+  },
+  {
+    "id": "h084",
+    "level": "hard",
+    "word": "column",
+    "hint": "a tall pillar, or a vertical list",
+    "wrong": [
+      "collumn",
+      "columne",
+      "colunm"
+    ]
+  },
+  {
+    "id": "h085",
+    "level": "hard",
+    "word": "comfortable",
+    "hint": "giving ease",
+    "wrong": [
+      "commfortable",
+      "comfortabl",
+      "comfortabel"
+    ]
+  },
+  {
+    "id": "h086",
+    "level": "hard",
+    "word": "commission",
+    "hint": "a group given a task, or a fee",
+    "wrong": [
+      "comission",
+      "commissione",
+      "commissino"
+    ]
+  },
+  {
+    "id": "h087",
+    "level": "hard",
+    "word": "committee",
+    "hint": "a group chosen to decide",
+    "wrong": [
+      "comittee",
+      "committe",
+      "sommittee"
+    ]
+  },
+  {
+    "id": "h088",
+    "level": "hard",
+    "word": "communicate",
+    "hint": "to share information",
+    "wrong": [
+      "comunicate",
+      "communnicate",
+      "communicat"
+    ]
+  },
+  {
+    "id": "h089",
+    "level": "hard",
+    "word": "community",
+    "hint": "people living in one area",
+    "wrong": [
+      "comunity",
+      "communnity",
+      "communitye"
+    ]
+  },
+  {
+    "id": "h090",
+    "level": "hard",
+    "word": "comparison",
+    "hint": "looking at how things differ",
+    "wrong": [
+      "commparison",
+      "comparisone",
+      "comparisno"
+    ]
+  },
+  {
+    "id": "h091",
+    "level": "hard",
+    "word": "competition",
+    "hint": "a contest",
+    "wrong": [
+      "commpetition",
+      "competitione",
+      "competitino"
+    ]
+  },
+  {
+    "id": "h092",
+    "level": "hard",
+    "word": "completely",
+    "hint": "entirely",
+    "wrong": [
+      "commpletely",
+      "completelye",
+      "completeyl"
+    ]
+  },
+  {
+    "id": "h093",
+    "level": "hard",
+    "word": "concentrate",
+    "hint": "to focus the mind",
+    "wrong": [
+      "conncentrate",
+      "concentrat",
+      "concentraet"
+    ]
+  },
+  {
+    "id": "h094",
+    "level": "hard",
+    "word": "concerned",
+    "hint": "worried, or involved",
+    "wrong": [
+      "conncerned",
+      "concernede",
+      "concernde"
+    ]
+  },
+  {
+    "id": "h095",
+    "level": "hard",
+    "word": "conclusion",
+    "hint": "the end, or a judgement reached",
+    "wrong": [
+      "connclusion",
+      "conclusione",
+      "conclusino"
+    ]
+  },
+  {
+    "id": "h096",
+    "level": "hard",
+    "word": "condition",
+    "hint": "the state something is in",
+    "wrong": [
+      "conndition",
+      "conditione",
+      "conditino"
+    ]
+  },
+  {
+    "id": "h097",
+    "level": "hard",
+    "word": "conference",
+    "hint": "a formal meeting",
+    "wrong": [
+      "connference",
+      "conferenc",
+      "conferenec"
+    ]
+  },
+  {
+    "id": "h098",
+    "level": "hard",
+    "word": "confident",
+    "hint": "sure of yourself",
+    "wrong": [
+      "connfident",
+      "confidente",
+      "confidetn"
+    ]
+  },
+  {
+    "id": "h099",
+    "level": "hard",
+    "word": "confirm",
+    "hint": "to show that something is true",
+    "wrong": [
+      "connfirm",
+      "confirme",
+      "confimr"
+    ]
+  },
+  {
+    "id": "h100",
+    "level": "hard",
+    "word": "conflict",
+    "hint": "a serious disagreement",
+    "wrong": [
+      "connflict",
+      "conflicte",
+      "conflitc"
+    ]
+  },
+  {
+    "id": "h101",
+    "level": "hard",
+    "word": "congratulate",
+    "hint": "to express pleasure at someone's success",
+    "wrong": [
+      "conngratulate",
+      "congratulat",
+      "congratulaet"
+    ]
+  },
+  {
+    "id": "h102",
+    "level": "hard",
+    "word": "connection",
+    "hint": "a link",
+    "wrong": [
+      "conection",
+      "connecction",
+      "connectione"
+    ]
+  },
+  {
+    "id": "h103",
+    "level": "hard",
+    "word": "conscious",
+    "hint": "awake and aware",
+    "wrong": [
+      "connscious",
+      "consciouse",
+      "consciosu"
+    ]
+  },
+  {
+    "id": "h104",
+    "level": "hard",
+    "word": "consequence",
+    "hint": "a result that follows",
+    "wrong": [
+      "connsequence",
+      "consequenc",
+      "consequenec"
+    ]
+  },
+  {
+    "id": "h105",
+    "level": "hard",
+    "word": "consider",
+    "hint": "to think carefully",
+    "wrong": [
+      "connsider",
+      "considere",
+      "considre"
+    ]
+  },
+  {
+    "id": "h106",
+    "level": "hard",
+    "word": "consistent",
+    "hint": "always acting the same way",
+    "wrong": [
+      "connsistent",
+      "consistente",
+      "consistetn"
+    ]
+  },
+  {
+    "id": "h107",
+    "level": "hard",
+    "word": "constant",
+    "hint": "never stopping",
+    "wrong": [
+      "connstant",
+      "constante",
+      "constatn"
+    ]
+  },
+  {
+    "id": "h108",
+    "level": "hard",
+    "word": "constitution",
+    "hint": "the basic laws of a country",
+    "wrong": [
+      "connstitution",
+      "constitutione",
+      "constitutino"
+    ]
+  },
+  {
+    "id": "h109",
+    "level": "hard",
+    "word": "construction",
+    "hint": "the act of building",
+    "wrong": [
+      "connstruction",
+      "constructione",
+      "constructino"
+    ]
+  },
+  {
+    "id": "h110",
+    "level": "hard",
+    "word": "consult",
+    "hint": "to ask for advice",
+    "wrong": [
+      "connsult",
+      "consulte",
+      "consutl"
+    ]
+  },
+  {
+    "id": "h111",
+    "level": "hard",
+    "word": "contemporary",
+    "hint": "belonging to the same time",
+    "wrong": [
+      "conntemporary",
+      "contemporarye",
+      "contemporayr"
+    ]
+  },
+  {
+    "id": "h112",
+    "level": "hard",
+    "word": "content",
+    "hint": "satisfied, or what is inside",
+    "wrong": [
+      "conntent",
+      "contente",
+      "contetn"
+    ]
+  },
+  {
+    "id": "h113",
+    "level": "hard",
+    "word": "continuous",
+    "hint": "going on without a break",
+    "wrong": [
+      "conntinuous",
+      "continuouse",
+      "continuosu"
+    ]
+  },
+  {
+    "id": "h114",
+    "level": "hard",
+    "word": "contribute",
+    "hint": "to give a share",
+    "wrong": [
+      "conntribute",
+      "contribut",
+      "contribuet"
+    ]
+  },
+  {
+    "id": "h115",
+    "level": "hard",
+    "word": "control",
+    "hint": "to direct or restrain",
+    "wrong": [
+      "conntrol",
+      "controle",
+      "contrlo"
+    ]
+  },
+  {
+    "id": "h116",
+    "level": "hard",
+    "word": "convenient",
+    "hint": "easy and suitable",
+    "wrong": [
+      "connvenient",
+      "conveneint",
+      "conveniente"
+    ]
+  },
+  {
+    "id": "h117",
+    "level": "hard",
+    "word": "conversation",
+    "hint": "a talk between people",
+    "wrong": [
+      "connversation",
+      "conversatione",
+      "conversatino"
+    ]
+  },
+  {
+    "id": "h118",
+    "level": "hard",
+    "word": "cooperate",
+    "hint": "to work together",
+    "wrong": [
+      "coperate",
+      "coopperate",
+      "cooperat"
+    ]
+  },
+  {
+    "id": "h119",
+    "level": "hard",
+    "word": "correspond",
+    "hint": "to match, or to write letters",
+    "wrong": [
+      "corespond",
+      "corresspond",
+      "corresponde"
+    ]
+  },
+  {
+    "id": "h120",
+    "level": "hard",
+    "word": "courage",
+    "hint": "bravery",
+    "wrong": [
+      "corage",
+      "courrage",
+      "courag"
+    ]
+  },
+  {
+    "id": "h121",
+    "level": "hard",
+    "word": "creature",
+    "hint": "a living being",
+    "wrong": [
+      "crreature",
+      "creatur",
+      "creatuer"
+    ]
+  },
+  {
+    "id": "h122",
+    "level": "hard",
+    "word": "criticism",
+    "hint": "a judgement that finds fault",
+    "wrong": [
+      "crriticism",
+      "criticisme",
+      "criticims"
+    ]
+  },
+  {
+    "id": "h123",
+    "level": "hard",
+    "word": "curiosity",
+    "hint": "a wish to know",
+    "wrong": [
+      "curriosity",
+      "curiositye",
+      "curiosiyt"
+    ]
+  },
+  {
+    "id": "h124",
+    "level": "hard",
+    "word": "curious",
+    "hint": "eager to know",
+    "wrong": [
+      "currious",
+      "curiouse",
+      "curiosu"
+    ]
+  },
+  {
+    "id": "h125",
+    "level": "hard",
+    "word": "dangerous",
+    "hint": "likely to cause harm",
+    "wrong": [
+      "danngerous",
+      "dangerouse",
+      "dangerosu"
+    ]
+  },
+  {
+    "id": "h126",
+    "level": "hard",
+    "word": "decision",
+    "hint": "a choice that is made",
+    "wrong": [
+      "deccision",
+      "decisione",
+      "decisino"
+    ]
+  },
+  {
+    "id": "h127",
+    "level": "hard",
+    "word": "definite",
+    "hint": "clear and certain",
+    "wrong": [
+      "deffinite",
+      "definit",
+      "definiet"
+    ]
+  },
+  {
+    "id": "h128",
+    "level": "hard",
+    "word": "definition",
+    "hint": "a statement of what a word means",
+    "wrong": [
+      "deffinition",
+      "definitione",
+      "definitino"
+    ]
+  },
+  {
+    "id": "h129",
+    "level": "hard",
+    "word": "delicious",
+    "hint": "very pleasant to taste",
+    "wrong": [
+      "dellicious",
+      "deliciouse",
+      "deliciosu"
+    ]
+  },
+  {
+    "id": "h130",
+    "level": "hard",
+    "word": "describe",
+    "hint": "to say what something is like",
+    "wrong": [
+      "desscribe",
+      "describ",
+      "descrieb"
+    ]
+  },
+  {
+    "id": "h131",
+    "level": "hard",
+    "word": "description",
+    "hint": "an account of what something is like",
+    "wrong": [
+      "desscription",
+      "descriptione",
+      "descriptino"
+    ]
+  },
+  {
+    "id": "h132",
+    "level": "hard",
+    "word": "desperate",
+    "hint": "feeling there is little hope",
+    "wrong": [
+      "dessperate",
+      "desperat",
+      "desperaet"
+    ]
+  },
+  {
+    "id": "h133",
+    "level": "hard",
+    "word": "destroy",
+    "hint": "to ruin completely",
+    "wrong": [
+      "desstroy",
+      "destroye",
+      "destryo"
+    ]
+  },
+  {
+    "id": "h134",
+    "level": "hard",
+    "word": "determine",
+    "hint": "to decide firmly",
+    "wrong": [
+      "dettermine",
+      "determin",
+      "determien"
+    ]
+  },
+  {
+    "id": "h135",
+    "level": "hard",
+    "word": "develop",
+    "hint": "to grow or to create",
+    "wrong": [
+      "devellop",
+      "develope",
+      "develpo"
+    ]
+  },
+  {
+    "id": "h136",
+    "level": "hard",
+    "word": "dictionary",
+    "hint": "a book of words and meanings",
+    "wrong": [
+      "dicctionary",
+      "dictionarye",
+      "dictionayr"
+    ]
+  },
+  {
+    "id": "h137",
+    "level": "hard",
+    "word": "difference",
+    "hint": "the way things are not the same",
+    "wrong": [
+      "diference",
+      "differrence",
+      "differenc"
+    ]
+  },
+  {
+    "id": "h138",
+    "level": "hard",
+    "word": "difficult",
+    "hint": "not easy",
+    "wrong": [
+      "dificult",
+      "difficcult",
+      "difficulte"
+    ]
+  },
+  {
+    "id": "h139",
+    "level": "hard",
+    "word": "disappear",
+    "hint": "to go out of sight",
+    "wrong": [
+      "disapear",
+      "dissappear",
+      "disappeare"
+    ]
+  },
+  {
+    "id": "h140",
+    "level": "hard",
+    "word": "disappoint",
+    "hint": "to fail to meet hopes",
+    "wrong": [
+      "disapoint",
+      "dissappoint",
+      "disappointe"
+    ]
+  },
+  {
+    "id": "h141",
+    "level": "hard",
+    "word": "discipline",
+    "hint": "training in self-control",
+    "wrong": [
+      "disscipline",
+      "disciplin",
+      "disciplien"
+    ]
+  },
+  {
+    "id": "h142",
+    "level": "hard",
+    "word": "discover",
+    "hint": "to find out",
+    "wrong": [
+      "disscover",
+      "discovere",
+      "discovre"
+    ]
+  },
+  {
+    "id": "h143",
+    "level": "hard",
+    "word": "discussion",
+    "hint": "a talk about a subject",
+    "wrong": [
+      "discusion",
+      "disscussion",
+      "discussione"
+    ]
+  },
+  {
+    "id": "h144",
+    "level": "hard",
+    "word": "disease",
+    "hint": "an illness",
+    "wrong": [
+      "dizease",
+      "dissease",
+      "diseas"
+    ]
+  },
+  {
+    "id": "h145",
+    "level": "hard",
+    "word": "distance",
+    "hint": "how far apart things are",
+    "wrong": [
+      "disstance",
+      "distanc",
+      "distanec"
+    ]
+  },
+  {
+    "id": "h146",
+    "level": "hard",
+    "word": "distribute",
+    "hint": "to give out shares",
+    "wrong": [
+      "disstribute",
+      "distribut",
+      "distribuet"
+    ]
+  },
+  {
+    "id": "h147",
+    "level": "hard",
+    "word": "doubt",
+    "hint": "a feeling of uncertainty",
+    "wrong": [
+      "doubbt",
+      "doubte",
+      "doutb"
+    ]
+  },
+  {
+    "id": "h148",
+    "level": "hard",
+    "word": "drawer",
+    "hint": "a sliding box in a desk",
+    "wrong": [
+      "drrawer",
+      "drawere",
+      "drawre"
+    ]
+  },
+  {
+    "id": "h149",
+    "level": "hard",
+    "word": "earnest",
+    "hint": "serious and sincere",
+    "wrong": [
+      "earrnest",
+      "earneste",
+      "earnets"
+    ]
+  },
+  {
+    "id": "h150",
+    "level": "hard",
+    "word": "easily",
+    "hint": "without difficulty",
+    "wrong": [
+      "eassily",
+      "easilye",
+      "easiyl"
+    ]
+  },
+  {
+    "id": "h151",
+    "level": "hard",
+    "word": "education",
+    "hint": "the process of learning",
+    "wrong": [
+      "edducation",
+      "educatione",
+      "educatino"
+    ]
+  },
+  {
+    "id": "h152",
+    "level": "hard",
+    "word": "efficient",
+    "hint": "working well without waste",
+    "wrong": [
+      "eficient",
+      "efficcient",
+      "efficeint"
+    ]
+  },
+  {
+    "id": "h153",
+    "level": "hard",
+    "word": "eighth",
+    "hint": "the one after seventh",
+    "wrong": [
+      "eigghth",
+      "ieghth",
+      "eighthe"
+    ]
+  },
+  {
+    "id": "h154",
+    "level": "hard",
+    "word": "either",
+    "hint": "one or the other",
+    "wrong": [
+      "eitther",
+      "iether",
+      "eithere"
+    ]
+  },
+  {
+    "id": "h155",
+    "level": "hard",
+    "word": "elegant",
+    "hint": "graceful and stylish",
+    "wrong": [
+      "ellegant",
+      "elegante",
+      "elegatn"
+    ]
+  },
+  {
+    "id": "h156",
+    "level": "hard",
+    "word": "embarrassing",
+    "hint": "causing awkward shame",
+    "wrong": [
+      "embarassing",
+      "emmbarrassing",
+      "embarrassinge"
+    ]
+  },
+  {
+    "id": "h157",
+    "level": "hard",
+    "word": "emergency",
+    "hint": "a sudden serious danger",
+    "wrong": [
+      "emmergency",
+      "emergencye",
+      "emergenyc"
+    ]
+  },
+  {
+    "id": "h158",
+    "level": "hard",
+    "word": "emotion",
+    "hint": "a strong feeling",
+    "wrong": [
+      "emmotion",
+      "emotione",
+      "emotino"
+    ]
+  },
+  {
+    "id": "h159",
+    "level": "hard",
+    "word": "emphasis",
+    "hint": "special importance",
+    "wrong": [
+      "emmphasis",
+      "emphasise",
+      "emphassi"
+    ]
+  },
+  {
+    "id": "h160",
+    "level": "hard",
+    "word": "encourage",
+    "hint": "to give confidence",
+    "wrong": [
+      "encorage",
+      "enncourage",
+      "encourag"
+    ]
+  },
+  {
+    "id": "h161",
+    "level": "hard",
+    "word": "enormous",
+    "hint": "very large",
+    "wrong": [
+      "ennormous",
+      "enormouse",
+      "enormosu"
+    ]
+  },
+  {
+    "id": "h162",
+    "level": "hard",
+    "word": "enthusiasm",
+    "hint": "eager enjoyment",
+    "wrong": [
+      "ennthusiasm",
+      "enthusiasme",
+      "enthusiams"
+    ]
+  },
+  {
+    "id": "h163",
+    "level": "hard",
+    "word": "environment",
+    "hint": "the surroundings",
+    "wrong": [
+      "ennvironment",
+      "environmente",
+      "environmetn"
+    ]
+  },
+  {
+    "id": "h164",
+    "level": "hard",
+    "word": "equipment",
+    "hint": "the tools needed for a job",
+    "wrong": [
+      "equippment",
+      "equipmente",
+      "equipmetn"
+    ]
+  },
+  {
+    "id": "h165",
+    "level": "hard",
+    "word": "especially",
+    "hint": "more than usually",
+    "wrong": [
+      "especialy",
+      "esspecially",
+      "especiallye"
+    ]
+  },
+  {
+    "id": "h166",
+    "level": "hard",
+    "word": "essential",
+    "hint": "absolutely necessary",
+    "wrong": [
+      "esential",
+      "essenntial",
+      "essentiale"
+    ]
+  },
+  {
+    "id": "h167",
+    "level": "hard",
+    "word": "establish",
+    "hint": "to set up",
+    "wrong": [
+      "esstablish",
+      "establishe",
+      "establihs"
+    ]
+  },
+  {
+    "id": "h168",
+    "level": "hard",
+    "word": "estimate",
+    "hint": "a rough calculation",
+    "wrong": [
+      "esstimate",
+      "estimat",
+      "estimaet"
+    ]
+  },
+  {
+    "id": "h169",
+    "level": "hard",
+    "word": "eventually",
+    "hint": "in the end",
+    "wrong": [
+      "eventualy",
+      "evenntually",
+      "eventuallye"
+    ]
+  },
+  {
+    "id": "h170",
+    "level": "hard",
+    "word": "evidence",
+    "hint": "facts that show something is true",
+    "wrong": [
+      "eviddence",
+      "evidenc",
+      "evidenec"
+    ]
+  },
+  {
+    "id": "h171",
+    "level": "hard",
+    "word": "exaggerate",
+    "hint": "to make something seem bigger",
+    "wrong": [
+      "exagerate",
+      "exaggerrate",
+      "exaggerat"
+    ]
+  },
+  {
+    "id": "h172",
+    "level": "hard",
+    "word": "excellent",
+    "hint": "extremely good",
+    "wrong": [
+      "excelent",
+      "exccellent",
+      "excellente"
+    ]
+  },
+  {
+    "id": "h173",
+    "level": "hard",
+    "word": "exception",
+    "hint": "something left out of a rule",
+    "wrong": [
+      "excception",
+      "exceptione",
+      "exceptino"
+    ]
+  },
+  {
+    "id": "h174",
+    "level": "hard",
+    "word": "excitement",
+    "hint": "a feeling of eager happiness",
+    "wrong": [
+      "exccitement",
+      "excitemente",
+      "excitemetn"
+    ]
+  },
+  {
+    "id": "h175",
+    "level": "hard",
+    "word": "existence",
+    "hint": "the state of being real",
+    "wrong": [
+      "exisstence",
+      "existenc",
+      "existenec"
+    ]
+  },
+  {
+    "id": "h176",
+    "level": "hard",
+    "word": "expect",
+    "hint": "to think something will happen",
+    "wrong": [
+      "exppect",
+      "expecte",
+      "expetc"
+    ]
+  },
+  {
+    "id": "h177",
+    "level": "hard",
+    "word": "experience",
+    "hint": "knowledge gained by doing",
+    "wrong": [
+      "expperience",
+      "expereince",
+      "experienc"
+    ]
+  },
+  {
+    "id": "h178",
+    "level": "hard",
+    "word": "experiment",
+    "hint": "a test to discover something",
+    "wrong": [
+      "expperiment",
+      "experimente",
+      "experimetn"
+    ]
+  },
+  {
+    "id": "h179",
+    "level": "hard",
+    "word": "explain",
+    "hint": "to make clear",
+    "wrong": [
+      "expplain",
+      "explaine",
+      "explani"
+    ]
+  },
+  {
+    "id": "h180",
+    "level": "hard",
+    "word": "explanation",
+    "hint": "a statement that makes something clear",
+    "wrong": [
+      "expplanation",
+      "explanatione",
+      "explanatino"
+    ]
+  },
+  {
+    "id": "h181",
+    "level": "hard",
+    "word": "expression",
+    "hint": "a look on a face, or a phrase",
+    "wrong": [
+      "expresion",
+      "exppression",
+      "expressione"
+    ]
+  },
+  {
+    "id": "h182",
+    "level": "hard",
+    "word": "extremely",
+    "hint": "to a very great degree",
+    "wrong": [
+      "exttremely",
+      "extremelye",
+      "extremeyl"
+    ]
+  },
+  {
+    "id": "h183",
+    "level": "hard",
+    "word": "familiar",
+    "hint": "well known",
+    "wrong": [
+      "fammiliar",
+      "familiare",
+      "familira"
+    ]
+  },
+  {
+    "id": "h184",
+    "level": "hard",
+    "word": "fascinate",
+    "hint": "to hold the interest strongly",
+    "wrong": [
+      "fasscinate",
+      "fascinat",
+      "fascinaet"
+    ]
+  },
+  {
+    "id": "h185",
+    "level": "hard",
+    "word": "finally",
+    "hint": "at the end",
+    "wrong": [
+      "finaly",
+      "finnally",
+      "finallye"
+    ]
+  },
+  {
+    "id": "h186",
+    "level": "hard",
+    "word": "foreign",
+    "hint": "from another country",
+    "wrong": [
+      "forreign",
+      "foriegn",
+      "foreigne"
+    ]
+  },
+  {
+    "id": "h187",
+    "level": "hard",
+    "word": "fortunate",
+    "hint": "lucky",
+    "wrong": [
+      "forrtunate",
+      "fortunat",
+      "fortunaet"
+    ]
+  },
+  {
+    "id": "h188",
+    "level": "hard",
+    "word": "forty",
+    "hint": "the number after thirty-nine",
+    "wrong": [
+      "forrty",
+      "fortye",
+      "foryt"
+    ]
+  },
+  {
+    "id": "h189",
+    "level": "hard",
+    "word": "forward",
+    "hint": "towards the front",
+    "wrong": [
+      "forrward",
+      "forwarde",
+      "forwadr"
+    ]
+  },
+  {
+    "id": "h190",
+    "level": "hard",
+    "word": "frequent",
+    "hint": "happening often",
+    "wrong": [
+      "frrequent",
+      "frequente",
+      "frequetn"
+    ]
+  },
+  {
+    "id": "h191",
+    "level": "hard",
+    "word": "friendship",
+    "hint": "the state of being friends",
+    "wrong": [
+      "frriendship",
+      "freindship",
+      "friendshipe"
+    ]
+  },
+  {
+    "id": "h192",
+    "level": "hard",
+    "word": "further",
+    "hint": "to a greater distance",
+    "wrong": [
+      "furrther",
+      "furthere",
+      "furthre"
+    ]
+  },
+  {
+    "id": "h193",
+    "level": "hard",
+    "word": "generally",
+    "hint": "in most cases",
+    "wrong": [
+      "generaly",
+      "gennerally",
+      "generallye"
+    ]
+  },
+  {
+    "id": "h194",
+    "level": "hard",
+    "word": "generous",
+    "hint": "ready to give freely",
+    "wrong": [
+      "gennerous",
+      "generouse",
+      "generosu"
+    ]
+  },
+  {
+    "id": "h195",
+    "level": "hard",
+    "word": "genuine",
+    "hint": "real and sincere",
+    "wrong": [
+      "gennuine",
+      "genuin",
+      "genuien"
+    ]
+  },
+  {
+    "id": "h196",
+    "level": "hard",
+    "word": "government",
+    "hint": "the group that rules a country",
+    "wrong": [
+      "goverrnment",
+      "governmente",
+      "governmetn"
+    ]
+  },
+  {
+    "id": "h197",
+    "level": "hard",
+    "word": "gradually",
+    "hint": "little by little",
+    "wrong": [
+      "gradualy",
+      "grradually",
+      "graduallye"
+    ]
+  },
+  {
+    "id": "h198",
+    "level": "hard",
+    "word": "grammar",
+    "hint": "the rules of a language",
+    "wrong": [
+      "gramar",
+      "grrammar",
+      "grammare"
+    ]
+  },
+  {
+    "id": "h199",
+    "level": "hard",
+    "word": "grateful",
+    "hint": "feeling thanks",
+    "wrong": [
+      "grrateful",
+      "gratefule",
+      "grateflu"
+    ]
+  },
+  {
+    "id": "h200",
+    "level": "hard",
+    "word": "guarantee",
+    "hint": "a promise that something will be done",
+    "wrong": [
+      "guarante",
+      "guarrantee",
+      "garantee"
+    ]
+  },
+  {
+    "id": "h201",
+    "level": "hard",
+    "word": "guard",
+    "hint": "a person who watches and protects",
+    "wrong": [
+      "guarrd",
+      "guarde",
+      "guadr"
+    ]
+  },
+  {
+    "id": "h202",
+    "level": "hard",
+    "word": "guess",
+    "hint": "to form an opinion without enough facts",
+    "wrong": [
+      "gues",
+      "guesse",
+      "gess"
+    ]
+  },
+  {
+    "id": "h203",
+    "level": "hard",
+    "word": "guilty",
+    "hint": "having done wrong",
+    "wrong": [
+      "guillty",
+      "guiltye",
+      "guilyt"
+    ]
+  },
+  {
+    "id": "h204",
+    "level": "hard",
+    "word": "happened",
+    "hint": "took place",
+    "wrong": [
+      "hapened",
+      "happenned",
+      "happenede"
+    ]
+  },
+  {
+    "id": "h205",
+    "level": "hard",
+    "word": "happiness",
+    "hint": "the state of being glad",
+    "wrong": [
+      "hapiness",
+      "happinness",
+      "happinesse"
+    ]
+  },
+  {
+    "id": "h206",
+    "level": "hard",
+    "word": "harass",
+    "hint": "to trouble repeatedly",
+    "wrong": [
+      "haras",
+      "harrass",
+      "harasse"
+    ]
+  },
+  {
+    "id": "h207",
+    "level": "hard",
+    "word": "height",
+    "hint": "how tall something is",
+    "wrong": [
+      "heigght",
+      "hieght",
+      "heighte"
+    ]
+  },
+  {
+    "id": "h208",
+    "level": "hard",
+    "word": "heroes",
+    "hint": "people admired for brave acts",
+    "wrong": [
+      "heres",
+      "herroes",
+      "heroese"
+    ]
+  },
+  {
+    "id": "h209",
+    "level": "hard",
+    "word": "hesitate",
+    "hint": "to pause before acting",
+    "wrong": [
+      "hessitate",
+      "hesitat",
+      "hesitaet"
+    ]
+  },
+  {
+    "id": "h210",
+    "level": "hard",
+    "word": "honest",
+    "hint": "truthful",
+    "wrong": [
+      "honnest",
+      "honeste",
+      "honets"
+    ]
+  },
+  {
+    "id": "h211",
+    "level": "hard",
+    "word": "horizon",
+    "hint": "the line where earth and sky seem to meet",
+    "wrong": [
+      "horrizon",
+      "horizone",
+      "horizno"
+    ]
+  },
+  {
+    "id": "h212",
+    "level": "hard",
+    "word": "hungry",
+    "hint": "wanting food",
+    "wrong": [
+      "hunngry",
+      "hungrye",
+      "hungyr"
+    ]
+  },
+  {
+    "id": "h213",
+    "level": "hard",
+    "word": "identity",
+    "hint": "who a person is",
+    "wrong": [
+      "iddentity",
+      "identitye",
+      "identiyt"
+    ]
+  },
+  {
+    "id": "h214",
+    "level": "hard",
+    "word": "ignorance",
+    "hint": "a lack of knowledge",
+    "wrong": [
+      "iggnorance",
+      "ignoranc",
+      "ignoranec"
+    ]
+  },
+  {
+    "id": "h215",
+    "level": "hard",
+    "word": "imagine",
+    "hint": "to form a picture in the mind",
+    "wrong": [
+      "immagine",
+      "imagin",
+      "imagien"
+    ]
+  },
+  {
+    "id": "h216",
+    "level": "hard",
+    "word": "immediate",
+    "hint": "happening at once",
+    "wrong": [
+      "imediate",
+      "immeddiate",
+      "immediat"
+    ]
+  },
+  {
+    "id": "h217",
+    "level": "hard",
+    "word": "immense",
+    "hint": "extremely large",
+    "wrong": [
+      "imense",
+      "immennse",
+      "immens"
+    ]
+  },
+  {
+    "id": "h218",
+    "level": "hard",
+    "word": "importance",
+    "hint": "the quality of mattering a lot",
+    "wrong": [
+      "immportance",
+      "importanc",
+      "importanec"
+    ]
+  },
+  {
+    "id": "h219",
+    "level": "hard",
+    "word": "impossible",
+    "hint": "not able to be done",
+    "wrong": [
+      "imposible",
+      "immpossible",
+      "impossibl"
+    ]
+  },
+  {
+    "id": "h220",
+    "level": "hard",
+    "word": "incidentally",
+    "hint": "by the way",
+    "wrong": [
+      "incidentaly",
+      "inncidentally",
+      "incidentallye"
+    ]
+  },
+  {
+    "id": "h221",
+    "level": "hard",
+    "word": "independent",
+    "hint": "not relying on others",
+    "wrong": [
+      "inndependent",
+      "independente",
+      "independetn"
+    ]
+  },
+  {
+    "id": "h222",
+    "level": "hard",
+    "word": "individual",
+    "hint": "a single person",
+    "wrong": [
+      "inndividual",
+      "individuale",
+      "individula"
+    ]
+  },
+  {
+    "id": "h223",
+    "level": "hard",
+    "word": "industry",
+    "hint": "the making of goods",
+    "wrong": [
+      "inndustry",
+      "industrye",
+      "industyr"
+    ]
+  },
+  {
+    "id": "h224",
+    "level": "hard",
+    "word": "influence",
+    "hint": "the power to affect someone",
+    "wrong": [
+      "innfluence",
+      "influenc",
+      "influenec"
+    ]
+  },
+  {
+    "id": "h225",
+    "level": "hard",
+    "word": "initial",
+    "hint": "the first letter of a name",
+    "wrong": [
+      "innitial",
+      "initiale",
+      "initila"
+    ]
+  },
+  {
+    "id": "h226",
+    "level": "hard",
+    "word": "intelligence",
+    "hint": "the ability to learn and understand",
+    "wrong": [
+      "inteligence",
+      "inntelligence",
+      "intelligenc"
+    ]
+  },
+  {
+    "id": "h227",
+    "level": "hard",
+    "word": "intention",
+    "hint": "a plan in the mind",
+    "wrong": [
+      "inntention",
+      "intentione",
+      "intentino"
+    ]
+  },
+  {
+    "id": "h228",
+    "level": "hard",
+    "word": "interest",
+    "hint": "a wish to know more",
+    "wrong": [
+      "innterest",
+      "intereste",
+      "interets"
+    ]
+  },
+  {
+    "id": "h229",
+    "level": "hard",
+    "word": "interrupt",
+    "hint": "to stop someone while they are speaking",
+    "wrong": [
+      "interupt",
+      "innterrupt",
+      "interrupte"
+    ]
+  },
+  {
+    "id": "h230",
+    "level": "hard",
+    "word": "introduce",
+    "hint": "to make someone known",
+    "wrong": [
+      "inntroduce",
+      "introduc",
+      "introduec"
+    ]
+  },
+  {
+    "id": "h231",
+    "level": "hard",
+    "word": "jealous",
+    "hint": "unhappy because someone else has an advantage",
+    "wrong": [
+      "jeallous",
+      "jealouse",
+      "jealosu"
+    ]
+  },
+  {
+    "id": "h232",
+    "level": "hard",
+    "word": "knowledge",
+    "hint": "what is known",
+    "wrong": [
+      "knnowledge",
+      "knowledg",
+      "knowledeg"
+    ]
+  },
+  {
+    "id": "h233",
+    "level": "hard",
+    "word": "language",
+    "hint": "the words a people speak",
+    "wrong": [
+      "lannguage",
+      "languag",
+      "languaeg"
+    ]
+  },
+  {
+    "id": "h234",
+    "level": "hard",
+    "word": "leisure",
+    "hint": "free time",
+    "wrong": [
+      "leissure",
+      "liesure",
+      "leisur"
+    ]
+  },
+  {
+    "id": "h235",
+    "level": "hard",
+    "word": "length",
+    "hint": "how long something is",
+    "wrong": [
+      "lenngth",
+      "lengthe",
+      "lenght"
+    ]
+  },
+  {
+    "id": "h236",
+    "level": "hard",
+    "word": "lightning",
+    "hint": "a flash of electricity in a storm",
+    "wrong": [
+      "ligghtning",
+      "lightninge",
+      "lightnign"
+    ]
+  },
+  {
+    "id": "h237",
+    "level": "hard",
+    "word": "likely",
+    "hint": "probable",
+    "wrong": [
+      "likkely",
+      "likelye",
+      "likeyl"
+    ]
+  },
+  {
+    "id": "h238",
+    "level": "hard",
+    "word": "literature",
+    "hint": "written works of lasting value",
+    "wrong": [
+      "litterature",
+      "literatur",
+      "literatuer"
+    ]
+  },
+  {
+    "id": "h239",
+    "level": "hard",
+    "word": "loneliness",
+    "hint": "the feeling of being alone",
+    "wrong": [
+      "lonelines",
+      "lonneliness",
+      "lonelinesse"
+    ]
+  },
+  {
+    "id": "h240",
+    "level": "hard",
+    "word": "magazine",
+    "hint": "a periodical with articles and pictures",
+    "wrong": [
+      "maggazine",
+      "magazin",
+      "magazien"
+    ]
+  },
+  {
+    "id": "h241",
+    "level": "hard",
+    "word": "magnificent",
+    "hint": "splendid",
+    "wrong": [
+      "maggnificent",
+      "magnificente",
+      "magnificetn"
+    ]
+  },
+  {
+    "id": "h242",
+    "level": "hard",
+    "word": "manage",
+    "hint": "to succeed in doing",
+    "wrong": [
+      "mannage",
+      "manag",
+      "manaeg"
+    ]
+  },
+  {
+    "id": "h243",
+    "level": "hard",
+    "word": "manner",
+    "hint": "a way of behaving",
+    "wrong": [
+      "maner",
+      "mannere",
+      "mannre"
+    ]
+  },
+  {
+    "id": "h244",
+    "level": "hard",
+    "word": "manufacture",
+    "hint": "to make goods in quantity",
+    "wrong": [
+      "mannufacture",
+      "manufactur",
+      "manufactuer"
+    ]
+  },
+  {
+    "id": "h245",
+    "level": "hard",
+    "word": "marriage",
+    "hint": "the state of being wed",
+    "wrong": [
+      "mariage",
+      "marriagge",
+      "marriag"
+    ]
+  },
+  {
+    "id": "h246",
+    "level": "hard",
+    "word": "material",
+    "hint": "the substance something is made from",
+    "wrong": [
+      "matterial",
+      "materiale",
+      "materila"
+    ]
+  },
+  {
+    "id": "h247",
+    "level": "hard",
+    "word": "meanwhile",
+    "hint": "during the same time",
+    "wrong": [
+      "meannwhile",
+      "meanwhil",
+      "meanwhiel"
+    ]
+  },
+  {
+    "id": "h248",
+    "level": "hard",
+    "word": "medicine",
+    "hint": "a substance used to treat illness",
+    "wrong": [
+      "meddicine",
+      "medicin",
+      "medicien"
+    ]
+  },
+  {
+    "id": "h249",
+    "level": "hard",
+    "word": "memory",
+    "hint": "the power of remembering",
+    "wrong": [
+      "memmory",
+      "memorye",
+      "memoyr"
+    ]
+  },
+  {
+    "id": "h250",
+    "level": "hard",
+    "word": "mention",
+    "hint": "to speak about briefly",
+    "wrong": [
+      "menntion",
+      "mentione",
+      "mentino"
+    ]
+  },
+  {
+    "id": "h251",
+    "level": "hard",
+    "word": "message",
+    "hint": "information sent to someone",
+    "wrong": [
+      "mesage",
+      "messagge",
+      "messag"
+    ]
+  },
+  {
+    "id": "h252",
+    "level": "hard",
+    "word": "miniature",
+    "hint": "a very small copy",
+    "wrong": [
+      "minniature",
+      "miniatur",
+      "miniatuer"
+    ]
+  },
+  {
+    "id": "h253",
+    "level": "hard",
+    "word": "mischief",
+    "hint": "playful trouble",
+    "wrong": [
+      "misschief",
+      "mischeif",
+      "mischiefe"
+    ]
+  },
+  {
+    "id": "h254",
+    "level": "hard",
+    "word": "misfortune",
+    "hint": "bad luck",
+    "wrong": [
+      "missfortune",
+      "misfortun",
+      "misfortuen"
+    ]
+  },
+  {
+    "id": "h255",
+    "level": "hard",
+    "word": "missile",
+    "hint": "an object thrown or sent to strike",
+    "wrong": [
+      "misile",
+      "missille",
+      "missil"
+    ]
+  },
+  {
+    "id": "h256",
+    "level": "hard",
+    "word": "mistake",
+    "hint": "an error",
+    "wrong": [
+      "misstake",
+      "mistak",
+      "mistaek"
+    ]
+  },
+  {
+    "id": "h257",
+    "level": "hard",
+    "word": "mysterious",
+    "hint": "hard to explain",
+    "wrong": [
+      "myssterious",
+      "mysteriouse",
+      "mysteriosu"
+    ]
+  },
+  {
+    "id": "h258",
+    "level": "hard",
+    "word": "naturally",
+    "hint": "in a normal way",
+    "wrong": [
+      "naturaly",
+      "natturally",
+      "naturallye"
+    ]
+  },
+  {
+    "id": "h259",
+    "level": "hard",
+    "word": "neither",
+    "hint": "not one and not the other",
+    "wrong": [
+      "neitther",
+      "niether",
+      "neithere"
+    ]
+  },
+  {
+    "id": "h260",
+    "level": "hard",
+    "word": "nervous",
+    "hint": "anxious",
+    "wrong": [
+      "nerrvous",
+      "nervouse",
+      "nervosu"
+    ]
+  },
+  {
+    "id": "h261",
+    "level": "hard",
+    "word": "notice",
+    "hint": "to become aware of",
+    "wrong": [
+      "nottice",
+      "notic",
+      "notiec"
+    ]
+  },
+  {
+    "id": "h262",
+    "level": "hard",
+    "word": "nuisance",
+    "hint": "a person or thing that annoys",
+    "wrong": [
+      "nuissance",
+      "nuisanc",
+      "nuisanec"
+    ]
+  },
+  {
+    "id": "h263",
+    "level": "hard",
+    "word": "obedient",
+    "hint": "willing to follow instructions",
+    "wrong": [
+      "obbedient",
+      "obedeint",
+      "obediente"
+    ]
+  },
+  {
+    "id": "h264",
+    "level": "hard",
+    "word": "occasion",
+    "hint": "a particular time or event",
+    "wrong": [
+      "ocasion",
+      "occassion",
+      "occasione"
+    ]
+  },
+  {
+    "id": "h265",
+    "level": "hard",
+    "word": "occur",
+    "hint": "to happen",
+    "wrong": [
+      "ocur",
+      "occure",
+      "occru"
+    ]
+  },
+  {
+    "id": "h266",
+    "level": "hard",
+    "word": "opinion",
+    "hint": "a personal view",
+    "wrong": [
+      "oppinion",
+      "opinione",
+      "opinino"
+    ]
+  },
+  {
+    "id": "h267",
+    "level": "hard",
+    "word": "opportunity",
+    "hint": "a good chance",
+    "wrong": [
+      "oportunity",
+      "opporrtunity",
+      "opportunitye"
+    ]
+  },
+  {
+    "id": "h268",
+    "level": "hard",
+    "word": "opposite",
+    "hint": "as different as possible",
+    "wrong": [
+      "oposite",
+      "oppossite",
+      "opposit"
+    ]
+  },
+  {
+    "id": "h269",
+    "level": "hard",
+    "word": "ordinary",
+    "hint": "usual, not special",
+    "wrong": [
+      "orrdinary",
+      "ordinarye",
+      "ordinayr"
+    ]
+  },
+  {
+    "id": "h270",
+    "level": "hard",
+    "word": "original",
+    "hint": "the first, or new and inventive",
+    "wrong": [
+      "orriginal",
+      "originale",
+      "originla"
+    ]
+  },
+  {
+    "id": "h271",
+    "level": "hard",
+    "word": "parallel",
+    "hint": "side by side and the same distance apart",
+    "wrong": [
+      "paralel",
+      "parrallel",
+      "parallele"
+    ]
+  },
+  {
+    "id": "h272",
+    "level": "hard",
+    "word": "parliament",
+    "hint": "the law-making assembly",
+    "wrong": [
+      "parrliament",
+      "parliamente",
+      "parliametn"
+    ]
+  },
+  {
+    "id": "h273",
+    "level": "hard",
+    "word": "particular",
+    "hint": "one specific thing",
+    "wrong": [
+      "parrticular",
+      "particulare",
+      "particulra"
+    ]
+  },
+  {
+    "id": "h274",
+    "level": "hard",
+    "word": "patience",
+    "hint": "the ability to wait calmly",
+    "wrong": [
+      "pattience",
+      "pateince",
+      "patienc"
+    ]
+  },
+  {
+    "id": "h275",
+    "level": "hard",
+    "word": "peculiar",
+    "hint": "strange",
+    "wrong": [
+      "pecculiar",
+      "peculiare",
+      "peculira"
+    ]
+  },
+  {
+    "id": "h276",
+    "level": "hard",
+    "word": "permanent",
+    "hint": "lasting",
+    "wrong": [
+      "perrmanent",
+      "permanente",
+      "permanetn"
+    ]
+  },
+  {
+    "id": "h277",
+    "level": "hard",
+    "word": "persuade",
+    "hint": "to convince",
+    "wrong": [
+      "perrsuade",
+      "persuad",
+      "persuaed"
+    ]
+  },
+  {
+    "id": "h278",
+    "level": "hard",
+    "word": "physical",
+    "hint": "to do with the body",
+    "wrong": [
+      "physsical",
+      "physicale",
+      "physicla"
+    ]
+  },
+  {
+    "id": "h279",
+    "level": "hard",
+    "word": "pleasant",
+    "hint": "agreeable",
+    "wrong": [
+      "plleasant",
+      "pleasante",
+      "pleasatn"
+    ]
+  },
+  {
+    "id": "h280",
+    "level": "hard",
+    "word": "pleasure",
+    "hint": "enjoyment",
+    "wrong": [
+      "plleasure",
+      "pleasur",
+      "pleasuer"
+    ]
+  },
+  {
+    "id": "h281",
+    "level": "hard",
+    "word": "possession",
+    "hint": "something owned",
+    "wrong": [
+      "posession",
+      "possessione",
+      "possessino"
+    ]
+  },
+  {
+    "id": "h282",
+    "level": "hard",
+    "word": "possible",
+    "hint": "able to happen",
+    "wrong": [
+      "posible",
+      "possibble",
+      "possibl"
+    ]
+  },
+  {
+    "id": "h283",
+    "level": "hard",
+    "word": "practical",
+    "hint": "useful in real life",
+    "wrong": [
+      "prractical",
+      "practicale",
+      "practicla"
+    ]
+  },
+  {
+    "id": "h284",
+    "level": "hard",
+    "word": "precious",
+    "hint": "of great value",
+    "wrong": [
+      "prrecious",
+      "preciouse",
+      "preciosu"
+    ]
+  },
+  {
+    "id": "h285",
+    "level": "hard",
+    "word": "prefer",
+    "hint": "to like better",
+    "wrong": [
+      "prrefer",
+      "prefere",
+      "prefre"
+    ]
+  },
+  {
+    "id": "h286",
+    "level": "hard",
+    "word": "prejudice",
+    "hint": "an unfair opinion formed too soon",
+    "wrong": [
+      "prrejudice",
+      "prejudic",
+      "prejudiec"
+    ]
+  },
+  {
+    "id": "h287",
+    "level": "hard",
+    "word": "preparation",
+    "hint": "getting ready",
+    "wrong": [
+      "prreparation",
+      "preparatione",
+      "preparatino"
+    ]
+  },
+  {
+    "id": "h288",
+    "level": "hard",
+    "word": "presence",
+    "hint": "being in a place",
+    "wrong": [
+      "prresence",
+      "presenc",
+      "presenec"
+    ]
+  },
+  {
+    "id": "h289",
+    "level": "hard",
+    "word": "pressure",
+    "hint": "force pressing on something",
+    "wrong": [
+      "presure",
+      "prressure",
+      "pressur"
+    ]
+  },
+  {
+    "id": "h290",
+    "level": "hard",
+    "word": "pretend",
+    "hint": "to act as if something is true",
+    "wrong": [
+      "prretend",
+      "pretende",
+      "pretedn"
+    ]
+  },
+  {
+    "id": "h291",
+    "level": "hard",
+    "word": "previous",
+    "hint": "coming before",
+    "wrong": [
+      "prrevious",
+      "previouse",
+      "previosu"
+    ]
+  },
+  {
+    "id": "h292",
+    "level": "hard",
+    "word": "prisoner",
+    "hint": "a person kept in jail",
+    "wrong": [
+      "prrisoner",
+      "prisonere",
+      "prisonre"
+    ]
+  },
+  {
+    "id": "h293",
+    "level": "hard",
+    "word": "probably",
+    "hint": "very likely",
+    "wrong": [
+      "prrobably",
+      "probablye",
+      "probabyl"
+    ]
+  },
+  {
+    "id": "h294",
+    "level": "hard",
+    "word": "profession",
+    "hint": "a skilled occupation",
+    "wrong": [
+      "profesion",
+      "prrofession",
+      "professione"
+    ]
+  },
+  {
+    "id": "h295",
+    "level": "hard",
+    "word": "professor",
+    "hint": "a senior university teacher",
+    "wrong": [
+      "profesor",
+      "prrofessor",
+      "professore"
+    ]
+  },
+  {
+    "id": "h296",
+    "level": "hard",
+    "word": "pronounce",
+    "hint": "to say a word",
+    "wrong": [
+      "prronounce",
+      "pronounc",
+      "pronounec"
+    ]
+  },
+  {
+    "id": "h297",
+    "level": "hard",
+    "word": "proof",
+    "hint": "evidence that settles a question",
+    "wrong": [
+      "prof",
+      "prroof",
+      "proofe"
+    ]
+  },
+  {
+    "id": "h298",
+    "level": "hard",
+    "word": "proper",
+    "hint": "correct and suitable",
+    "wrong": [
+      "prroper",
+      "propere",
+      "propre"
+    ]
+  },
+  {
+    "id": "h299",
+    "level": "hard",
+    "word": "protect",
+    "hint": "to keep safe",
+    "wrong": [
+      "prrotect",
+      "protecte",
+      "protetc"
+    ]
+  },
+  {
+    "id": "h300",
+    "level": "hard",
+    "word": "purpose",
+    "hint": "the reason for doing something",
+    "wrong": [
+      "purrpose",
+      "purpos",
+      "purpoes"
+    ]
+  },
+  {
+    "id": "h301",
+    "level": "hard",
+    "word": "quality",
+    "hint": "how good something is",
+    "wrong": [
+      "quallity",
+      "qualitye",
+      "qualiyt"
+    ]
+  },
+  {
+    "id": "h302",
+    "level": "hard",
+    "word": "quantity",
+    "hint": "how much there is",
+    "wrong": [
+      "quanntity",
+      "quantitye",
+      "quantiyt"
+    ]
+  },
+  {
+    "id": "h303",
+    "level": "hard",
+    "word": "quarrel",
+    "hint": "an angry argument",
+    "wrong": [
+      "quarel",
+      "quarrele",
+      "quarrle"
+    ]
+  },
+  {
+    "id": "h304",
+    "level": "hard",
+    "word": "quarter",
+    "hint": "one of four equal parts",
+    "wrong": [
+      "quarrter",
+      "quartere",
+      "quartre"
+    ]
+  },
+  {
+    "id": "h305",
+    "level": "hard",
+    "word": "question",
+    "hint": "something asked",
+    "wrong": [
+      "quesstion",
+      "questione",
+      "questino"
+    ]
+  },
+  {
+    "id": "h306",
+    "level": "hard",
+    "word": "receipt",
+    "hint": "a note that money has been paid",
+    "wrong": [
+      "recceipt",
+      "reciept",
+      "receipte"
+    ]
+  },
+  {
+    "id": "h307",
+    "level": "hard",
+    "word": "refer",
+    "hint": "to mention or to send on",
+    "wrong": [
+      "reffer",
+      "refere",
+      "refre"
+    ]
+  },
+  {
+    "id": "h308",
+    "level": "hard",
+    "word": "reference",
+    "hint": "a mention, or a person who can vouch",
+    "wrong": [
+      "refference",
+      "referenc",
+      "referenec"
+    ]
+  },
+  {
+    "id": "h309",
+    "level": "hard",
+    "word": "refuse",
+    "hint": "to say no",
+    "wrong": [
+      "reffuse",
+      "refus",
+      "refues"
+    ]
+  },
+  {
+    "id": "h310",
+    "level": "hard",
+    "word": "regard",
+    "hint": "to consider",
+    "wrong": [
+      "reggard",
+      "regarde",
+      "regadr"
+    ]
+  },
+  {
+    "id": "h311",
+    "level": "hard",
+    "word": "relevant",
+    "hint": "connected with the matter",
+    "wrong": [
+      "rellevant",
+      "relevante",
+      "relevatn"
+    ]
+  },
+  {
+    "id": "h312",
+    "level": "hard",
+    "word": "relief",
+    "hint": "a feeling when pain or worry ends",
+    "wrong": [
+      "rellief",
+      "releif",
+      "reliefe"
+    ]
+  },
+  {
+    "id": "h313",
+    "level": "hard",
+    "word": "religion",
+    "hint": "a system of faith",
+    "wrong": [
+      "relligion",
+      "religione",
+      "religino"
+    ]
+  },
+  {
+    "id": "h314",
+    "level": "hard",
+    "word": "repetition",
+    "hint": "doing or saying again",
+    "wrong": [
+      "reppetition",
+      "repetitione",
+      "repetitino"
+    ]
+  },
+  {
+    "id": "h315",
+    "level": "hard",
+    "word": "represent",
+    "hint": "to stand for",
+    "wrong": [
+      "reppresent",
+      "represente",
+      "represetn"
+    ]
+  },
+  {
+    "id": "h316",
+    "level": "hard",
+    "word": "reputation",
+    "hint": "what people think of someone",
+    "wrong": [
+      "repputation",
+      "reputatione",
+      "reputatino"
+    ]
+  },
+  {
+    "id": "h317",
+    "level": "hard",
+    "word": "request",
+    "hint": "to ask for",
+    "wrong": [
+      "requesst",
+      "requeste",
+      "requets"
+    ]
+  },
+  {
+    "id": "h318",
+    "level": "hard",
+    "word": "require",
+    "hint": "to need",
+    "wrong": [
+      "requirre",
+      "requir",
+      "requier"
+    ]
+  },
+  {
+    "id": "h319",
+    "level": "hard",
+    "word": "research",
+    "hint": "careful study to find facts",
+    "wrong": [
+      "ressearch",
+      "researche",
+      "researhc"
+    ]
+  },
+  {
+    "id": "h320",
+    "level": "hard",
+    "word": "resist",
+    "hint": "to fight against",
+    "wrong": [
+      "ressist",
+      "resiste",
+      "resits"
+    ]
+  },
+  {
+    "id": "h321",
+    "level": "hard",
+    "word": "respect",
+    "hint": "a high opinion of someone",
+    "wrong": [
+      "resspect",
+      "respecte",
+      "respetc"
+    ]
+  },
+  {
+    "id": "h322",
+    "level": "hard",
+    "word": "responsible",
+    "hint": "having a duty",
+    "wrong": [
+      "ressponsible",
+      "responsibl",
+      "responsibel"
+    ]
+  },
+  {
+    "id": "h323",
+    "level": "hard",
+    "word": "ridiculous",
+    "hint": "deserving to be laughed at",
+    "wrong": [
+      "riddiculous",
+      "ridiculouse",
+      "ridiculosu"
+    ]
+  },
+  {
+    "id": "h324",
+    "level": "hard",
+    "word": "sacrifice",
+    "hint": "to give up something valued",
+    "wrong": [
+      "saccrifice",
+      "sacrific",
+      "sacrifiec"
+    ]
+  },
+  {
+    "id": "h325",
+    "level": "hard",
+    "word": "satisfaction",
+    "hint": "a feeling that needs are met",
+    "wrong": [
+      "sattisfaction",
+      "satisfactione",
+      "satisfactino"
+    ]
+  },
+  {
+    "id": "h326",
+    "level": "hard",
+    "word": "scenery",
+    "hint": "the natural view",
+    "wrong": [
+      "sccenery",
+      "scenerye",
+      "sceneyr"
+    ]
+  },
+  {
+    "id": "h327",
+    "level": "hard",
+    "word": "scheme",
+    "hint": "a plan",
+    "wrong": [
+      "sccheme",
+      "schem",
+      "scheem"
+    ]
+  },
+  {
+    "id": "h328",
+    "level": "hard",
+    "word": "science",
+    "hint": "knowledge from careful study of nature",
+    "wrong": [
+      "sccience",
+      "sceince",
+      "scienc"
+    ]
+  },
+  {
+    "id": "h329",
+    "level": "hard",
+    "word": "secretary",
+    "hint": "a person who handles letters and records",
+    "wrong": [
+      "seccretary",
+      "secretarye",
+      "secretayr"
+    ]
+  },
+  {
+    "id": "h330",
+    "level": "hard",
+    "word": "serious",
+    "hint": "not joking, or grave",
+    "wrong": [
+      "serrious",
+      "seriouse",
+      "seriosu"
+    ]
+  },
+  {
+    "id": "h331",
+    "level": "hard",
+    "word": "session",
+    "hint": "a meeting or a period of activity",
+    "wrong": [
+      "sesion",
+      "sessione",
+      "sessino"
+    ]
+  },
+  {
+    "id": "h332",
+    "level": "hard",
+    "word": "several",
+    "hint": "more than two but not many",
+    "wrong": [
+      "severral",
+      "severale",
+      "severla"
+    ]
+  },
+  {
+    "id": "h333",
+    "level": "hard",
+    "word": "shoulder",
+    "hint": "the joint between arm and body",
+    "wrong": [
+      "shoullder",
+      "shouldere",
+      "shouldre"
+    ]
+  },
+  {
+    "id": "h334",
+    "level": "hard",
+    "word": "silence",
+    "hint": "the absence of sound",
+    "wrong": [
+      "sillence",
+      "silenc",
+      "silenec"
+    ]
+  },
+  {
+    "id": "h335",
+    "level": "hard",
+    "word": "similar",
+    "hint": "alike",
+    "wrong": [
+      "simmilar",
+      "similare",
+      "similra"
+    ]
+  },
+  {
+    "id": "h336",
+    "level": "hard",
+    "word": "sincere",
+    "hint": "honest in feeling",
+    "wrong": [
+      "sinncere",
+      "sincer",
+      "sinceer"
+    ]
+  },
+  {
+    "id": "h337",
+    "level": "hard",
+    "word": "situation",
+    "hint": "a set of circumstances",
+    "wrong": [
+      "sittuation",
+      "situatione",
+      "situatino"
+    ]
+  },
+  {
+    "id": "h338",
+    "level": "hard",
+    "word": "society",
+    "hint": "people living together under rules",
+    "wrong": [
+      "socciety",
+      "soceity",
+      "societye"
+    ]
+  },
+  {
+    "id": "h339",
+    "level": "hard",
+    "word": "soldier",
+    "hint": "a member of an army",
+    "wrong": [
+      "solldier",
+      "soldeir",
+      "soldiere"
+    ]
+  },
+  {
+    "id": "h340",
+    "level": "hard",
+    "word": "solemn",
+    "hint": "serious and formal",
+    "wrong": [
+      "sollemn",
+      "solemne",
+      "solenm"
+    ]
+  },
+  {
+    "id": "h341",
+    "level": "hard",
+    "word": "special",
+    "hint": "out of the ordinary",
+    "wrong": [
+      "sppecial",
+      "speciale",
+      "specila"
+    ]
+  },
+  {
+    "id": "h342",
+    "level": "hard",
+    "word": "speech",
+    "hint": "spoken language",
+    "wrong": [
+      "spech",
+      "sppeech",
+      "speeche"
+    ]
+  },
+  {
+    "id": "h343",
+    "level": "hard",
+    "word": "straight",
+    "hint": "not bent",
+    "wrong": [
+      "sttraight",
+      "straighte",
+      "straigth"
+    ]
+  },
+  {
+    "id": "h344",
+    "level": "hard",
+    "word": "strength",
+    "hint": "the quality of being strong",
+    "wrong": [
+      "sttrength",
+      "strengthe",
+      "strenght"
+    ]
+  },
+  {
+    "id": "h345",
+    "level": "hard",
+    "word": "stretch",
+    "hint": "to make longer or to extend",
+    "wrong": [
+      "sttretch",
+      "stretche",
+      "strethc"
+    ]
+  },
+  {
+    "id": "h346",
+    "level": "hard",
+    "word": "succeed",
+    "hint": "to achieve what was aimed at",
+    "wrong": [
+      "suceed",
+      "succeede",
+      "succede"
+    ]
+  },
+  {
+    "id": "h347",
+    "level": "hard",
+    "word": "success",
+    "hint": "a favourable result",
+    "wrong": [
+      "sucess",
+      "successe",
+      "suscess"
+    ]
+  },
+  {
+    "id": "h348",
+    "level": "hard",
+    "word": "sufficient",
+    "hint": "enough",
+    "wrong": [
+      "suficient",
+      "sufficcient",
+      "sufficeint"
+    ]
+  },
+  {
+    "id": "h349",
+    "level": "hard",
+    "word": "suggest",
+    "hint": "to put forward an idea",
+    "wrong": [
+      "sugest",
+      "suggesst",
+      "suggeste"
+    ]
+  },
+  {
+    "id": "h350",
+    "level": "hard",
+    "word": "suppose",
+    "hint": "to assume",
+    "wrong": [
+      "supose",
+      "supposse",
+      "suppos"
+    ]
+  },
+  {
+    "id": "h351",
+    "level": "hard",
+    "word": "surround",
+    "hint": "to be all around",
+    "wrong": [
+      "suround",
+      "surrounnd",
+      "surrounde"
+    ]
+  },
+  {
+    "id": "h352",
+    "level": "hard",
+    "word": "syllable",
+    "hint": "a unit of sound in a word",
+    "wrong": [
+      "sylable",
+      "syllabble",
+      "syllabl"
+    ]
+  },
+  {
+    "id": "h353",
+    "level": "hard",
+    "word": "symbol",
+    "hint": "a sign that stands for something",
+    "wrong": [
+      "symmbol",
+      "symbole",
+      "symblo"
+    ]
+  },
+  {
+    "id": "h354",
+    "level": "hard",
+    "word": "system",
+    "hint": "a set of parts working together",
+    "wrong": [
+      "sysstem",
+      "systeme",
+      "systme"
+    ]
+  },
+  {
+    "id": "h355",
+    "level": "hard",
+    "word": "technique",
+    "hint": "a way of doing a skilled task",
+    "wrong": [
+      "tecchnique",
+      "techniqu",
+      "techniqeu"
+    ]
+  },
+  {
+    "id": "h356",
+    "level": "hard",
+    "word": "temporary",
+    "hint": "lasting only a short time",
+    "wrong": [
+      "temmporary",
+      "temporarye",
+      "temporayr"
+    ]
+  },
+  {
+    "id": "h357",
+    "level": "hard",
+    "word": "tendency",
+    "hint": "a leaning towards",
+    "wrong": [
+      "tenndency",
+      "tendencye",
+      "tendenyc"
+    ]
+  },
+  {
+    "id": "h358",
+    "level": "hard",
+    "word": "thorough",
+    "hint": "complete and careful",
+    "wrong": [
+      "thorrough",
+      "thoroughe",
+      "thorouhg"
+    ]
+  },
+  {
+    "id": "h359",
+    "level": "hard",
+    "word": "though",
+    "hint": "despite the fact",
+    "wrong": [
+      "thouggh",
+      "thoughe",
+      "thouhg"
+    ]
+  },
+  {
+    "id": "h360",
+    "level": "hard",
+    "word": "tongue",
+    "hint": "the organ of taste",
+    "wrong": [
+      "tonngue",
+      "tongu",
+      "tongeu"
+    ]
+  },
+  {
+    "id": "h361",
+    "level": "hard",
+    "word": "towards",
+    "hint": "in the direction of",
+    "wrong": [
+      "towarrds",
+      "towardse",
+      "towarsd"
+    ]
+  },
+  {
+    "id": "h362",
+    "level": "hard",
+    "word": "traffic",
+    "hint": "vehicles moving on a road",
+    "wrong": [
+      "trafic",
+      "trraffic",
+      "traffice"
+    ]
+  },
+  {
+    "id": "h363",
+    "level": "hard",
+    "word": "tragedy",
+    "hint": "a very sad event",
+    "wrong": [
+      "trragedy",
+      "tragedye",
+      "trageyd"
+    ]
+  },
+  {
+    "id": "h364",
+    "level": "hard",
+    "word": "transferred",
+    "hint": "moved from one place to another",
+    "wrong": [
+      "transfered",
+      "trransferred",
+      "transferrede"
+    ]
+  },
+  {
+    "id": "h365",
+    "level": "hard",
+    "word": "travel",
+    "hint": "to go on a journey",
+    "wrong": [
+      "trravel",
+      "travele",
+      "travle"
+    ]
+  },
+  {
+    "id": "h366",
+    "level": "hard",
+    "word": "treasure",
+    "hint": "a store of valuable things",
+    "wrong": [
+      "trreasure",
+      "treasur",
+      "treasuer"
+    ]
+  },
+  {
+    "id": "h367",
+    "level": "hard",
+    "word": "trouble",
+    "hint": "difficulty or worry",
+    "wrong": [
+      "trrouble",
+      "troubl",
+      "troubel"
+    ]
+  },
+  {
+    "id": "h368",
+    "level": "hard",
+    "word": "truly",
+    "hint": "in a true way",
+    "wrong": [
+      "trruly",
+      "trulye",
+      "truyl"
+    ]
+  },
+  {
+    "id": "h369",
+    "level": "hard",
+    "word": "twelfth",
+    "hint": "the one after eleventh",
+    "wrong": [
+      "twellfth",
+      "twelfthe",
+      "twelfht"
+    ]
+  },
+  {
+    "id": "h370",
+    "level": "hard",
+    "word": "typical",
+    "hint": "showing the usual qualities",
+    "wrong": [
+      "typpical",
+      "typicale",
+      "typicla"
+    ]
+  },
+  {
+    "id": "h371",
+    "level": "hard",
+    "word": "unfortunately",
+    "hint": "sadly",
+    "wrong": [
+      "unnfortunately",
+      "unfortunatelye",
+      "unfortunateyl"
+    ]
+  },
+  {
+    "id": "h372",
+    "level": "hard",
+    "word": "unique",
+    "hint": "the only one of its kind",
+    "wrong": [
+      "unnique",
+      "uniqu",
+      "uniqeu"
+    ]
+  },
+  {
+    "id": "h373",
+    "level": "hard",
+    "word": "university",
+    "hint": "a place of the highest study",
+    "wrong": [
+      "unniversity",
+      "universitye",
+      "universiyt"
+    ]
+  },
+  {
+    "id": "h374",
+    "level": "hard",
+    "word": "unnecessary",
+    "hint": "not needed",
+    "wrong": [
+      "unecessary",
+      "unneccessary",
+      "unnecessarye"
+    ]
+  },
+  {
+    "id": "h375",
+    "level": "hard",
+    "word": "unusual",
+    "hint": "not common",
+    "wrong": [
+      "unnusual",
+      "unusuale",
+      "unusula"
+    ]
+  },
+  {
+    "id": "h376",
+    "level": "hard",
+    "word": "useful",
+    "hint": "helpful for a purpose",
+    "wrong": [
+      "usseful",
+      "usefule",
+      "useflu"
+    ]
+  },
+  {
+    "id": "h377",
+    "level": "hard",
+    "word": "usually",
+    "hint": "most of the time",
+    "wrong": [
+      "usualy",
+      "ussually",
+      "usuallye"
+    ]
+  },
+  {
+    "id": "h378",
+    "level": "hard",
+    "word": "valuable",
+    "hint": "worth a lot",
+    "wrong": [
+      "valluable",
+      "valuabl",
+      "valuabel"
+    ]
+  },
+  {
+    "id": "h379",
+    "level": "hard",
+    "word": "variety",
+    "hint": "a number of different kinds",
+    "wrong": [
+      "varriety",
+      "vareity",
+      "varietye"
+    ]
+  },
+  {
+    "id": "h380",
+    "level": "hard",
+    "word": "vehicle",
+    "hint": "a machine for carrying people",
+    "wrong": [
+      "vehiccle",
+      "vehicl",
+      "vehicel"
+    ]
+  },
+  {
+    "id": "h381",
+    "level": "hard",
+    "word": "village",
+    "hint": "a small settlement",
+    "wrong": [
+      "vilage",
+      "villagge",
+      "villag"
+    ]
+  },
+  {
+    "id": "h382",
+    "level": "hard",
+    "word": "violence",
+    "hint": "the use of physical force",
+    "wrong": [
+      "viollence",
+      "violenc",
+      "violenec"
+    ]
+  },
+  {
+    "id": "h383",
+    "level": "hard",
+    "word": "visitor",
+    "hint": "a person who comes to see",
+    "wrong": [
+      "vissitor",
+      "visitore",
+      "visitro"
+    ]
+  },
+  {
+    "id": "h384",
+    "level": "hard",
+    "word": "volunteer",
+    "hint": "a person who offers to help",
+    "wrong": [
+      "volunter",
+      "vollunteer",
+      "volunteere"
+    ]
+  },
+  {
+    "id": "h385",
+    "level": "hard",
+    "word": "welcome",
+    "hint": "received with pleasure",
+    "wrong": [
+      "wellcome",
+      "welcom",
+      "welcoem"
+    ]
+  },
+  {
+    "id": "h386",
+    "level": "hard",
+    "word": "whisper",
+    "hint": "to speak very softly",
+    "wrong": [
+      "whissper",
+      "whispere",
+      "whispre"
+    ]
+  },
+  {
+    "id": "h387",
+    "level": "hard",
+    "word": "woman",
+    "hint": "an adult female person",
+    "wrong": [
+      "womman",
+      "womane",
+      "womna"
+    ]
+  },
+  {
+    "id": "h388",
+    "level": "hard",
+    "word": "wonder",
+    "hint": "to feel curiosity",
+    "wrong": [
+      "wonnder",
+      "wondere",
+      "wondre"
+    ]
+  },
+  {
+    "id": "h389",
+    "level": "hard",
+    "word": "worth",
+    "hint": "deserving",
+    "wrong": [
+      "worrth",
+      "worthe",
+      "worht"
+    ]
+  },
+  {
+    "id": "h390",
+    "level": "hard",
+    "word": "writing",
+    "hint": "the act of putting words down",
+    "wrong": [
+      "wrriting",
+      "writinge",
+      "writign"
+    ]
+  },
+  {
+    "id": "h391",
+    "level": "hard",
+    "word": "written",
+    "hint": "set down in words",
+    "wrong": [
+      "writen",
+      "wrritten",
+      "writtene"
+    ]
+  },
+  {
+    "id": "h392",
+    "level": "hard",
+    "word": "yacht",
+    "hint": "a boat used for pleasure",
+    "wrong": [
+      "yaccht",
+      "yachte",
+      "yacth"
+    ]
+  },
+  {
+    "id": "h393",
+    "level": "hard",
+    "word": "yield",
+    "hint": "to produce, or to give way",
+    "wrong": [
+      "yielld",
+      "yeild",
+      "yielde"
+    ]
+  },
+  {
+    "id": "h394",
+    "level": "hard",
+    "word": "youth",
+    "hint": "the time of being young",
+    "wrong": [
+      "youtth",
+      "youthe",
+      "youht"
+    ]
+  }
+]

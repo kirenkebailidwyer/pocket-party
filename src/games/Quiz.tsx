@@ -4,14 +4,15 @@ import { clampScore } from "../shared/party.ts";
 import {
   QUIZ_DECK,
   QUIZ_MS,
-  clearQuizSeen,
-  loadQuizSeen,
+  clearSeen,
+  loadSeen,
   mulberry32,
   pickQuizDeck,
   presentQuestion,
-  rememberQuizSeen,
+  rememberSeen,
   type QuizQuestion,
 } from "../shared/quiz.ts";
+import { spellingToQuestion, type SpellingWord } from "../shared/spelling.ts";
 import type { GameProps } from "./types.ts";
 
 export function Quiz({
@@ -20,8 +21,21 @@ export function Quiz({
   wrapped = false,
   players,
   meId,
+  title = "Kuiz Time!",
+  seenKey = "pp-quiz-seen",
+  testId = "quiz",
+  bank = "quiz",
   onComplete,
-}: GameProps & { questions?: QuizQuestion[]; wrapped?: boolean; players?: { id: string; name: string; hue: string }[]; meId?: string }) {
+}: GameProps & {
+  questions?: QuizQuestion[];
+  wrapped?: boolean;
+  players?: { id: string; name: string; hue: string }[];
+  meId?: string;
+  title?: string;
+  seenKey?: string;
+  testId?: string;
+  bank?: "quiz" | "spelling";
+}) {
   const deckKey = questions?.map((question) => question.id).join("|") ?? "";
   const [pack, setPack] = useState<{ questions: QuizQuestion[]; wrapped: boolean } | null>(null);
   const [index, setIndex] = useState(0);
@@ -41,10 +55,15 @@ export function Quiz({
       return;
     }
     let dead = false;
-    void import("../shared/quiz-bank.json").then((mod) => {
+    const loadBank = bank === "spelling"
+      ? import("../shared/spelling-bank.json").then((mod) => {
+        const rows = ((mod as { default?: SpellingWord[] }).default ?? mod) as SpellingWord[];
+        return rows.map(spellingToQuestion);
+      })
+      : import("../shared/quiz-bank.json").then((mod) => ((mod as { default?: QuizQuestion[] }).default ?? mod) as QuizQuestion[]);
+    void loadBank.then((rows) => {
       if (dead) return;
-      const bank = ((mod as { default?: QuizQuestion[] }).default ?? mod) as QuizQuestion[];
-      const dealt = pickQuizDeck(bank, loadQuizSeen(), [], QUIZ_DECK, mulberry32(seed || 1));
+      const dealt = pickQuizDeck(rows, loadSeen(seenKey), [], QUIZ_DECK, mulberry32(seed || 1));
       setPack(dealt);
     }).catch(() => {
       if (!dead) setPack({ questions: [], wrapped: false });
@@ -54,13 +73,13 @@ export function Quiz({
     };
     // The deck key stays put across polls, so a fresh server array does not restart the clock.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deckKey, seed, wrapped]);
+  }, [bank, deckKey, seed, seenKey, wrapped]);
 
   useEffect(() => {
     if (!pack?.questions.length) return;
-    if (pack.wrapped) clearQuizSeen();
-    rememberQuizSeen(pack.questions.map((question) => question.id));
-  }, [pack]);
+    if (pack.wrapped) clearSeen(seenKey);
+    rememberSeen(seenKey, pack.questions.map((question) => question.id));
+  }, [pack, seenKey]);
 
   useEffect(() => {
     if (!pack) return;
@@ -125,10 +144,10 @@ export function Quiz({
   const seats = players?.length ? players : [{ id: meId ?? "me", name: "You", hue: "#e03131" }];
 
   return (
-    <div className="kuiz" data-testid="quiz">
+    <div className="kuiz" data-testid={testId}>
       <div className="kuiz-stack">
-        <div className="kuiz-title">Kuiz Time!</div>
-        <div className="kuiz-timer" data-testid="quiz-timer" aria-label={`${seconds} seconds`}>
+        <div className="kuiz-title">{title}</div>
+        <div className="kuiz-timer" data-testid={`${testId}-timer`} aria-label={`${seconds} seconds`}>
           <span className="num">{seconds}</span>
           <span className="unit">s</span>
         </div>
@@ -138,7 +157,7 @@ export function Quiz({
           <span className="qn">Q{index + 1} · {correct} correct</span>
         </div>
         <div className="kuiz-card">
-          <h2 className="kuiz-question" data-testid="quiz-question">{shown.prompt}</h2>
+          <h2 className="kuiz-question" data-testid={`${testId}-question`}>{shown.prompt}</h2>
         </div>
         <div className="kuiz-answers">
           {shown.choices.map((choice, choiceIndex) => {
@@ -151,7 +170,7 @@ export function Quiz({
                 key={`${question.id}-${choice}`}
                 type="button"
                 className={`kuiz-ans${right ? " is-right" : ""}${wrong ? " is-wrong" : ""}`}
-                data-testid="quiz-choice"
+                data-testid={`${testId}-choice`}
                 disabled={mark != null}
                 onClick={() => pick(choiceIndex)}
               >

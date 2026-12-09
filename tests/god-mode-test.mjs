@@ -6,7 +6,7 @@
 // then godMove the current player to Auction (space 24) and check the
 // auction opens.
 import { chromium } from "playwright";
-import { SPACES } from "./src/shared/board.ts";
+import { SPACES } from "../src/shared/board.ts";
 
 const BASE = "http://127.0.0.1:3000";
 const OUT = "/home/hatch/workspace/goals/monoparty-cash-register-tap-game/files";

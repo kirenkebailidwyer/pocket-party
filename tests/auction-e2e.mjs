@@ -4,7 +4,7 @@
 // A single random game rarely lands on Auction before the 30-round limit,
 // so three in parallel make it likely within a few minutes.
 import { chromium } from "playwright";
-import { SPACES } from "./src/shared/board.ts";
+import { SPACES } from "../src/shared/board.ts";
 
 const BASE = "http://127.0.0.1:3000";
 const OUT = "/home/hatch/workspace/goals/monoparty-cash-register-tap-game/files";

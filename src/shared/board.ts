@@ -1287,6 +1287,10 @@ function resolveTravel(table: Table, now: number, rng: Rng): void {
   }
   table.pendingTravel = null;
   resolve(table, seat, now, rng);
+  // The destination has resolved: settle the turn now. Buy stays open for
+  // the traveller; rent, too-poor and own-property landings pass the turn
+  // (or grant roll-again on a 6/double), exactly as a normal landing does.
+  finishLanding(table, now);
 }
 
 function looseProperty(table: Table, index: number): boolean {
@@ -1529,6 +1533,12 @@ function settle(table: Table, now: number): void {
 
 function finishLanding(table: Table, now: number): void {
   if (table.phase === "over" || table.dues.length) return;
+  // A Fortune travel is still in flight: the token sits on Fortune while
+  // the announcement shows, and the destination has not resolved yet. The
+  // turn must not pass until the fly lands and resolveTravel settles it —
+  // otherwise the destination's Buy/Pass opens on the next player's turn
+  // and nobody can act.
+  if (table.pendingTravel) return;
   if (table.phase === "buy" || table.phase === "chest" || table.phase === "chest-done" || table.phase === "auction" || table.phase === "offer" || table.phase === "bids" || table.phase === "pick" || table.phase === "card" || table.phase === "debt") return;
   const seat = table.seats[table.turn];
   if (!seat || seat.out) {

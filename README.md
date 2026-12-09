@@ -1,45 +1,55 @@
 # Monoparty
 
-A phone board game for 2 to 4 players. Create a table, share the code, and move around the cities. Mini games are played only from Party Chest. Shake Off, Balance, Stack, Simon Says, and Frog Hop stay in the project, parked.
+A Monopoly-style board game for a phone browser. Two to four people share a table: roll one die, buy cities and shops, pay rent, and race to a net-worth goal. Party Chest runs a short mini game for everyone at the table. Fortune draws a card. Walkies is jail. Auction is a trade.
 
-The name lives in `src/shared/party.ts` (`GAME_NAME`). If you rename it, also change the title in `index.html` and `public/manifest.webmanifest`.
-
-## Play on your computer
+The name is `GAME_NAME` in `src/shared/party.ts`. If you rename it, also change the title in `index.html` and `public/manifest.webmanifest`.
 
 You need Node.js 22 or newer.
 
+## Run it locally
+
 ```bash
 npm install
-npx netlify dev
+npm run build
+npm start
 ```
 
-Open http://localhost:47921
+Open http://localhost:3000. That is the same process Render runs: it serves `dist/` and answers `/api/rooms`, `/api/leaderboard`, and `/healthz`. Rooms and the leaderboard stay in memory for this process. A room lasts 4 hours. Restarting the process clears them.
 
-That one command runs the site, the score and room functions, and local blob storage. `npm run dev` alone serves the pages but not scores or rooms.
+`npm run dev` serves the pages on http://127.0.0.1:41719 only. It does not run the room API.
 
-On a laptop, the motion games use on-screen controls and the arrow keys. On an iPhone, open the site in Safari, tap **Enable motion**, and allow the prompt.
+On a laptop, motion mini games use on-screen controls. On an iPhone, open the site in Safari and allow motion when a game asks.
 
-## Parked games
+## Deploy on Render
 
-Shake Off, Balance, Stack, Simon Says, and Frog Hop are hidden. The code is still in the project. To turn one back on, open `src/shared/party.ts` and set that game's `parked` field to `false`. It shows up again in Practice, the single-player tournament draw, and multiplayer host pick and vote.
+The live site is [pocket-party-zsgt.onrender.com](https://pocket-party-zsgt.onrender.com). Render builds and starts this repo from `main`:
 
-## Put it on Netlify (one time)
+- Build command: `npm run build`
+- Start command: `npm start` (`node --experimental-strip-types server.mjs`)
+- Health check path: `/healthz`
 
-The free plan is enough. You do not add a database, an API key, or environment variables. Scores and rooms use Netlify Blobs, which turns on with the site.
+`server.mjs` listens on `PORT`. Rooms, chest scores, and the leaderboard live in the process (`server/store.ts`). On the free tier the process sleeps and restarts, and that memory is empty again afterwards. No database and no environment variables.
 
-1. Go to [https://app.netlify.com](https://app.netlify.com) and create a free account, or log in.
-2. Click **Add new site**, then **Import an existing project**.
-3. Connect the Git host that has this project and pick this repository.
-4. Set the branch to **main**.
-5. Netlify reads `netlify.toml` for the build. Check that you see:
-   - Build command: `npm run build`
-   - Publish directory: `dist`
-   - Functions directory: `netlify/functions`
-   
-   If any of those boxes are empty, type the values above. Leave environment variables blank.
-6. Click **Deploy**. Wait until the site says Published.
-7. Open the `*.netlify.app` link on an iPhone and share it.
+## Deploy on Netlify
 
-After this, every update on `main` deploys by itself. A custom domain is optional and not required.
+Netlify serves the same built game and the same `/api/rooms` and `/api/leaderboard` behaviour. The handlers are `server/handlers/rooms.ts` and `server/handlers/leaderboard.ts`. Render plugs in the in-memory store. Netlify plugs in Netlify Blobs (`netlify/functions/util.ts`), so rooms survive a function restart. Blobs turn on with the site. You do not add a database or environment variables.
 
-Rooms last 4 hours. The leaderboard "Today" list uses UTC dates.
+`netlify.toml` sets the build (`npm run build`, Node 22), publish directory (`dist`), functions directory (`netlify/functions`), and the redirects: `/api/*` to the functions, then every other path to `index.html`.
+
+1. In Netlify, import this repository and use the `main` branch.
+2. Leave the build settings as `netlify.toml` has them. Leave environment variables blank.
+3. Deploy, then open the `*.netlify.app` link.
+
+To run that setup on your machine:
+
+```bash
+npm run party
+```
+
+Open http://localhost:47921. That starts the site, the functions, and local blob storage.
+
+## Parked pieces
+
+Some mini games are hidden. Their code is still in the project. In `src/shared/party.ts`, set a game's `parked` field to `false` and it is included again (Party Chest list and the test list on the home screen).
+
+God mode is a dev shortcut from the title on the home screen. The 3D dice stay off (`DICE_3D` in `src/dice/timing.ts`).

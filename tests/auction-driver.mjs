@@ -1,6 +1,6 @@
 // Drives a local game (Kiren + 1 bot) via the API until Kiren lands on
 // Auction as the lander. Prints the room code so the UI test can open it.
-import { SPACES } from "./src/shared/board.ts";
+import { SPACES } from "../src/shared/board.ts";
 
 const BASE = "http://127.0.0.1:3000";
 const KIREN = crypto.randomUUID();

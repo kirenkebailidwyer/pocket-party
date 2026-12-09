@@ -1,7 +1,7 @@
 // Film the end game screen in a real game (god mode on, 3 rounds).
 // Drives the game to "over" via the API, recording the browser the whole
 // time, so the winner screen + graph draw is on video.
-// Run: node film-endgame.mjs
+// Run: node tests/film-endgame.mjs
 import { chromium } from "playwright";
 
 const BASE = "http://127.0.0.1:3000";

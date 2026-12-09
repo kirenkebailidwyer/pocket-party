@@ -1,11 +1,3 @@
-export function Logo() {
-  return (
-    <div className="logo" aria-hidden="true">
-      <img src="/logo-sign.webp" alt="" />
-    </div>
-  );
-}
-
 export function SpaceIcon({ kind, name }: { kind: string; name: string }) {
   if (kind === "start") return <Flag />;
   if (kind === "fortune") return <Question />;

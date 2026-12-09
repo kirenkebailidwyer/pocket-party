@@ -23,6 +23,7 @@ export const GAME_IDS = [
   "holdtime",
   "swipe",
   "memgrid",
+  "quiz",
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 export type BoardId = GameId | "tournament";
@@ -88,6 +89,7 @@ export const GAMES: Record<GameId, GameMeta> = {
   holdtime: { id: "holdtime", code: "D3", name: "Time Hold", blurb: "Match the glow", how: "Watch how long the dial glows, then hold the button for that long. Three rounds. Lowest average difference wins.", durationMs: D(40000, 40000, 40000), needsMotion: false, hue: "gold", parked: false, better: "lower" },
   swipe: { id: "swipe", code: "D4", name: "Direction Swipe", blurb: "Swipe the safe door", how: "Swipe the arrow sequence. Lengths 4, then 6, then 8. Most correct swipes wins, with a small speed bonus.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   memgrid: { id: "memgrid", code: "D5", name: "Memory Grid", blurb: "Find the gold bars", how: "Memorise the gold bars, then tap where they were. 3x3, then 4x4, then 5x5. Highest accuracy wins. A tie on a round goes to the faster player.", durationMs: D(50000, 50000, 50000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
+  quiz: { id: "quiz", code: "E1", name: "Quiz", blurb: "30 seconds, most correct", how: "General knowledge, four answers each. You have 30 seconds. Most correct answers wins. A tie pays every player on that score.", durationMs: D(30000, 30000, 30000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
 };
 
 export const GAME_LIST: GameMeta[] = GAME_IDS.map((id) => GAMES[id]);

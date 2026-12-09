@@ -1,4 +1,5 @@
 import { ACTIVE_IDS, GAMES, decodeGuesses, encodeGuesses, isActiveId, moneyLayouts, roundDuration, type GameId } from "./party.ts";
+import type { QuizQuestion } from "./quiz.ts";
 
 export const TURN_MS = 45000;
 export const CHEST_GRACE_MS = 15000;
@@ -163,7 +164,11 @@ export type Table = {
   endNote: string;
   auction: Auction | null;
   fortune: FortuneState | null;
-  chest: { id: number; game: GameId; seed: number; startedAt: number; doneAt: number | null; result: string; ready: string[]; playAt: number | null; prize: number | null } | null;
+  chest: { id: number; game: GameId; seed: number; startedAt: number; doneAt: number | null; result: string; ready: string[]; playAt: number | null; prize: number | null; questions?: QuizQuestion[]; quizReports?: Record<string, string[]>; quizWrapped?: boolean; botMarks?: ChestScore[] } | null;
+  /** Question ids already used in this room. Cleared when the whole pool has been seen. */
+  quizSeen: string[];
+  /** Party Chest games just played, most recent first, two deep. */
+  chestRecent: GameId[];
   chestSeq: number;
   chestScores: ChestScore[];
   rolls: number;
@@ -206,7 +211,7 @@ export type Command =
   | { type: "cardConfirm" }
   | { type: "cardPass" }
   | { type: "chestNext" }
-  | { type: "ready" }
+  | { type: "ready"; seen?: string[] }
   | { type: "forfeit" }
   | { type: "again" }
   | { type: "react"; text: string }
@@ -308,6 +313,8 @@ export function emptyTable(hostId: string, name: string, now: number): Table {
     auction: null,
     fortune: null,
     chest: null,
+    quizSeen: [],
+    chestRecent: [],
     chestSeq: 0,
     chestScores: [],
     rolls: 0,
@@ -447,12 +454,17 @@ export function tick(table: Table, now: number, scores: ChestScore[] = [], roll:
     resolveTravel(table, now, Math.random);
     return true;
   }
-  const played = fillBotScores(table, scores, now);
-  scores = played;
-  table.chestScores = scores;
-  if (table.phase === "chest" && table.chest?.playAt && chestReady(table, scores, now)) {
-    awardChest(table, scores, now);
-    return true;
+  // Only the live chest round should take the blob score list. Once the
+  // prize is awarded, later polls must not replace that list with the human
+  // scores alone and hide the bots.
+  if (table.phase === "chest") {
+    const played = fillBotScores(table, scores, now);
+    scores = played;
+    table.chestScores = scores;
+    if (table.chest?.playAt && chestReady(table, scores, now)) {
+      awardChest(table, scores, now);
+      return true;
+    }
   }
   if (table.phase === "chest-done" && table.chest?.doneAt && now - table.chest.doneAt > 20000) {
     chestNext(table, table.hostId, now);
@@ -1019,10 +1031,30 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
   if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} rent to ${owner.name}.`);
 }
 
+export function pickChestGame(pool: readonly GameId[], recent: readonly GameId[], rng: Rng): GameId {
+  if (pool.length === 0) return "fast";
+  const weight = (id: GameId) => (id === recent[0] ? 0.25 : id === recent[1] ? 0.5 : 1);
+  const weights = pool.map(weight);
+  const total = weights.reduce((sum, value) => sum + value, 0);
+  let roll = rng() * total;
+  for (let i = 0; i < pool.length; i += 1) {
+    roll -= weights[i] ?? 0;
+    if (roll < 0) return pool[i] ?? pool[0] ?? "fast";
+  }
+  return pool[pool.length - 1] ?? "fast";
+}
+
+export function nextChestRecent(recent: readonly GameId[], picked: GameId): GameId[] {
+  const previous = recent[0];
+  return previous ? [picked, previous] : [picked];
+}
+
 function beginChest(table: Table, now: number, rng: Rng): void {
   const enabled = (table.settings.chestGames ?? ACTIVE_IDS).filter(isActiveId);
   const pool = enabled.length ? enabled : ACTIVE_IDS;
-  const game = pool[Math.floor(rng() * pool.length)] ?? "fast";
+  const recent = table.chestRecent ?? [];
+  const game = pickChestGame(pool, recent, rng);
+  table.chestRecent = nextChestRecent(recent, game);
   table.chestSeq += 1;
   const prize = CHEST_PRIZES[Math.floor(rng() * CHEST_PRIZES.length)] ?? CHEST_PRIZES[0];
   table.chest = { id: table.chestSeq, game, seed: Math.floor(rng() * 1_000_000_000) || 1, startedAt: now, doneAt: null, result: "", ready: [], playAt: null, prize };
@@ -1603,8 +1635,43 @@ function fillBotScores(table: Table, scores: ChestScore[], now: number): ChestSc
   if (table.phase !== "chest" || !chest?.playAt || now < chest.playAt + 1200) return scores;
   const have = new Set(scores.map((score) => score.playerId));
   const extra = table.seats.filter((seat) => seat.bot && !seat.out && !have.has(seat.id));
+  if (chest.game === "quiz") {
+    const kept = chest.botMarks ?? [];
+    const keptIds = new Set(kept.map((score) => score.playerId));
+    const fresh: ChestScore[] = [];
+    for (const seat of extra) {
+      if (keptIds.has(seat.id) || now < chest.playAt + quizBotDelay(seat.id)) continue;
+      fresh.push(botQuizScore(seat.id, chest.questions?.length ?? 12, Math.random));
+    }
+    if (fresh.length) chest.botMarks = [...kept, ...fresh];
+    const bots = (chest.botMarks ?? []).filter((score) => !have.has(score.playerId));
+    return bots.length ? scores.concat(bots) : scores;
+  }
   if (extra.length === 0) return scores;
   return scores.concat(extra.map((seat) => botChestScore(chest.game, seat.id, Math.random)));
+}
+
+/** Stable 14–26s so a bot's quiz score lands while the 30s round is still going. */
+export function quizBotDelay(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) hash = (Math.imul(hash, 33) + id.charCodeAt(i)) >>> 0;
+  return 14000 + (hash % 12000);
+}
+
+/** A bot answers until the 30s clock runs out. The score is correct answers only, so a tie ignores speed. */
+export function botQuizScore(playerId: string, questionCount: number, rng: Rng): ChestScore {
+  const skill = 0.52 + rng() * 0.26;
+  const gap = 2500 + Math.floor(rng() * 2500);
+  let time = 0;
+  let correct = 0;
+  const total = Math.max(0, Math.floor(questionCount));
+  for (let i = 0; i < total; i += 1) {
+    const step = gap * (0.8 + rng() * 0.4);
+    if (time + step > 30000) break;
+    time += step;
+    if (rng() < skill) correct += 1;
+  }
+  return { playerId, native: correct, text: correct === 1 ? "1 correct" : `${correct} correct` };
 }
 
 export function botChestScore(game: GameId, playerId: string, rng: Rng): ChestScore {

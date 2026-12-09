@@ -81,7 +81,7 @@ export function ipKey(ip: string): string {
 
 export async function readJson(req: Request): Promise<Record<string, unknown> | Response> {
   const raw = await req.text();
-  if (raw.length > 4000) return json({ error: "That request was too big." }, 413);
+  if (raw.length > 48000) return json({ error: "That request was too big." }, 413);
   if (!raw) return {};
   try {
     const body = JSON.parse(raw) as unknown;

@@ -1494,3 +1494,148 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .is-full .dash, .is-full .bug-field { min-height: 100%; }
 .bill { background: transparent !important; padding: 0; }
 .bill img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
+
+/* ================= TV Mode ================= */
+
+/* The TV stage is wide (a laptop on HDMI), not a 480px phone column. */
+body[data-tv="1"] .stage { width: min(1120px, 100%); }
+
+/* --- TV lobby: the room code, huge, so the room can read it --- */
+.tv-lobby { display: flex; flex-direction: column; gap: 14px; }
+.tv-lobby .hero { text-align: center; }
+.tv-lobby .hero h1 { font-size: clamp(72px, 16vw, 150px); letter-spacing: 0.04em; }
+.tv-lobby .players, .tv-lobby .card { width: min(680px, 100%); margin-left: auto; margin-right: auto; }
+.tv-lobby .row { justify-content: center; }
+
+/* --- TV board: no Roll button, no chat, no deeds — the phones do that --- */
+.tv-screen { gap: 6px; }
+.tv-board { gap: 8px; }
+.tv-top { display: flex; align-items: flex-start; gap: 12px; }
+.tv-top .who-stack { flex: 1; min-width: 0; margin-top: 0; margin-bottom: 0; }
+.tv-top-btns { display: flex; gap: 12px; align-items: center; flex: none; padding-top: 6px; }
+.tv-turn { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--bk-disp); font-size: clamp(22px, 3.4vw, 32px); color: var(--bk-gold-hi); margin: 2px 0; animation: tv-turn-in 0.5s ease both; }
+.tv-turn > span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--display); font-size: 16px; font-weight: 800; flex: none; }
+@keyframes tv-turn-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tv-chest-note { text-align: center; font-family: var(--bk-disp); font-size: clamp(24px, 4vw, 40px); color: var(--bk-gold-hi); margin: 2px 0; animation: tv-turn-in 0.5s ease both; }
+.tv-foot { text-align: center; color: rgba(255, 246, 232, 0.9); font-size: 13px; margin: 0 auto; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 4px 12px; width: fit-content; }
+
+/* --- Phone controller: the approved mock-up, exactly ---
+   Dark green felt, gold trim, Playfair Display (wordmark / Roll),
+   Oswald (room code / cash / deed names), Outfit (body / UI). */
+.tv-ctrl {
+  --tv-gold: #c9a45c;
+  --tv-gold-bright: #e8c877;
+  --tv-gold-deep: #9a7a38;
+  --tv-cream: #f3ead6;
+  --tv-ink: #241c12;
+  --tv-muted: #6d5f49;
+  --tv-playfair: "Playfair Display", Georgia, serif;
+  --tv-oswald: "Oswald", "Arial Narrow", sans-serif;
+  --tv-outfit: "Outfit", "Trebuchet MS", sans-serif;
+  background:
+    radial-gradient(120% 55% at 50% 0%, rgba(201, 164, 92, 0.22), transparent 60%),
+    linear-gradient(#1d2a24, #14201b 55%, #0e1712);
+  color: var(--tv-cream);
+  font-family: var(--tv-outfit);
+  padding: 10px 18px 0;
+  gap: 10px;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.tv-ctrl .note { color: var(--tv-cream); }
+.ctrl-head { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.ctrl-me { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.ctrl-me i { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--tv-oswald); font-size: 14px; font-weight: 600; }
+.ctrl-me b { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctrl-money { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.ctrl-money b { font-family: var(--tv-oswald); font-size: 19px; font-weight: 600; letter-spacing: 0.02em; }
+.ctrl-money small { font-size: 11px; color: rgba(243, 234, 214, 0.65); }
+.ctrl-head-btns { display: flex; gap: 6px; flex: none; }
+.ctrl-chat-btn, .ctrl-leave { font-family: var(--tv-outfit); font-size: 13px; font-weight: 700; color: var(--tv-gold-bright); background: transparent; border: 1.5px solid rgba(201, 164, 92, 0.6); border-radius: 9px; padding: 6px 10px; box-shadow: none; }
+.ctrl-standings { display: flex; flex-direction: column; gap: 2px; }
+.ctrl-player { display: flex; align-items: center; gap: 7px; font-size: 13px; padding: 3px 8px; border-radius: 8px; }
+.ctrl-player i { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--tv-oswald); font-size: 12px; font-weight: 600; }
+.ctrl-player b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.ctrl-player .ctrl-cash { font-family: var(--tv-oswald); font-weight: 500; font-size: 15px; }
+.ctrl-player .ctrl-worth { font-size: 12px; color: rgba(243, 234, 214, 0.6); }
+.ctrl-player.is-turn { background: rgba(201, 164, 92, 0.14); }
+.ctrl-player.is-turn b { color: var(--tv-gold-bright); }
+.ctrl-player.is-out { opacity: 0.5; }
+.ctrl-turn { text-align: center; font-family: var(--tv-playfair); font-weight: 700; font-size: 23px; color: var(--tv-gold-bright); margin: 0; }
+.ctrl-turn .ctrl-clock { font-family: var(--tv-oswald); font-weight: 500; font-size: 17px; color: rgba(243, 234, 214, 0.7); margin-left: 10px; }
+.ctrl-main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }
+.ctrl-note { text-align: center; font-size: 15px; line-height: 1.5; color: var(--tv-cream); margin: auto 0; }
+.ctrl-jail { display: flex; flex-direction: column; gap: 10px; margin: auto 0; }
+.ctrl-roll-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 8px 0; }
+.ctrl-dice { display: flex; gap: 12px; justify-content: center; min-height: 64px; }
+.ctrl-dice .die { position: static; transform: none; width: 64px; height: 64px; border-radius: 12px; margin: 0; }
+.ctrl-dice .die .pips i { width: 12px; height: 12px; }
+.ctrl-roll { width: 196px; height: 196px; border: none; border-radius: 50%; font-family: var(--tv-playfair); font-weight: 800; font-size: 34px; color: var(--tv-ink); background: radial-gradient(circle at 36% 30%, #f7e3a1, #d9b45f 55%, #a9853f); box-shadow: 0 0 0 9px rgba(201, 164, 92, 0.16), 0 12px 26px rgba(0, 0, 0, 0.45); }
+.ctrl-roll:active { transform: scale(0.97); }
+.ctrl-roll.is-off { filter: grayscale(0.85) brightness(0.62); }
+.ctrl-roll-hint { text-align: center; font-size: 14px; color: rgba(243, 234, 214, 0.75); margin: 0; }
+.ctrl-gold-btn, .ctrl-ghost-btn { flex: 1; min-height: 48px; font-family: var(--tv-outfit); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 10px; padding: 12px 14px; }
+.ctrl-gold-btn { background: linear-gradient(#f7e3a1, #d9b45f); color: var(--tv-ink); border: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+.ctrl-ghost-btn { background: transparent; color: var(--tv-gold-bright); border: 2px solid rgba(201, 164, 92, 0.65); box-shadow: none; }
+.ctrl-gold-btn:disabled, .ctrl-ghost-btn:disabled { opacity: 0.45; }
+.ctrl-chest { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ctrl-chest .card { margin: auto 0; }
+.ctrl-result { text-align: center; display: flex; flex-direction: column; gap: 10px; margin: auto 0; }
+.ctrl-result h2 { font-family: var(--tv-playfair); font-weight: 700; font-size: 24px; color: var(--tv-gold-bright); margin: 0; }
+.ctrl-result .ctrl-gold-btn { flex: none; }
+
+/* Deeds fanned and tucked along the bottom edge — exactly as mocked:
+   96x128px mini-deeds, 5deg fan steps, bottom -46px. */
+.ctrl-fan { position: relative; height: 82px; flex: none; margin: 0 -18px; }
+.ctrl-mini-deed { position: absolute; bottom: -46px; width: 96px; height: 128px; border: none; padding: 0; background: linear-gradient(#fffdf4, #f6efdb); border-radius: 8px 8px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4); display: flex; flex-direction: column; align-items: stretch; text-align: center; cursor: pointer; overflow: hidden; }
+.ctrl-mini-band { height: 26px; flex: none; }
+.ctrl-mini-name { font-family: var(--tv-oswald); font-weight: 600; font-size: 15px; line-height: 1.1; color: var(--tv-ink); padding: 5px 4px 0; }
+.ctrl-mini-price { font-family: var(--tv-oswald); font-weight: 500; font-size: 13px; color: var(--tv-muted); }
+.ctrl-mini-builds { font-size: 9px; font-weight: 700; color: var(--tv-gold-deep); letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Chat opens over the controller (its own screen in the mock-ups). */
+.ctrl-chat { position: absolute; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(14, 23, 18, 0.97); border-top: 2px solid var(--tv-gold); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.ctrl-chat-close { align-self: flex-end; font-family: var(--tv-outfit); font-size: 13px; font-weight: 700; color: var(--tv-gold-bright); background: transparent; border: none; box-shadow: none; padding: 2px 4px; }
+
+/* The full title deed, sliding up from the bottom (.48s, same easing). */
+.ctrl-sheet-wrap { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
+.ctrl-scrim { position: absolute; inset: 0; background: rgba(4, 6, 5, 0.62); border: none; padding: 0; box-shadow: none; animation: scrim-in 0.3s ease both; }
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+.ctrl-sheet { position: relative; background: linear-gradient(#fffdf4, #f6efdb); border-radius: 16px 16px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5); max-height: 88%; overflow-y: auto; animation: sheet-up 0.48s cubic-bezier(0.32, 1.25, 0.4, 1) both; }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.ctrl-deed { border-radius: 10px; overflow: hidden; background: linear-gradient(#fffdf4, #f6efdb); box-shadow: inset 0 0 0 1px #c9a45c, inset 0 0 0 5px #fffdf4, inset 0 0 0 6px #c9a45c; }
+.ctrl-deed-band { padding: 10px 12px 8px; text-align: center; color: #fff; display: flex; flex-direction: column; gap: 2px; }
+.ctrl-deed-band span { font-size: 9.5px; letter-spacing: 0.34em; text-transform: uppercase; font-weight: 600; opacity: 0.9; }
+.ctrl-deed-band strong { font-family: var(--tv-oswald); font-weight: 600; font-size: 24px; letter-spacing: 0.02em; line-height: 1.1; }
+.ctrl-deed-body { padding: 10px 14px 12px; color: var(--tv-ink); display: flex; flex-direction: column; gap: 8px; }
+.ctrl-deed-price { font-family: var(--tv-oswald); font-weight: 500; font-size: 18px; text-align: center; margin: 0; }
+.ctrl-rents { width: 100%; border-collapse: collapse; font-size: 12.8px; color: var(--tv-ink); }
+.ctrl-rents td { padding: 3px 0; border-bottom: 1px dotted #c9a45c; }
+.ctrl-rents tr:last-child td { border-bottom: none; }
+.ctrl-rents td:last-child { text-align: right; font-family: var(--tv-oswald); font-weight: 500; }
+.ctrl-deed-note { font-size: 13px; color: var(--tv-muted); text-align: center; margin: 0; }
+.ctrl-deed-costs { font-size: 13px; text-align: center; margin: 0; }
+.ctrl-deed-fine { font-size: 9px; color: var(--tv-muted); text-align: center; margin: 0; line-height: 1.4; }
+.ctrl-sheet-btns { display: flex; gap: 8px; }
+.ctrl-sheet-confirm { text-align: center; color: var(--tv-ink); }
+.ctrl-sheet-confirm p { margin: 0 0 10px; font-size: 16px; font-weight: 700; }
+
+/* Auction and Fortune panels on the controller. */
+.ctrl-auction, .ctrl-card { display: flex; flex-direction: column; gap: 10px; margin: auto 0; }
+.ctrl-auction h2, .ctrl-card h2 { font-family: var(--tv-playfair); font-weight: 700; font-size: 24px; color: var(--tv-gold-bright); margin: 0; text-align: center; }
+.ctrl-auction .eyebrow, .ctrl-card .eyebrow { text-align: center; }
+.ctrl-pick-list { display: flex; flex-direction: column; gap: 8px; }
+.ctrl-pick-row { display: flex; align-items: center; gap: 10px; background: linear-gradient(#fffdf4, #f6efdb); color: var(--tv-ink); border: 2px solid transparent; border-radius: 10px; padding: 8px 10px; text-align: left; font-family: var(--tv-outfit); font-size: 15px; font-weight: 600; box-shadow: none; }
+.ctrl-pick-row.is-pick { border-color: var(--tv-gold); box-shadow: 0 0 0 2px rgba(201, 164, 92, 0.4); }
+.ctrl-pick-band { width: 10px; height: 34px; border-radius: 4px; flex: none; }
+.ctrl-pick-name { flex: 1; min-width: 0; font-family: var(--tv-oswald); font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctrl-pick-builds { font-size: 11px; color: var(--tv-gold-deep); font-weight: 700; }
+.ctrl-pick-price { font-family: var(--tv-oswald); font-weight: 600; font-size: 16px; }
+.ctrl-group-name { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin: 10px 0 4px; }
+.ctrl-group-name span { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.ctrl-swap { display: flex; gap: 10px; align-items: stretch; }
+.ctrl-swap-card { flex: 1; min-width: 0; background: linear-gradient(#fffdf4, #f6efdb); border: 2px solid var(--tv-gold); border-radius: 10px; padding: 0 0 10px; display: flex; flex-direction: column; gap: 2px; align-items: center; color: var(--tv-ink); font-family: var(--tv-outfit); box-shadow: none; }
+.ctrl-swap-band { height: 22px; width: 100%; border-radius: 8px 8px 0 0; flex: none; }
+.ctrl-swap-card b { font-family: var(--tv-oswald); font-weight: 600; font-size: 18px; }
+.ctrl-swap-card span { font-size: 13px; color: var(--tv-muted); }
+.ctrl-swap-badge { align-self: center; background: var(--tv-gold); color: var(--tv-ink); font-family: var(--tv-oswald); font-weight: 600; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; padding: 4px 8px; border-radius: 20px; flex: none; }

@@ -5,6 +5,18 @@ import "@fontsource/nunito/latin-700.css";
 import "@fontsource/marcellus/latin-400.css";
 import "@fontsource/spline-sans-mono/latin-500.css";
 import "@fontsource/spline-sans-mono/latin-700.css";
+// TV Mode controller fonts (the approved mock-up type): Playfair Display for
+// the wordmark and the Roll button, Oswald for the room code, cash and deed
+// names, Outfit for the body and UI.
+import "@fontsource/playfair-display/latin-700.css";
+import "@fontsource/playfair-display/latin-800.css";
+import "@fontsource/oswald/latin-500.css";
+import "@fontsource/oswald/latin-600.css";
+import "@fontsource/outfit/latin-400.css";
+import "@fontsource/outfit/latin-500.css";
+import "@fontsource/outfit/latin-600.css";
+import "@fontsource/outfit/latin-700.css";
+import "@fontsource/outfit/latin-800.css";
 import { GAME_NAME } from "./shared/party.ts";
 import "./styles.css";
 import App from "./App.tsx";

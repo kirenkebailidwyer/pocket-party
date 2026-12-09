@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { actTable, ApiError, createRoom, joinRoom } from "../api.ts";
+import { actTable, ApiError, createRoom, createTvRoom, joinRoom } from "../api.ts";
 import { MuteButton } from "../components/ui.tsx";
 import { press } from "../feedback.ts";
 import { ACTIVE_IDS, normalizeCode } from "../shared/party.ts";
 
-type Panel = "menu" | "single" | "create" | "join" | "rules";
+type Panel = "menu" | "single" | "create" | "join" | "rules" | "tv";
 
 export function Home({
   initialCode,
@@ -15,7 +15,7 @@ export function Home({
 }: {
   initialCode: string;
   playerId: string;
-  onRoom: (code: string, name: string) => void;
+  onRoom: (code: string, name: string, tv?: boolean) => void;
   onPrivacy: () => void;
   onTest: () => void;
 }) {
@@ -23,7 +23,7 @@ export function Home({
   const [name, setName] = useState("");
   const [code, setCode] = useState(initialCode);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"create" | "join" | "bots" | "">("");
+  const [busy, setBusy] = useState<"create" | "join" | "bots" | "tv" | "">("");
   const [bots, setBots] = useState(panel === "create" ? 0 : 1);
   // God mode (dev only): title tap -> confirm box -> pick bots -> straight
   // into a game with god mode on. "off" | "confirm" | "setup".
@@ -58,6 +58,23 @@ export function Home({
       onRoom(data.room.code, name.trim());
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Couldn't open a room.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  // TV Mode: this laptop is the TV screen — no seat, no colour, it only
+  // watches. Up to 6 players join from their phones with the room code and
+  // play from the phone controller. Settings stay on this screen.
+  async function createTv() {
+    setError("");
+    setBusy("tv");
+    try {
+      const data = await createTvRoom(playerId);
+      if (!data.room) throw new ApiError(500, "Couldn't open a TV room.");
+      onRoom(data.room.code, "TV", true);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Couldn't open a TV room.");
     } finally {
       setBusy("");
     }
@@ -123,6 +140,7 @@ export function Home({
             <button type="button" className="menu-btn" data-testid="menu-single" onClick={() => { press(); setBots(1); setError(""); setPanel("single"); }}>Single player</button>
             <button type="button" className="menu-btn" data-testid="menu-create" onClick={() => { press(); setBots(0); setError(""); setPanel("create"); }}>Create game</button>
             <button type="button" className="menu-btn" data-testid="menu-join" onClick={() => { press(); setError(""); setPanel("join"); }}>Join game</button>
+            <button type="button" className="menu-btn" data-testid="menu-tv" onClick={() => { press(); setError(""); setPanel("tv"); }}>TV Mode</button>
             <button type="button" className="menu-btn" data-testid="menu-rules" onClick={() => { press(); setPanel("rules"); }}>How to play</button>
           </div>
           <div className="menu-links">
@@ -194,6 +212,16 @@ export function Home({
           </label>
           <button type="button" className="menu-btn" data-testid="join-go" disabled={busy !== ""} onClick={() => { press(); void join(); }}>
             {busy === "join" ? "Joining…" : "Join"}
+          </button>
+        </section>
+      ) : null}
+      {panel === "tv" ? (
+        <section className="card stack">
+          <h2>TV Mode</h2>
+          <p>Put this screen on the TV — plug the laptop in with HDMI. You are the screen: you don&rsquo;t play, you just watch the board.</p>
+          <p>Up to 6 players join from their phones with the room code and play from the phone controller. You set the table and start the game from here.</p>
+          <button type="button" className="menu-btn" data-testid="create-tv" disabled={busy !== ""} onClick={() => { press(); void createTv(); }}>
+            {busy === "tv" ? "Opening…" : "Create TV game"}
           </button>
         </section>
       ) : null}

@@ -41,6 +41,7 @@ import { DICE_3D, THROW_MS, type Flick } from "../dice/timing.ts";
 import { ACTIVE_IDS, GAMES, type GameId } from "../shared/party.ts";
 import { loadQuizSeen, loadSeen } from "../shared/quiz.ts";
 import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
+import { ControllerScreen } from "./Controller.tsx";
 
 const BoardDie = DICE_3D
   ? lazy(() => import("../dice/board-die.tsx").then((mod) => ({ default: mod.BoardDie })))
@@ -253,6 +254,12 @@ export function TableScreen({
   if (!room || !table) return <div className="screen"><p className="note">Opening the table…</p></div>;
 
   const me = table.seats.find((seat) => seat.id === playerId) ?? null;
+  // TV Mode: a player seat in a TV room plays from the phone controller —
+  // no board on the phone. (The lobby and the game-over card stay the same
+  // as the normal game; the TV host screen renders the board instead.)
+  if (table.tv && me && table.phase !== "lobby" && table.phase !== "over") {
+    return <ControllerScreen code={code} playerId={playerId} choice={choice} onChoice={onChoice} sample={sample} live={live} onExit={onExit} />;
+  }
   const holdingDie = DICE_3D && !view.toss && !view.animating && !!me && room.table.phase === "turn" && me.jail === 0 && canAct(room.table, me.id) && Date.now() >= speakUntil;
 
   return (
@@ -435,7 +442,7 @@ export function TableScreen({
   );
 }
 
-function Standing({ room, activeId = "", now = 0, timer = null, pickIds = [], onPickSeat, hold = false }: { room: SavedRoom; activeId?: string; now?: number; timer?: number | null; pickIds?: string[]; onPickSeat?: (id: string) => void; hold?: boolean }) {
+export function Standing({ room, activeId = "", now = 0, timer = null, pickIds = [], onPickSeat, hold = false }: { room: SavedRoom; activeId?: string; now?: number; timer?: number | null; pickIds?: string[]; onPickSeat?: (id: string) => void; hold?: boolean }) {
   const [pops, setPops] = useState<Record<string, { amount: number; key: number }>>({});
   const prev = useRef<Record<string, number> | null>(null);
   const cashKey = room.table.seats.map((seat) => `${seat.id}:${seat.cash}`).join("|");
@@ -532,7 +539,7 @@ function ReactionBar({ cooling, onReact }: { cooling: boolean; onReact: (text: s
   );
 }
 
-function ChatBar({ messages, seats, meId, onSend }: { messages: ChatMsg[]; seats: Seat[]; meId: string; onSend: (text: string) => void }) {
+export function ChatBar({ messages, seats, meId, onSend }: { messages: ChatMsg[]; seats: Seat[]; meId: string; onSend: (text: string) => void }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [popup, setPopup] = useState<ChatMsg | null>(null);
@@ -663,7 +670,7 @@ function BoardLife() {
   );
 }
 
-function WorthChart({ seats }: { seats: Seat[] }) {
+export function WorthChart({ seats }: { seats: Seat[] }) {
   const series = seats.map((seat) => (seat.worthLog?.length ? seat.worthLog : [0]));
   const notes = seats.map((seat) => seat.worthNote ?? []);
   const width = 320;
@@ -716,7 +723,7 @@ function WorthChart({ seats }: { seats: Seat[] }) {
   );
 }
 
-function Confetti() {
+export function Confetti() {
   const bits = ["#ff5a5a", "#3c9dff", "#ffc247", "#3dbe6e", "#fff6e8"];
   return (
     <div className="confetti" aria-hidden="true">
@@ -727,7 +734,7 @@ function Confetti() {
   );
 }
 
-function Lobby({
+export function Lobby({
   room,
   me,
   busy,
@@ -768,7 +775,7 @@ function Lobby({
       <header className="hero slim">
         <p className="eyebrow">Table</p>
         <h1 data-testid="room-code">{room.code}</h1>
-        <p>{room.table.seats.some((seat) => seat.bot) ? "Bots play with you on this phone." : "Share this code. 2 to 4 players."}</p>
+        <p>{room.table.seats.some((seat) => seat.bot) ? "Bots play with you on this phone." : room.table.tv ? "Share this code. Up to 6 players." : "Share this code. 2 to 4 players."}</p>
       </header>
       <div className="row">
         <button type="button" className="ghost" data-testid="share-room" onClick={() => onShare("share")}>Share</button>
@@ -780,8 +787,11 @@ function Lobby({
           <li key={seat.id}><span className="swatch" style={{ background: seat.hue }} />{seat.name}<small>{seat.id === room.hostId ? "Host" : seat.bot ? "Bot" : "Player"}</small></li>
         ))}
       </ul>
-      <p>Your colour</p>
-      <div className="chips" data-testid="color-picker">
+      {/* No colour picker for a viewer with no seat (the TV host screen). */}
+      {mySeat ? (
+        <>
+          <p>Your colour</p>
+          <div className="chips" data-testid="color-picker">
         {COUNTER_COLORS.map((color) => {
           const mine = mySeat?.hue === color.hue;
           const taken = room.table.seats.some((seat) => seat.hue === color.hue && seat.id !== me);
@@ -797,7 +807,9 @@ function Lobby({
             >{color.label}</button>
           );
         })}
-      </div>
+          </div>
+        </>
+      ) : null}
       {host ? (
         <section className="card stack" data-testid="table-setup">
           <h2>Before you start</h2>
@@ -1028,7 +1040,7 @@ function PrizeReel({ prize, playAt, now }: { prize: number; playAt: number; now:
   );
 }
 
-function ChestPlay({
+export function ChestPlay({
   room,
   playerId,
   choice,
@@ -1124,9 +1136,11 @@ function ChestPlay({
   );
 }
 
-function canAct(table: SavedRoom["table"], playerId: string): boolean {
+export function canAct(table: SavedRoom["table"], playerId: string): boolean {
   if (table.phase === "auction" && table.auction) {
     if (table.auction.step === "partner") return table.auction.partnerId === playerId;
+    // TV Mode: at the accept step the partner (Player B) decides, not the lander.
+    if (table.auction.step === "accept" && table.auction.acceptBy === "partner") return table.auction.partnerId === playerId;
     return table.auction.landerId === playerId;
   }
   if (table.phase === "debt") return table.dues[0]?.from === playerId;
@@ -1151,7 +1165,7 @@ function randomFlick(): Flick {
   return { x: Math.cos(angle) * power, y: Math.sin(angle) * power, seed: Math.floor(Math.random() * 1_000_000_000) };
 }
 
-function useBoardView(server: Table | null): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; dieFace2: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null; fly: { seatId: string; from: number; to: number; p: number; hue: string } | null } {
+export function useBoardView(server: Table | null): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; dieFace2: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null; fly: { seatId: string; from: number; to: number; p: number; hue: string } | null } {
   const [table, setTable] = useState<Table | null>(null);
   const [tumbling, setTumbling] = useState(false);
   const [animating, setAnimating] = useState(false);
@@ -1299,7 +1313,7 @@ function pendingMoves(prev: Table | null, next: Table, seenN: number): Move[] {
 /** Text-only announcements (no picture) pop up as a speech bubble from the
  *  property or space the player landed on, then disappear. Announcements
  *  with a picture stay as the central BankBubble. */
-function SpaceBubble({ table }: { table: Table }) {
+export function SpaceBubble({ table }: { table: Table }) {
   const [line, setLine] = useState("");
   const seen = useRef("");
   const latest = table.log[0] ?? "";
@@ -1337,7 +1351,7 @@ function SpaceBubble({ table }: { table: Table }) {
   );
 }
 
-function BankBubble({ table }: { table: Table }) {
+export function BankBubble({ table }: { table: Table }) {
   const [line, setLine] = useState("");
   const seen = useRef("");
   const latest = table.log[0] ?? "";
@@ -1680,7 +1694,7 @@ function AuctionCard({ index, testid }: { index: number | null; testid: string }
   );
 }
 
-function AuctionWindow({ room }: { room: SavedRoom }) {
+export function AuctionWindow({ room }: { room: SavedRoom }) {
   const auction = room.table.auction;
   if (!auction) return null;
   // Left slot is always the lander's offer, right slot the partner's.
@@ -1697,7 +1711,7 @@ function AuctionWindow({ room }: { room: SavedRoom }) {
   );
 }
 
-function SwapAnim({ left, right }: { left: number; right: number }) {
+export function SwapAnim({ left, right }: { left: number; right: number }) {
   return (
     <div className="swap-anim" data-testid="swap-anim" aria-hidden="true">
       <div className="swap-card is-left"><AuctionCard index={left} testid="swap-card-left" /></div>
@@ -1736,7 +1750,7 @@ function AuctionDock({ room, me, busy, onSend }: { room: SavedRoom; me: string; 
 /** A Fortune travel flies the counter straight to its square: a straight
  *  line across the board, arcing up (bigger, fastest in the middle) and
  *  slowing as it lands, with a shadow gliding along the board underneath. */
-function FlyToken({ fly }: { fly: { seatId: string; from: number; to: number; p: number; hue: string } }) {
+export function FlyToken({ fly }: { fly: { seatId: string; from: number; to: number; p: number; hue: string } }) {
   const fromCell = spotCell(fly.from);
   const toCell = spotCell(fly.to);
   const fromX = ((fromCell.column - 0.5) / 9) * 100;
@@ -1761,7 +1775,7 @@ function FlyToken({ fly }: { fly: { seatId: string; from: number; to: number; p:
   );
 }
 
-function Tiles({ room, positions, pulse, flyingId, onPick }: { room: SavedRoom; positions: Record<string, number>; pulse: Set<number>; flyingId: string | null; onPick: (index: number) => void }) {
+export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: SavedRoom; positions: Record<string, number>; pulse: Set<number>; flyingId: string | null; onPick: (index: number) => void }) {
   const seats = room.table.seats;
   return (
     <>
@@ -1808,7 +1822,7 @@ function Tiles({ room, positions, pulse, flyingId, onPick }: { room: SavedRoom; 
   );
 }
 
-function Die({ face, tumbling, color, testId }: { face: number | null; tumbling: boolean; color?: string; testId?: string }) {
+export function Die({ face, tumbling, color, testId }: { face: number | null; tumbling: boolean; color?: string; testId?: string }) {
   const [shown, setShown] = useState(face ?? 1);
   useEffect(() => {
     if (!tumbling) {
@@ -1840,7 +1854,7 @@ const PIPS: Record<number, [number, number][]> = {
   6: [[0, 0], [0, 2], [1, 0], [1, 2], [2, 0], [2, 2]],
 };
 
-function ScoreReveal({ table }: { table: Table }) {
+export function ScoreReveal({ table }: { table: Table }) {
   const scores = table.chestScores;
   const game = table.chest?.game ?? "fast";
   const better = GAMES[game].better;
@@ -1925,7 +1939,7 @@ type ErrorBoundaryState = { message: string | null };
 
 // If anything inside the table screen throws, show a way back instead of
 // a blank, stuck screen.
-class TableErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+export class TableErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { message: null };
   static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
     return { message: error instanceof Error ? error.message : "Something went wrong." };

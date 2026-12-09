@@ -47,6 +47,16 @@ export function createRoom(name: string, playerId: string, bots = 0): Promise<Ta
   return post("/api/rooms", { action: "create", name, playerId, bots });
 }
 
+// TV Mode: create a room hosted by a screen — no seat, no bots, up to 6 players.
+export function createTvRoom(playerId: string): Promise<TableResponse> {
+  return post("/api/rooms", { action: "create", playerId, tv: true });
+}
+
+// TV Mode: (re)attach a screen to a TV room without taking a seat.
+export function watchRoom(code: string, playerId: string): Promise<TableResponse> {
+  return post("/api/rooms", { action: "watch", code, playerId });
+}
+
 export function joinRoom(code: string, name: string, playerId: string): Promise<TableResponse> {
   return post("/api/rooms", { action: "join", code, name, playerId });
 }

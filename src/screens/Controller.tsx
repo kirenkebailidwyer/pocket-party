@@ -1,0 +1,773 @@
+// TV Mode — the phone controller. A player in a TV room plays from here:
+// cash and score, a big Roll button on your go, property deeds fanned along
+// the bottom (tap one and the full deed slides up), Buy/Pass, build/sell,
+// chat, the auction picking flow, and Party Chest full-screen. The board
+// itself lives on the TV. The look is the approved TV-mode mock-up, exactly:
+// dark green felt, gold trim, Playfair/Oswald/Outfit, Monopoly title deeds.
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import type { MutableRefObject } from "react";
+import { ApiError, actTable, leaveRoom, pollTable, submitChestScore } from "../api.ts";
+import { Cash, CashLine } from "../components/cash.tsx";
+import { press } from "../feedback.ts";
+import type { MotionChoice, MotionSample } from "../motion.ts";
+import {
+  GROUP_INK,
+  PUBLIC_RENT,
+  SPACES,
+  TURN_MS,
+  buildChoices,
+  cardTargets,
+  netWorth,
+  propertyCount,
+  saleValue,
+  type Command,
+  type Lot,
+  type SavedRoom,
+  type Seat,
+  type Space,
+} from "../shared/board.ts";
+import { loadQuizSeen, loadSeen } from "../shared/quiz.ts";
+import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
+import { ChatBar, ChestPlay, Die, ScoreReveal, canAct } from "./Table.tsx";
+
+// Deed band colours, exactly as mocked: Monopoly-style colours per
+// property (London and Radlett are dark blue, like Mayfair and Park Lane).
+// Anything the mock-up didn't draw falls back to the board's group colour,
+// and publics fall back to the mock-up's gold.
+const DEED_BAND: Record<string, string> = {
+  Tokyo: "#c1272d",
+  Paris: "#1e7a46",
+  "Hong Kong": "#e07b24",
+  London: "#20386e",
+  Radlett: "#20386e",
+  "M&S": "#d9a514",
+};
+function deedBand(space: Space): string {
+  if (DEED_BAND[space.name]) return DEED_BAND[space.name];
+  if (space.kind === "city") return GROUP_INK[space.group];
+  return "#d9a514";
+}
+
+type Priced = Extract<Space, { kind: "city" | "public" }>;
+type Sheet = { kind: "wallet" | "buy" | "view"; index: number } | null;
+
+export function ControllerScreen({
+  code,
+  playerId,
+  choice,
+  onChoice,
+  sample,
+  live,
+  onExit,
+}: {
+  code: string;
+  playerId: string;
+  choice: MotionChoice;
+  onChoice: (choice: Exclude<MotionChoice, "unknown">) => void;
+  sample: MutableRefObject<MotionSample>;
+  live: boolean;
+  onExit: () => void;
+}) {
+  const [room, setRoom] = useState<SavedRoom | null>(null);
+  const [error, setError] = useState("");
+  const [fatal, setFatal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [sellConfirm, setSellConfirm] = useState<{ index: number; kind: "sell" | "sellBuilding" } | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const sent = useRef("");
+  const maxRolls = useRef(0);
+  const maxRev = useRef(0);
+  const applyRoom = (incoming: SavedRoom | null) => {
+    if (!incoming) return;
+    const incomingRev = incoming.table.rev ?? 0;
+    if (incomingRev < maxRev.current) return;
+    maxRev.current = incomingRev;
+    const incomingRolls = incoming.table.rolls ?? 0;
+    const incomingMoves = incoming.table.moves ?? [];
+    if (incomingRolls === 0 && incomingMoves.length === 0 && maxRolls.current > 0) {
+      maxRolls.current = 0;
+      setRoom(incoming);
+      return;
+    }
+    if (incomingRolls < maxRolls.current) return;
+    maxRolls.current = incomingRolls;
+    setRoom(incoming);
+  };
+
+  useEffect(() => {
+    let dead = false;
+    let timer = 0;
+    const tick = async () => {
+      try {
+        const data = await pollTable(code, playerId);
+        if (dead) return;
+        if (data.room) {
+          applyRoom(data.room);
+          setOffset(data.serverNow - Date.now());
+        }
+        setError("");
+      } catch (caught) {
+        if (dead) return;
+        if (caught instanceof ApiError && (caught.status === 404 || caught.status === 410)) {
+          setFatal(caught.message);
+          return;
+        }
+        setError(caught instanceof Error ? caught.message : "Reconnecting…");
+      }
+      if (!dead) timer = window.setTimeout(() => void tick(), 1000);
+    };
+    void tick();
+    return () => {
+      dead = true;
+      window.clearTimeout(timer);
+    };
+  }, [code, playerId]);
+
+  const sending = useRef(false);
+  async function send(command: Command) {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await actTable(code, playerId, command);
+      if (data.room) {
+        applyRoom(data.room);
+        setOffset(data.serverNow - Date.now());
+      }
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "That didn't work.");
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (fatal) {
+    return (
+      <div className="screen">
+        <section className="card stack">
+          <h2>Room closed</h2>
+          <p>{fatal}</p>
+          <button type="button" className="primary" onClick={onExit}>Home</button>
+        </section>
+      </div>
+    );
+  }
+  if (!room) return <div className="screen tv-ctrl"><p className="note">Opening your controller…</p></div>;
+  const table = room.table;
+  const me = table.seats.find((seat) => seat.id === playerId) ?? null;
+  if (!me) return <div className="screen tv-ctrl"><p className="note">You&rsquo;re not at this table.</p></div>;
+
+  return (
+    <ControllerBody
+      room={room}
+      me={me}
+      playerId={playerId}
+      code={code}
+      busy={busy}
+      error={error}
+      offset={offset}
+      sheet={sheet}
+      setSheet={setSheet}
+      sellConfirm={sellConfirm}
+      setSellConfirm={setSellConfirm}
+      chatOpen={chatOpen}
+      setChatOpen={setChatOpen}
+      choice={choice}
+      onChoice={onChoice}
+      sample={sample}
+      live={live}
+      sent={sent}
+      onSend={(command) => void send(command)}
+      onExit={onExit}
+    />
+  );
+}
+
+function ControllerBody({
+  room,
+  me,
+  playerId,
+  code,
+  busy,
+  error,
+  offset,
+  sheet,
+  setSheet,
+  sellConfirm,
+  setSellConfirm,
+  chatOpen,
+  setChatOpen,
+  choice,
+  onChoice,
+  sample,
+  live,
+  sent,
+  onSend,
+  onExit,
+}: {
+  room: SavedRoom;
+  me: Seat;
+  playerId: string;
+  code: string;
+  busy: boolean;
+  error: string;
+  offset: number;
+  sheet: Sheet;
+  setSheet: Dispatch<SetStateAction<Sheet>>;
+  sellConfirm: { index: number; kind: "sell" | "sellBuilding" } | null;
+  setSellConfirm: (value: { index: number; kind: "sell" | "sellBuilding" } | null) => void;
+  chatOpen: boolean;
+  setChatOpen: (open: boolean) => void;
+  choice: MotionChoice;
+  onChoice: (choice: Exclude<MotionChoice, "unknown">) => void;
+  sample: MutableRefObject<MotionSample>;
+  live: boolean;
+  sent: { current: string };
+  onSend: (command: Command) => void;
+  onExit: () => void;
+}) {
+  const table = room.table;
+  const turnSeat = table.seats[table.turn] ?? null;
+  const myTurn = turnSeat?.id === me.id;
+  const owned = SPACES.map((space, index) => ({ space, index, lot: table.lots[index] })).filter(
+    (item): item is { space: Priced; index: number; lot: Lot } =>
+      item.lot?.owner === me.id && (item.space.kind === "city" || item.space.kind === "public"),
+  );
+  const canRoll = table.phase === "turn" && myTurn && me.jail === 0 && canAct(table, me.id) && !table.locked && !table.pendingTravel;
+  const jailed = me.justJailed && me.jail > 0 && !table.locked;
+  const buyIndex = table.phase === "buy" && myTurn && canAct(table, me.id) ? me.pos : null;
+  const due = table.dues[0];
+  const secs = table.phase === "chest" || table.phase === "lobby" || table.phase === "over"
+    ? null
+    : Math.max(0, Math.ceil((1 - (Date.now() + offset - table.turnStartedAt) / TURN_MS) * (TURN_MS / 1000)));
+  const clock = secs == null ? "" : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+
+  // Landing on a property slides its deed up with Buy/Pass.
+  useEffect(() => {
+    if (buyIndex != null) setSheet({ kind: "buy", index: buyIndex });
+    else setSheet((current) => (current?.kind === "buy" ? null : current));
+  }, [buyIndex]);
+  // A fresh sheet starts without a sell confirm showing.
+  useEffect(() => {
+    setSellConfirm(null);
+  }, [sheet?.kind, sheet?.index]);
+
+  const openWallet = (index: number) => {
+    press();
+    setSheet({ kind: "wallet", index });
+  };
+
+  return (
+    <div className="screen tv-ctrl" data-testid="controller">
+      <div className="ctrl-head">
+        <span className="ctrl-me">
+          <i style={{ background: me.hue }}>{me.name.slice(0, 1)}</i>
+          <b>{me.name}</b>
+        </span>
+        <span className="ctrl-money">
+          <b><Cash value={me.cash} /></b>
+          <small>worth <Cash value={netWorth(table, me)} /></small>
+        </span>
+        <span className="ctrl-head-btns">
+          <button type="button" className="ctrl-chat-btn" data-testid="ctrl-chat-btn" onClick={() => { press(); setChatOpen(!chatOpen); }}>Chat</button>
+          <button type="button" className="ctrl-leave" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Leave</button>
+        </span>
+      </div>
+
+      <div className="ctrl-standings" data-testid="ctrl-standings">
+        {table.seats.map((seat) => (
+          <span key={seat.id} className={`ctrl-player${seat.id === turnSeat?.id ? " is-turn" : ""}${seat.id === me.id ? " is-me" : ""}${seat.out ? " is-out" : ""}`}>
+            <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i>
+            <b>{seat.name}{seat.out ? " · out" : ""}</b>
+            <span className="ctrl-cash"><Cash value={seat.cash} /></span>
+            <span className="ctrl-worth"><Cash value={netWorth(table, seat)} /></span>
+          </span>
+        ))}
+      </div>
+
+      <p className="ctrl-turn" data-testid="ctrl-turn">
+        {table.phase === "chest" ? "Party Chest" : table.phase === "chest-done" ? "Party Chest result" : table.phase === "auction" ? "Auction" : myTurn ? "Your go" : `${turnSeat?.name ?? "Someone"}’s go`}
+        {clock ? <span className="ctrl-clock">{clock}</span> : null}
+      </p>
+
+      {error ? <p className="error"><CashLine text={error} /></p> : null}
+
+      <div className="ctrl-main">
+        {me.out ? (
+          <p className="note">You&rsquo;re out of the game — the board is on the TV.</p>
+        ) : table.phase === "chest" ? (
+          <div className="ctrl-chest">
+            <ChestPlay
+              room={room}
+              playerId={playerId}
+              choice={choice}
+              onChoice={onChoice}
+              sample={sample}
+              live={live}
+              sent={sent}
+              offset={offset}
+              onReady={() => {
+                const chest = room.table.chest;
+                void onSend({ type: "ready", seen: chest?.game === "spelling" ? loadSeen(SPELLING_SEEN_KEY) : loadQuizSeen() });
+              }}
+              onScored={(outcome) => {
+                void submitChestScore(code, playerId, { native: Number(outcome.native), text: outcome.text }).catch(() => undefined);
+              }}
+            />
+          </div>
+        ) : table.phase === "chest-done" ? (
+          <div className="ctrl-result" data-testid="chest-result">
+            <p className="eyebrow">Party Chest</p>
+            <h2><CashLine text={table.chest?.result || "Party Chest"} /></h2>
+            {table.chest?.prize ? <p data-testid="chest-prize">Prize: <Cash value={table.chest.prize} /></p> : null}
+            <ScoreReveal table={table} />
+            <button type="button" className="ctrl-gold-btn" data-testid="chest-next" disabled={busy} onClick={() => { press(); onSend({ type: "chestNext" }); }}>Back to the board</button>
+          </div>
+        ) : table.phase === "auction" && table.auction ? (
+          <AuctionPanel room={room} me={me} busy={busy} onSend={onSend} onViewDeed={(index) => { press(); setSheet({ kind: "view", index }); }} />
+        ) : table.phase === "card" && table.fortune && "kind" in table.fortune ? (
+          <CardPanel room={room} me={me} busy={busy} onSend={onSend} />
+        ) : table.phase === "debt" ? (
+          <div className="ctrl-note" data-testid="debt-note">
+            {due?.from === me.id ? <>Sell something to cover <Cash value={due.amount} /> — tap a deed below.</> : "Waiting on a sale."}
+          </div>
+        ) : table.phase === "buy" && buyIndex != null ? (
+          <div className="ctrl-note">Your deed is below — buy it or pass.</div>
+        ) : jailed ? (
+          <div className="ctrl-jail" data-testid="jail-panel">
+            <p className="ctrl-note">Walkies.</p>
+            <button type="button" className="ctrl-gold-btn" data-testid="jail-pay" disabled={busy || me.cash < 150} onClick={() => { press(); onSend({ type: "jailPay" }); }}>Pay <Cash value={150} /> for a dog walker</button>
+            <button type="button" className="ctrl-ghost-btn" data-testid="jail-stay" disabled={busy} onClick={() => { press(); onSend({ type: "jailStay" }); }}>Take Arlo for a walk</button>
+          </div>
+        ) : (
+          <div className="ctrl-roll-area" data-testid="roll-area">
+            {table.die != null ? (
+              <div className="ctrl-dice" data-testid="ctrl-dice">
+                {table.settings.twoDice && table.die2 != null ? (
+                  <>
+                    <Die face={table.die} tumbling={false} color={turnSeat?.hue ?? "#be0311"} />
+                    <Die face={table.die2} tumbling={false} color={turnSeat?.hue ?? "#be0311"} testId="die-2" />
+                  </>
+                ) : (
+                  <Die face={table.die} tumbling={false} color={turnSeat?.hue ?? "#be0311"} />
+                )}
+              </div>
+            ) : null}
+            {canRoll ? (
+              <button
+                type="button"
+                className="ctrl-roll"
+                data-testid="roll"
+                disabled={busy}
+                onClick={() => { press(); onSend({ type: "roll" }); }}
+              >{table.held ? "Roll again" : "Roll"}</button>
+            ) : (
+              <button type="button" className="ctrl-roll is-off" data-testid="roll" disabled aria-hidden="true">
+                {table.phase === "turn" ? "Roll" : "Roll"}
+              </button>
+            )}
+            <p className="ctrl-roll-hint">
+              {table.phase === "turn" ? (myTurn ? (table.held ? "You rolled a double — roll again." : "Tap Roll to move.") : `Waiting for ${turnSeat?.name ?? "the next player"}…`) : "Watch the TV."}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Property deeds, fanned and tucked along the bottom edge. */}
+      {owned.length > 0 && (table.phase === "turn" || table.phase === "debt") && !me.out ? (
+        <div className="ctrl-fan" data-testid="ctrl-fan">
+          {owned.map((item, i) => {
+            const spread = i - (owned.length - 1) / 2;
+            return (
+              <button
+                key={item.index}
+                type="button"
+                className="ctrl-mini-deed"
+                data-testid={`mini-deed-${item.index}`}
+                style={{ left: `calc(50% + ${spread * 76 - 48}px)`, transform: `rotate(${spread * 5}deg) translateY(${Math.abs(spread) * 5}px)` }}
+                onClick={() => openWallet(item.index)}
+              >
+                <span className="ctrl-mini-band" style={{ background: deedBand(item.space) }} />
+                <span className="ctrl-mini-name">{item.space.name}</span>
+                <span className="ctrl-mini-price"><Cash value={item.space.price} /></span>
+                {item.lot && item.lot.buildings > 0 ? <span className="ctrl-mini-builds">{item.lot.buildings} building{item.lot.buildings === 1 ? "" : "s"}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {chatOpen && table.settings.chat !== false ? (
+        <div className="ctrl-chat" data-testid="ctrl-chat">
+          <button type="button" className="ctrl-chat-close" onClick={() => { press(); setChatOpen(false); }}>Close chat</button>
+          <ChatBar
+            messages={table.chat ?? []}
+            seats={table.seats}
+            meId={playerId}
+            onSend={(text) => { onSend({ type: "chat", text }); }}
+          />
+        </div>
+      ) : null}
+
+      {sheet ? (
+        <DeedSheet
+          room={room}
+          me={me}
+          index={sheet.index}
+          kind={sheet.kind}
+          busy={busy}
+          sellConfirm={sellConfirm}
+          onSellConfirm={setSellConfirm}
+          onSend={onSend}
+          onClose={() => { press(); setSheet(null); }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+// The full title deed, sliding up from the bottom — the mock-up's deed,
+// with the game's own prices and rents.
+function DeedSheet({
+  room,
+  me,
+  index,
+  kind,
+  busy,
+  sellConfirm,
+  onSellConfirm,
+  onSend,
+  onClose,
+}: {
+  room: SavedRoom;
+  me: Seat;
+  index: number;
+  kind: "wallet" | "buy" | "view";
+  busy: boolean;
+  sellConfirm: { index: number; kind: "sell" | "sellBuilding" } | null;
+  onSellConfirm: (value: { index: number; kind: "sell" | "sellBuilding" } | null) => void;
+  onSend: (command: Command) => void;
+  onClose: () => void;
+}) {
+  const table = room.table;
+  const space = SPACES[index];
+  const lot = table.lots[index];
+  if (!space || (space.kind !== "city" && space.kind !== "public")) return null;
+  const priced: Priced = space;
+  const mine = lot?.owner === me.id;
+  const buildings = priced.kind === "city" ? (lot?.buildings ?? 0) : 0;
+  const sellPrice = saleValue(priced.price + (priced.kind === "city" ? buildings * priced.build : 0));
+  const sellBuildingPrice = priced.kind === "city" ? Math.floor(priced.build * 0.8) : 0;
+  const canBuild = kind === "wallet" && mine && table.phase === "turn" && priced.kind === "city" && buildings < 3 && me.cash >= priced.build && buildChoices(table, me.id).includes(index);
+  const buying = kind === "buy" && table.phase === "buy";
+  const confirmItem = sellConfirm && sellConfirm.index === index ? sellConfirm : null;
+  const confirmPrice = confirmItem ? (confirmItem.kind === "sellBuilding" ? sellBuildingPrice : sellPrice) : 0;
+  return (
+    <div className="ctrl-sheet-wrap" data-testid="deed-sheet">
+      {/* The buy deed is modal: the player must Buy or Pass, not dismiss it. */}
+      <button type="button" className="ctrl-scrim" aria-label="Put back" disabled={buying} onClick={buying ? undefined : onClose} />
+      <div className="ctrl-sheet">
+        <div className="ctrl-deed">
+          <div className="ctrl-deed-band" style={{ background: deedBand(priced) }}>
+            <span>Title deed</span>
+            <strong>{priced.name}</strong>
+          </div>
+          <div className="ctrl-deed-body">
+            <p className="ctrl-deed-price">Price <b><Cash value={priced.price} /></b></p>
+            {priced.kind === "city" ? (
+              <table className="ctrl-rents">
+                <tbody>
+                  <tr><td>Rent</td><td><Cash value={priced.rent[0]} /></td></tr>
+                  <tr><td>With 1 building</td><td><Cash value={priced.rent[1]} /></td></tr>
+                  <tr><td>With 2 buildings</td><td><Cash value={priced.rent[2]} /></td></tr>
+                  <tr><td>With 3 buildings</td><td><Cash value={priced.rent[3]} /></td></tr>
+                </tbody>
+              </table>
+            ) : (
+              <p className="ctrl-deed-note">Rent <Cash value={PUBLIC_RENT} /> for each public owned.</p>
+            )}
+            {priced.kind === "city" ? (
+              <p className="ctrl-deed-costs">Each building costs <b><Cash value={priced.build} /></b>{buildings > 0 ? <> · {buildings} built</> : null}</p>
+            ) : null}
+            <p className="ctrl-deed-costs">Mortgage value <b><Cash value={Math.floor(priced.price / 2)} /></b></p>
+            <p className="ctrl-deed-fine">Owning the full set raises the rent. Rent is charged when another player lands here.</p>
+          </div>
+        </div>
+        {confirmItem ? (
+          <div className="ctrl-sheet-confirm" data-testid="sell-confirm">
+            <p>Sell {priced.name}{confirmItem.kind === "sellBuilding" ? " building" : ""} for <Cash value={confirmPrice} />?</p>
+            <div className="ctrl-sheet-btns">
+              <button type="button" className="ctrl-gold-btn" data-testid="sell-confirm-btn" disabled={busy} onClick={() => { press(); onSend({ type: confirmItem.kind, space: index }); onSellConfirm(null); onClose(); }}>Confirm</button>
+              <button type="button" className="ctrl-ghost-btn" data-testid="sell-cancel" onClick={() => { press(); onSellConfirm(null); }}>Cancel</button>
+            </div>
+          </div>
+        ) : buying ? (
+          <div className="ctrl-sheet-btns">
+            <button type="button" className="ctrl-ghost-btn" data-testid="pass" disabled={busy} onClick={() => { press(); onSend({ type: "pass" }); onClose(); }}>Pass</button>
+            {me.cash >= priced.price ? (
+              <button type="button" className="ctrl-gold-btn" data-testid="buy" disabled={busy} onClick={() => { press(); onSend({ type: "buy" }); onClose(); }}>Buy <Cash value={priced.price} /></button>
+            ) : null}
+          </div>
+        ) : kind === "wallet" && mine ? (
+          <div className="ctrl-sheet-btns">
+            <button type="button" className="ctrl-ghost-btn" data-testid="deed-put-back" onClick={onClose}>Put back</button>
+            {buildings > 0 ? (
+              <button type="button" className="ctrl-ghost-btn" disabled={busy} onClick={() => { press(); onSellConfirm({ index, kind: "sellBuilding" }); }}>Sell building</button>
+            ) : null}
+            {canBuild ? (
+              <button type="button" className="ctrl-gold-btn" data-testid="deed-build" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: index }); onClose(); }}>Build <Cash value={priced.build} /></button>
+            ) : null}
+            <button type="button" className="ctrl-ghost-btn" data-testid="deed-sell" disabled={busy} onClick={() => { press(); onSellConfirm({ index, kind: "sell" }); }}>Sell <Cash value={sellPrice} /></button>
+          </div>
+        ) : (
+          <div className="ctrl-sheet-btns">
+            <button type="button" className="ctrl-ghost-btn" data-testid="deed-put-back" onClick={onClose}>Put back</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// The auction on the lander's phone: their cards with prices and Pass,
+// then the other players' cards grouped under each name, then Player B's
+// Accept/Decline. (In TV Mode the lander picks both sides, like a forced
+// auction, and the partner decides the swap.)
+function AuctionPanel({
+  room,
+  me,
+  busy,
+  onSend,
+  onViewDeed,
+}: {
+  room: SavedRoom;
+  me: Seat;
+  busy: boolean;
+  onSend: (command: Command) => void;
+  onViewDeed: (index: number) => void;
+}) {
+  const table = room.table;
+  const auction = table.auction;
+  if (!auction) return null;
+  const lander = table.seats.find((seat) => seat.id === auction.landerId);
+  const partner = auction.partnerId ? table.seats.find((seat) => seat.id === auction.partnerId) : null;
+  const ownedBy = (seatId: string) => SPACES.map((space, index) => ({ space, index, lot: table.lots[index] })).filter(
+    (item): item is { space: Priced; index: number; lot: Lot } =>
+      item.lot?.owner === seatId && (item.space.kind === "city" || item.space.kind === "public"),
+  );
+  const rivals = table.seats.filter((seat) => seat.id !== auction.landerId && !seat.out && seat.jail <= 0 && propertyCount(table, seat.id) > 0);
+  const iAmLander = auction.landerId === me.id;
+  const iAmPartner = auction.partnerId === me.id;
+  const pickRow = (item: { space: Space; index: number; lot: { owner: string | null; buildings: number } | undefined }, selected: boolean, onPick: () => void) => (
+    <button
+      key={item.index}
+      type="button"
+      className={`ctrl-pick-row${selected ? " is-pick" : ""}`}
+      data-testid={`auction-pick-${item.index}`}
+      onClick={() => { press(); onPick(); }}
+    >
+      <span className="ctrl-pick-band" style={{ background: deedBand(item.space) }} />
+      <span className="ctrl-pick-name">{item.space.name}</span>
+      {item.lot && item.lot.buildings > 0 ? <span className="ctrl-pick-builds">{item.lot.buildings}▲</span> : null}
+      <span className="ctrl-pick-price"><Cash value={item.space.kind === "city" || item.space.kind === "public" ? item.space.price : 0} /></span>
+    </button>
+  );
+
+  if (auction.step === "who") {
+    if (!iAmLander) return <div className="ctrl-note">{lander?.name ?? "Someone"} is choosing who to trade with…</div>;
+    return (
+      <div className="ctrl-auction" data-testid="auction-panel">
+        <p className="eyebrow">Auction</p>
+        <h2>Trade with who?</h2>
+        <div className="ctrl-pick-list">
+          {rivals.map((seat) => (
+            <button key={seat.id} type="button" className="ctrl-pick-row" data-testid={`auction-who-${seat.id}`} onClick={() => { press(); onSend({ type: "auctionWho", playerId: seat.id }); }}>
+              <span className="ctrl-pick-band" style={{ background: seat.hue }} />
+              <span className="ctrl-pick-name">{seat.name}</span>
+              <span className="ctrl-pick-price">{propertyCount(table, seat.id)} owned</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="ctrl-ghost-btn" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
+      </div>
+    );
+  }
+
+  if (auction.step === "lander") {
+    if (!iAmLander) return <div className="ctrl-note">{lander?.name ?? "Someone"} is choosing a property to put up…</div>;
+    const mine = ownedBy(me.id);
+    return (
+      <div className="ctrl-auction" data-testid="auction-panel">
+        <p className="eyebrow">Auction</p>
+        <h2>Put one up</h2>
+        <p className="ctrl-note">Tap one of your properties, then confirm.</p>
+        <div className="ctrl-pick-list">
+          {mine.map((item) => pickRow(item, auction.pick === item.index, () => onSend({ type: "auctionSelect", space: item.index })))}
+        </div>
+        <div className="ctrl-sheet-btns">
+          <button type="button" className="ctrl-ghost-btn" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
+          <button type="button" className="ctrl-gold-btn" data-testid="auction-confirm" disabled={busy || auction.pick == null} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (auction.step === "partner") {
+    // Forced-style: the lander picks a rival's property (which sets the
+    // partner). In a normal auction the partner picks their own.
+    const picking = auction.forced === true ? iAmLander : iAmPartner;
+    if (!picking) {
+      return <div className="ctrl-note">{auction.forced === true ? `${lander?.name ?? "Someone"} is choosing a property…` : `${partner?.name ?? "Someone"} is choosing a property…`}</div>;
+    }
+    const groups = auction.forced === true
+      ? rivals.map((seat) => ({ seat, items: ownedBy(seat.id) })).filter((group) => group.items.length > 0)
+      : [{ seat: me, items: ownedBy(me.id) }];
+    return (
+      <div className="ctrl-auction" data-testid="auction-panel">
+        <p className="eyebrow">Auction</p>
+        <h2>{auction.forced === true ? "Pick one of theirs" : "Pick one of yours"}</h2>
+        <p className="ctrl-note">{auction.forced === true ? "Tap a card to see it, then confirm the swap." : "Tap one of your properties, then confirm."}</p>
+        {groups.map((group) => (
+          <div key={group.seat.id}>
+            <p className="ctrl-group-name"><span style={{ background: group.seat.hue }} />{group.seat.name}</p>
+            <div className="ctrl-pick-list">
+              {group.items.map((item) => pickRow(item, auction.pick === item.index, () => {
+                onSend({ type: "auctionSelect", space: item.index });
+                onViewDeed(item.index);
+              }))}
+            </div>
+          </div>
+        ))}
+        <div className="ctrl-sheet-btns">
+          <button type="button" className="ctrl-ghost-btn" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
+          <button type="button" className="ctrl-gold-btn" data-testid="auction-confirm" disabled={busy || auction.pick == null} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm swap</button>
+        </div>
+      </div>
+    );
+  }
+
+  // Accept step: the two properties side by side, and the decider.
+  const landerSpace = auction.landerSpace != null ? SPACES[auction.landerSpace] : null;
+  const partnerSpace = auction.partnerSpace != null ? SPACES[auction.partnerSpace] : null;
+  const deciderIsPartner = auction.acceptBy === "partner";
+  const iDecide = deciderIsPartner ? iAmPartner : iAmLander;
+  const decider = deciderIsPartner ? partner : lander;
+  return (
+    <div className="ctrl-auction" data-testid="auction-panel">
+      <p className="eyebrow">Auction</p>
+      <h2>Swap?</h2>
+      <div className="ctrl-swap" data-testid="auction-swap">
+        <button type="button" className="ctrl-swap-card" onClick={() => { if (auction.landerSpace != null) onViewDeed(auction.landerSpace); }}>
+          <span className="ctrl-swap-band" style={{ background: landerSpace ? deedBand(landerSpace) : "#888" }} />
+          <b>{landerSpace?.name ?? "—"}</b>
+          <span>{lander?.name ?? ""}</span>
+          <span><Cash value={landerSpace && (landerSpace.kind === "city" || landerSpace.kind === "public") ? landerSpace.price : 0} /></span>
+        </button>
+        <span className="ctrl-swap-badge">Swap</span>
+        <button type="button" className="ctrl-swap-card" onClick={() => { if (auction.partnerSpace != null) onViewDeed(auction.partnerSpace); }}>
+          <span className="ctrl-swap-band" style={{ background: partnerSpace ? deedBand(partnerSpace) : "#888" }} />
+          <b>{partnerSpace?.name ?? "—"}</b>
+          <span>{partner?.name ?? ""}</span>
+          <span><Cash value={partnerSpace && (partnerSpace.kind === "city" || partnerSpace.kind === "public") ? partnerSpace.price : 0} /></span>
+        </button>
+      </div>
+      {iDecide ? (
+        <div className="ctrl-sheet-btns">
+          <button type="button" className="ctrl-ghost-btn" data-testid="auction-decline" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Decline</button>
+          <button type="button" className="ctrl-gold-btn" data-testid="auction-accept" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Accept swap</button>
+        </div>
+      ) : (
+        <p className="ctrl-note">Waiting for {decider?.name ?? "the other player"} to accept or decline…</p>
+      )}
+    </div>
+  );
+}
+
+// A Fortune card on the phone: the targets are a tappable list (there is
+// no board to tap on a controller).
+function CardPanel({
+  room,
+  me,
+  busy,
+  onSend,
+}: {
+  room: SavedRoom;
+  me: Seat;
+  busy: boolean;
+  onSend: (command: Command) => void;
+}) {
+  const table = room.table;
+  const fortune = table.fortune;
+  if (!fortune || !("kind" in fortune)) return null;
+  if (!canAct(table, me.id)) {
+    const turnSeat = table.seats[table.turn];
+    return <div className="ctrl-note">{turnSeat?.name ?? "Someone"} is playing a Fortune card…</div>;
+  }
+  const title = fortune.kind === "heist" ? "Heist" : fortune.kind === "swap" ? "Forced auction" : fortune.kind === "annex" ? "Annex" : fortune.kind === "summer" ? "Summer house" : "Online shop";
+  const note = fortune.step === "theirs"
+    ? "Choose an opponent's property."
+    : fortune.kind === "heist"
+      ? "Steal a property that is not in a full set."
+      : fortune.kind === "annex"
+        ? "Add £25 rent. You can stack these."
+        : fortune.kind === "summer"
+          ? "Add £75 rent. It cannot share a property with an Annex."
+          : fortune.kind === "shop"
+            ? "Tap a property to buy it."
+            : "Choose one of your properties, then one of theirs.";
+  const targets = cardTargets(table);
+  if (fortune.kind === "shop" && fortune.pick != null) {
+    const space = SPACES[fortune.pick];
+    const priced = space && (space.kind === "city" || space.kind === "public") ? space : null;
+    if (!priced) return <div className="ctrl-note">Tap a highlighted property.</div>;
+    return (
+      <div className="ctrl-card" data-testid="card-play">
+        <p className="eyebrow">Fortune</p>
+        <h2>{priced.name}</h2>
+        <p className="ctrl-note">Buy for <Cash value={priced.price} /></p>
+        <div className="ctrl-sheet-btns">
+          <button type="button" className="ctrl-ghost-btn" data-testid="card-pass" disabled={busy} onClick={() => { press(); onSend({ type: "cardPass" }); }}>Pass</button>
+          <button type="button" className="ctrl-gold-btn" data-testid="shop-buy" disabled={busy} onClick={() => { press(); onSend({ type: "cardConfirm" }); }}>Buy</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="ctrl-card" data-testid="card-play">
+      <p className="eyebrow">Fortune</p>
+      <h2>{title}</h2>
+      <p className="ctrl-note">{note}</p>
+      <div className="ctrl-pick-list">
+        {targets.map((index) => {
+          const space = SPACES[index];
+          if (!space || (space.kind !== "city" && space.kind !== "public")) return null;
+          const lot = table.lots[index];
+          return (
+            <button
+              key={index}
+              type="button"
+              className={`ctrl-pick-row${fortune.pick === index ? " is-pick" : ""}`}
+              data-testid={`card-pick-${index}`}
+              onClick={() => { press(); onSend({ type: "cardPick", space: index }); }}
+            >
+              <span className="ctrl-pick-band" style={{ background: deedBand(space) }} />
+              <span className="ctrl-pick-name">{space.name}</span>
+              {lot && lot.buildings > 0 ? <span className="ctrl-pick-builds">{lot.buildings}▲</span> : null}
+              <span className="ctrl-pick-price"><Cash value={space.price} /></span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="ctrl-sheet-btns">
+        <button type="button" className="ctrl-ghost-btn" data-testid="card-pass" disabled={busy} onClick={() => { press(); onSend({ type: "cardPass" }); }}>Pass</button>
+        {fortune.pick != null ? (
+          <button type="button" className="ctrl-gold-btn" data-testid="card-confirm" disabled={busy} onClick={() => { press(); onSend({ type: "cardConfirm" }); }}>Confirm</button>
+        ) : null}
+      </div>
+    </div>
+  );
+}

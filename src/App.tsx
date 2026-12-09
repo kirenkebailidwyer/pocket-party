@@ -5,9 +5,10 @@ import { Home } from "./screens/Home.tsx";
 import { Lab } from "./screens/Lab.tsx";
 import { Privacy } from "./screens/Privacy.tsx";
 import { TableScreen } from "./screens/Table.tsx";
+import { TvScreen } from "./screens/Tv.tsx";
 import { normalizeCode, validPlayerId } from "./shared/party.ts";
 
-type Screen = { name: "home"; code: string } | { name: "room"; code: string; playerName: string } | { name: "privacy" } | { name: "lab" };
+type Screen = { name: "home"; code: string } | { name: "room"; code: string; playerName: string; tv?: boolean } | { name: "privacy" } | { name: "lab" };
 
 function playerId(): string {
   const key = "pp-player";
@@ -22,9 +23,11 @@ function playerId(): string {
   }
 }
 
-function remember(code: string, name: string) {
+function remember(code: string, name: string, tv = false) {
   try {
     sessionStorage.setItem(`pp-room-${code}`, name);
+    if (tv) sessionStorage.setItem(`pp-tv-${code}`, "1");
+    else sessionStorage.removeItem(`pp-tv-${code}`);
   } catch {
     /* ignore */
   }
@@ -38,9 +41,18 @@ function remembered(code: string): string | null {
   }
 }
 
+function rememberedTv(code: string): boolean {
+  try {
+    return sessionStorage.getItem(`pp-tv-${code}`) === "1";
+  } catch {
+    return false;
+  }
+}
+
 function forget(code: string) {
   try {
     sessionStorage.removeItem(`pp-room-${code}`);
+    sessionStorage.removeItem(`pp-tv-${code}`);
   } catch {
     /* ignore */
   }
@@ -50,7 +62,7 @@ function initialScreen(): Screen {
   const code = normalizeCode(new URLSearchParams(location.search).get("room") ?? "") ?? "";
   if (!code) return { name: "home", code: "" };
   const name = remembered(code);
-  if (name) return { name: "room", code, playerName: name };
+  if (name) return { name: "room", code, playerName: name, tv: rememberedTv(code) };
   return { name: "home", code };
 }
 
@@ -80,10 +92,10 @@ export default function App() {
     saveMotionChoice(next);
   }
 
-  function goRoom(code: string, name: string) {
-    remember(code, name);
+  function goRoom(code: string, name: string, tv = false) {
+    remember(code, name, tv);
     history.pushState({ room: code }, "", `${location.pathname}?room=${code}`);
-    setScreen({ name: "room", code, playerName: name });
+    setScreen({ name: "room", code, playerName: name, tv });
   }
 
   function goHome() {
@@ -104,15 +116,19 @@ export default function App() {
         {screen.name === "home" ? <Home initialCode={screen.code} playerId={id} onRoom={goRoom} onPrivacy={() => setScreen({ name: "privacy" })} onTest={() => setScreen({ name: "lab" })} /> : null}
         {screen.name === "lab" ? <Lab choice={choice} onChoice={choose} sample={motion.sample} live={motion.live} onBack={() => setScreen({ name: "home", code: "" })} /> : null}
         {screen.name === "room" ? (
-          <TableScreen
-            code={screen.code}
-            playerId={id}
-            choice={choice}
-            onChoice={choose}
-            sample={motion.sample}
-            live={motion.live}
-            onExit={goHome}
-          />
+          screen.tv ? (
+            <TvScreen code={screen.code} playerId={id} onExit={goHome} />
+          ) : (
+            <TableScreen
+              code={screen.code}
+              playerId={id}
+              choice={choice}
+              onChoice={choose}
+              sample={motion.sample}
+              live={motion.live}
+              onExit={goHome}
+            />
+          )
         ) : null}
         {screen.name === "privacy" ? <Privacy onBack={goHome} /> : null}
       </div>

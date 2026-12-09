@@ -45,6 +45,7 @@ export function createRoomsHandler(deps: CommonDeps) {
       if (action === "act") return await act(body);
       if (action === "score") return await score(body);
       if (action === "leave") return await leave(body);
+      if (action === "watch") return await watch(body);
       return json({ error: "Unknown action." }, 400);
     } catch (error) {
       if (error instanceof HttpError) return json({ error: error.message }, error.status);
@@ -61,7 +62,9 @@ export function createRoomsHandler(deps: CommonDeps) {
   }
 
   async function create(body: Body): Promise<Response> {
-    const name = sanitizeName(body.name);
+    // TV Mode: the creator is the screen, not a player — no name, no bots.
+    const tv = body.tv === true;
+    const name = tv ? "TV" : sanitizeName(body.name);
     const playerId = body.playerId;
     if (!name) throw new HttpError(400, "Enter a name, up to 12 letters.");
     if (!validPlayerId(playerId)) throw new HttpError(400, "Missing player.");
@@ -74,10 +77,10 @@ export function createRoomsHandler(deps: CommonDeps) {
         createdAt: now,
         expiresAt: now + ROOM_TTL_MS,
         hostId: playerId,
-        table: emptyTable(playerId, name, now),
+        table: emptyTable(playerId, name, now, tv),
       };
       const bots = Number(body.bots);
-      if (Number.isFinite(bots) && bots > 0) addBots(room.table, bots, now);
+      if (!tv && Number.isFinite(bots) && bots > 0) addBots(room.table, bots, now);
       const wrote = await store.setJSON(code, room, { onlyIfNew: true });
       if (wrote.modified) return json({ room, serverNow: now });
     }
@@ -106,17 +109,22 @@ export function createRoomsHandler(deps: CommonDeps) {
     if (!validPlayerId(playerId)) throw new HttpError(400, "Missing player.");
     const loaded = await load(code);
     const seat = loaded.room.table.seats.find((item) => item.id === playerId);
-    if (!seat) throw new HttpError(404, "You're not in this room. Join again.");
+    // A TV screen watches the room: no seat, but it may poll.
+    const isScreen = loaded.room.table.screens?.includes(playerId) ?? false;
+    if (!seat && !isScreen) throw new HttpError(404, "You're not in this room. Join again.");
     const now = Date.now();
     const scores = await readScores(loaded.room);
     const dirty = tick(loaded.room.table, now, scores, fairDie);
-    if (!dirty && now - seat.lastSeen < 2500) return json({ room: loaded.room, serverNow: now });
+    // A screen has no lastSeen to refresh, so a clean poll needs no write.
+    const fresh = isScreen || (seat != null && now - seat.lastSeen < 2500);
+    if (!dirty && fresh) return json({ room: loaded.room, serverNow: now });
     const room = await mutate(code, (current, stamped) => {
       const scoresNow = current.table.chest ? scores : [];
       tick(current.table, stamped, scoresNow, fairDie);
       const me = current.table.seats.find((item) => item.id === playerId);
-      if (!me) throw new HttpError(404, "You're not in this room. Join again.");
-      me.lastSeen = stamped;
+      const screen = current.table.screens?.includes(playerId) ?? false;
+      if (!me && !screen) throw new HttpError(404, "You're not in this room. Join again.");
+      if (me) me.lastSeen = stamped;
       current.hostId = current.table.hostId;
       return current;
     });
@@ -135,8 +143,13 @@ export function createRoomsHandler(deps: CommonDeps) {
     if (!command || typeof command !== "object") throw new HttpError(400, "Missing move.");
     const room = await mutate(code, async (current, now) => {
       const me = current.table.seats.find((item) => item.id === playerId);
-      if (!me) throw new HttpError(404, "You're not in this room. Join again.");
-      me.lastSeen = now;
+      const type = (command as { type?: unknown }).type;
+      // A TV host screen has no seat: it may only set the table, start it,
+      // or play again. Everything else needs a seat.
+      const isScreenHost = !me && current.table.tv === true && current.table.screens?.includes(playerId) && playerId === current.table.hostId;
+      if (!me && !isScreenHost) throw new HttpError(404, "You're not in this room. Join again.");
+      if (isScreenHost && type !== "settings" && type !== "start" && type !== "again") throw new HttpError(403, "The TV only watches the game.");
+      if (me) me.lastSeen = now;
       if (command && typeof command === "object" && (command as { type?: unknown }).type === "ready") {
         noteQuizReport(current.table, playerId, (command as { seen?: unknown }).seen);
         await ensureQuizDeck(current.table);
@@ -177,10 +190,29 @@ export function createRoomsHandler(deps: CommonDeps) {
     const playerId = requirePlayer(body);
     const room = await mutate(code, (current, now) => {
       const me = current.table.seats.find((item) => item.id === playerId);
-      if (!me) return current;
+      if (!me) {
+        // A screen leaving just unregisters itself; the game goes on.
+        const screens = current.table.screens ?? [];
+        if (screens.includes(playerId)) current.table.screens = screens.filter((id) => id !== playerId);
+        return current;
+      }
       apply(current.table, playerId, { type: "forfeit" }, now, rng);
       current.hostId = current.table.hostId;
       if (current.table.seats.length === 0) return "delete";
+      return current;
+    });
+    return payload(room);
+  }
+
+  // TV Mode: (re)attach a screen to a TV room. A screen takes no seat — it
+  // only watches the room and, if it is the host, sets the table and starts it.
+  async function watch(body: Body): Promise<Response> {
+    const code = requireCode(body);
+    const playerId = requirePlayer(body);
+    const room = await mutate(code, (current) => {
+      if (!current.table.tv) throw new HttpError(400, "That room isn't a TV game.");
+      const screens = current.table.screens ?? [];
+      if (!screens.includes(playerId)) current.table.screens = [...screens, playerId];
       return current;
     });
     return payload(room);

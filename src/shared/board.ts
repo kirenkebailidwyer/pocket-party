@@ -95,10 +95,12 @@ export const COUNTER_COLORS = [
   { id: "green", label: "Green", hue: "#2eaf4a" },
   { id: "blue", label: "Blue", hue: "#1a73e8" },
   { id: "purple", label: "Purple", hue: "#8e44d6" },
+  // Sixth colour: TV Mode seats six players (normal game stays max four).
+  { id: "orange", label: "Orange", hue: "#f2762e" },
 ] as const;
 const HUES = COUNTER_COLORS.map((color) => color.hue);
 
-const STARTING = [1000, 1050, 1100, 1150];
+const STARTING = [1000, 1050, 1100, 1150, 1200, 1250];
 
 export type Seat = {
   id: string;
@@ -141,6 +143,9 @@ export type Auction = {
   // A Forced Auction (fortune card): the lander picks BOTH sides — their
   // own property, then a rival's — instead of each player picking their own.
   forced?: boolean;
+  // TV Mode: the accept step is decided by the partner (Player B), not the
+  // lander. The lander picks both sides; Player B accepts or declines.
+  acceptBy?: "lander" | "partner";
 };
 export type Flick = { x: number; y: number; seed: number };
 export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick; travel?: boolean; dice?: [number, number] };
@@ -150,6 +155,11 @@ export const REACTIONS = ["😂", "😭", "😤", "🔥", "👏", "Pay up!", "Ni
 
 export type Table = {
   hostId: string;
+  /** TV Mode: the room is hosted by a screen — no seat, no colour, does not
+   *  play. Up to 6 players join from their phones. */
+  tv?: boolean;
+  /** Screen/spectator client ids (the TV host, plus any reconnecting screen). */
+  screens?: string[];
   phase: Phase;
   settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[]; chat: boolean; god: boolean; twoDice: boolean };
   seats: Seat[];
@@ -299,12 +309,16 @@ export function spaceIndex(kind: Space["kind"], name?: string): number {
   return index;
 }
 
-export function emptyTable(hostId: string, name: string, now: number): Table {
+export function emptyTable(hostId: string, name: string, now: number, tv = false): Table {
   return {
     hostId,
+    // A TV room has no host seat: the host is the screen. Players join
+    // from their phones (up to 6).
+    tv: tv || undefined,
+    screens: tv ? [hostId] : undefined,
     phase: "lobby",
     settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS], chat: true, god: false, twoDice: false },
-    seats: [makeSeat(hostId, name, now, 0)],
+    seats: tv ? [] : [makeSeat(hostId, name, now, 0)],
     turn: 0,
     lap: 0,
     lots: SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false })),
@@ -345,7 +359,9 @@ export function addSeat(table: Table, id: string, name: string, now: number): vo
     }
     return;
   }
-  if (table.seats.length >= 4) throw new BoardError("This table is full (4 players).");
+  // TV Mode seats six players; the normal game stays max four.
+  const cap = table.tv ? 6 : 4;
+  if (table.seats.length >= cap) throw new BoardError(table.tv ? "This table is full (6 players)." : "This table is full (4 players).");
   const taken = new Set(table.seats.map((seat) => seat.hue));
   const hue = HUES.find((color) => !taken.has(color)) ?? HUES[0];
   const seat = makeSeat(id, name, now, table.seats.length);
@@ -616,7 +632,8 @@ function start(table: Table, playerId: string, now: number, rng: Rng): void {
 }
 
 function again(table: Table, playerId: string, now: number, rng: Rng): void {
-  if (!byId(table, playerId)) throw new BoardError("You're not at this table.");
+  // A TV host screen has no seat, but it may play again from the TV.
+  if (!byId(table, playerId) && !(table.tv && playerId === table.hostId)) throw new BoardError("You're not at this table.");
   if (table.phase !== "over") return;
   if (table.seats.length < 2) throw new BoardError("Wait for at least 2 players.");
   table.log = [];
@@ -1001,7 +1018,9 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
     return;
   }
   if (command.type === "auctionConfirm") {
-    if (auction.step === "accept" && seat.id === auction.landerId && auction.landerSpace != null && auction.partnerSpace != null && auction.partnerId) {
+    // TV Mode: the partner (Player B) decides the swap, not the lander.
+    const acceptBy = auction.acceptBy === "partner" ? auction.partnerId : auction.landerId;
+    if (auction.step === "accept" && seat.id === acceptBy && auction.landerSpace != null && auction.partnerSpace != null && auction.partnerId) {
       trade(table, auction.landerId, auction.landerSpace, auction.partnerId, auction.partnerSpace);
       table.auction = null;
       table.phase = "turn";
@@ -1413,6 +1432,22 @@ function openForcedAuction(table: Table, seat: Seat, now: number): boolean {
 }
 
 function openAuction(table: Table, seat: Seat, now: number): void {
+  // TV Mode: the auction is a forced-style trade — the lander picks their
+  // own property, then a rival's (which sets the partner), and the partner
+  // (Player B) decides whether to accept the swap.
+  if (table.tv) {
+    if (openForcedAuction(table, seat, now)) {
+      if (table.auction) table.auction.acceptBy = "partner";
+      return;
+    }
+    if (propertyCount(table, seat.id) === 0) {
+      pushLog(table, `${seat.name} has nothing to auction.`);
+      return;
+    }
+    const needed = living(table).some((other) => other.id !== seat.id && other.jail > 0);
+    pushLog(table, needed ? `${seat.name} passes the auction.` : "Nobody has a property to trade.");
+    return;
+  }
   const rivals = living(table).filter((other) => other.id !== seat.id);
   const free = rivals.filter((other) => other.jail <= 0);
   const traders = free.filter((other) => propertyCount(table, other.id) > 0);

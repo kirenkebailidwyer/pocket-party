@@ -7,14 +7,26 @@ import { QuickDraw } from "./QuickDraw.tsx";
 import { ShakeOff } from "./ShakeOff.tsx";
 import { DirectionSwipe, MemoryGrid, NumberPrompt, PatternTap, TimeHold } from "./vault.tsx";
 import { Quiz } from "./Quiz.tsx";
+import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
 import type { QuizQuestion } from "../shared/quiz.ts";
 import type { GameProps } from "./types.ts";
 
 export function GameRunner({ game, questions, wrapped, players, meId, ...props }: GameProps & { game: GameId; questions?: QuizQuestion[]; wrapped?: boolean; players?: { id: string; name: string; hue: string }[]; meId?: string }) {
-  if (game === "quiz") {
+  if (game === "quiz" || game === "spelling") {
+    const spelling = game === "spelling";
     return (
-      <section className="kuiz-screen" data-testid="play" data-game="quiz">
-        <Quiz {...props} questions={questions} wrapped={wrapped} players={players} meId={meId} />
+      <section className="kuiz-screen" data-testid="play" data-game={game}>
+        <Quiz
+          {...props}
+          questions={questions}
+          wrapped={wrapped}
+          players={players}
+          meId={meId}
+          title={spelling ? "Spelling Bee" : "Kuiz Time!"}
+          seenKey={spelling ? SPELLING_SEEN_KEY : "pp-quiz-seen"}
+          testId={spelling ? "spelling" : "quiz"}
+          bank={spelling ? "spelling" : "quiz"}
+        />
       </section>
     );
   }

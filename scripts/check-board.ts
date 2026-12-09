@@ -26,7 +26,9 @@ import {
   type Table,
 } from "../src/shared/board.ts";
 import bank from "../src/shared/quiz-bank.json" with { type: "json" };
+import spellingBank from "../src/shared/spelling-bank.json" with { type: "json" };
 import { loadFreshQuestions, parseTriviaResults, pickQuizDeck, presentQuestion, type QuizQuestion } from "../src/shared/quiz.ts";
+import type { SpellingWord } from "../src/shared/spelling.ts";
 
 assert.equal(SPACES.length, 32);
 assert.equal(SPACES.filter((space) => space.kind === "chest").length, 2);
@@ -61,7 +63,7 @@ assert.equal(faceFromByte(6), 1);
 assert.equal(faceFromByte(251), 6);
 assert.equal(faceFromByte(252), null);
 assert.equal(faceFromByte(255), null);
-assert.deepEqual(ACTIVE_IDS, ["marble", "draw", "bugs", "fast", "numbers", "count", "prompt", "pattern", "holdtime", "swipe", "memgrid", "quiz"]);
+assert.deepEqual(ACTIVE_IDS, ["marble", "draw", "bugs", "fast", "numbers", "count", "prompt", "pattern", "holdtime", "swipe", "memgrid", "quiz", "spelling"]);
 
 const stay = () => 0.99;
 const now = 1_000_000;
@@ -543,5 +545,27 @@ assert.ok(Math.abs(counts.fast / counts.bugs - 0.25) < 0.06);
 assert.ok(Math.abs(counts.draw / counts.bugs - 0.5) < 0.08);
 assert.deepEqual(nextChestRecent([], "quiz"), ["quiz"]);
 assert.deepEqual(nextChestRecent(["quiz"], "fast"), ["fast", "quiz"]);
+
+const spelling = spellingBank as SpellingWord[];
+assert.ok(spelling.length >= 500);
+const spellIds = new Set<string>();
+const spellWords = new Set<string>();
+const levels = new Set(["easy", "medium", "hard"]);
+for (const row of spelling) {
+  assert.equal(spellIds.has(row.id), false, row.id);
+  assert.equal(spellWords.has(row.word), false, row.word);
+  spellIds.add(row.id);
+  spellWords.add(row.word);
+  assert.equal(levels.has(row.level), true, row.word);
+  assert.equal(row.wrong.length, 3, row.word);
+  assert.equal(new Set(row.wrong).size, 3, row.word);
+  for (const wrong of row.wrong) {
+    assert.notEqual(wrong, row.word, row.word);
+    assert.equal(/^[a-z]+$/.test(wrong), true, `${row.word} -> ${wrong}`);
+  }
+  assert.equal(/^[a-z]+$/.test(row.word), true, row.word);
+  assert.ok(row.hint.trim().length >= 3, row.word);
+  assert.equal(row.hint.toLowerCase().includes(row.word), false, row.word);
+}
 
 console.log("board checks ok");

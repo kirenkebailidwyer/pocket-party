@@ -38,7 +38,8 @@ import {
 } from "../shared/board.ts";
 import { DICE_3D, THROW_MS, type Flick } from "../dice/timing.ts";
 import { ACTIVE_IDS, GAMES, type GameId } from "../shared/party.ts";
-import { loadQuizSeen } from "../shared/quiz.ts";
+import { loadQuizSeen, loadSeen } from "../shared/quiz.ts";
+import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
 
 const BoardDie = DICE_3D
   ? lazy(() => import("../dice/board-die.tsx").then((mod) => ({ default: mod.BoardDie })))
@@ -320,7 +321,7 @@ export function TableScreen({
                 live={live}
                 sent={sent}
                 offset={offset}
-                onReady={() => void send({ type: "ready", seen: loadQuizSeen() })}
+                onReady={() => void send({ type: "ready", seen: chest.game === "spelling" ? loadSeen(SPELLING_SEEN_KEY) : loadQuizSeen() })}
                 onScored={(text) => {
                   void submitChestScore(code, playerId, { native: Number(text.native), text: text.text }).then((data) => {
                     if (data.room) {
@@ -1490,7 +1491,7 @@ function FloatCard({
       {deal || freshJail || table.phase === "buy" || playingCard ? null : <button type="button" className="text-link float-close" onClick={() => { press(); onClose(); }}>Close</button>}
       {table.phase === "chest-done" && focus < 0 ? (
         <div data-testid="chest-result">
-          {table.chest?.game === "quiz" ? <p className="kuiz-result-name">Kuiz Time!</p> : null}
+          {table.chest?.game === "quiz" || table.chest?.game === "spelling" ? <p className="kuiz-result-name">{GAMES[table.chest.game].name}</p> : null}
           <img className="chest-announcer" src="/announcer/14-partychest-slot.webp" alt="" />
           <h2><CashLine text={table.chest?.result || "Party Chest"} /></h2>
           {table.chest?.prize ? <p data-testid="chest-prize">Prize: <Cash value={table.chest.prize} /></p> : null}

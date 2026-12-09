@@ -167,6 +167,8 @@ export type Table = {
   chest: { id: number; game: GameId; seed: number; startedAt: number; doneAt: number | null; result: string; ready: string[]; playAt: number | null; prize: number | null; questions?: QuizQuestion[]; quizReports?: Record<string, string[]>; quizWrapped?: boolean; botMarks?: ChestScore[] } | null;
   /** Question ids already used in this room. Cleared when the whole pool has been seen. */
   quizSeen: string[];
+  /** Spelling Bee word ids already used in this room. */
+  spellingSeen: string[];
   /** Party Chest games just played, most recent first, two deep. */
   chestRecent: GameId[];
   chestSeq: number;
@@ -314,6 +316,7 @@ export function emptyTable(hostId: string, name: string, now: number): Table {
     fortune: null,
     chest: null,
     quizSeen: [],
+    spellingSeen: [],
     chestRecent: [],
     chestSeq: 0,
     chestScores: [],
@@ -1635,7 +1638,7 @@ function fillBotScores(table: Table, scores: ChestScore[], now: number): ChestSc
   if (table.phase !== "chest" || !chest?.playAt || now < chest.playAt + 1200) return scores;
   const have = new Set(scores.map((score) => score.playerId));
   const extra = table.seats.filter((seat) => seat.bot && !seat.out && !have.has(seat.id));
-  if (chest.game === "quiz") {
+  if (chest.game === "quiz" || chest.game === "spelling") {
     const kept = chest.botMarks ?? [];
     const keptIds = new Set(kept.map((score) => score.playerId));
     const fresh: ChestScore[] = [];

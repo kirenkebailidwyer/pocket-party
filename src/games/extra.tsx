@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { buzz, click, sfx } from "../feedback.ts";
 import {
+  billPlan,
   bugPoints,
   bugTune,
   cutTolerance,
@@ -108,7 +109,7 @@ export function BugTap({ seed, difficulty, initialElapsedMs, onComplete }: GameP
   const plan = useRef(billPlan(seed, tune)).current;
   const [alive, setAlive] = useState<number[]>([]);
   const [left, setLeft] = useState(tune.ms);
-  const scoreRef = useRef({ red: 0, green: 0 });
+  const scoreRef = useRef({ red: 0, green: 0, total: 0 });
   const [net, setNet] = useState(0);
   const gone = useRef(new Set<number>());
 
@@ -118,14 +119,14 @@ export function BugTap({ seed, difficulty, initialElapsedMs, onComplete }: GameP
     const end = () => {
       if (dead) return;
       dead = true;
-      const total = scoreRef.current.green;
+      const total = scoreRef.current.total;
       finish({
         native: total,
-        text: String(total),
+        text: `£${total}`,
         better: "higher",
         lines: [
-          { label: "Green", text: String(scoreRef.current.green) },
-          { label: "Red", text: String(scoreRef.current.red) },
+          { label: "Green", text: `£${scoreRef.current.green}` },
+          { label: "Red", text: `−£${scoreRef.current.red}` },
         ],
         points: bugPoints(total, difficulty),
       });
@@ -152,47 +153,60 @@ export function BugTap({ seed, difficulty, initialElapsedMs, onComplete }: GameP
     };
   }, [difficulty, finish, initialElapsedMs, plan, tune.life, tune.ms]);
 
+  const timePct = Math.max(0, Math.min(100, (left / tune.ms) * 100));
   return (
-    <div className="bug-field" data-testid="bug-field">
-      {plan.filter((bill) => alive.includes(bill.id)).map((bill) => (
-        <button
-          key={bill.id}
-          type="button"
-          className={bill.green ? "bill is-real" : "bill is-fake"}
-          data-testid="bug"
-          data-color={bill.green ? "green" : "red"}
-          style={{ left: `${bill.x}%`, ["--life" as string]: `${tune.life}ms`, ["--spin" as string]: `${bill.spin}deg` }}
-          onPointerDown={(event) => {
-            event.preventDefault();
-            if (gone.current.has(bill.id)) return;
-            gone.current.add(bill.id);
-            if (bill.green) {
-              scoreRef.current.green += 1;
-              sfx("till");
-            } else scoreRef.current.red += 1;
-            setNet(scoreRef.current.green);
-            setAlive((ids) => ids.filter((id) => id !== bill.id));
-          }}
-        >
-          <img src={bill.green ? "/notes/real.webp" : "/notes/fake.webp"} alt="" />
-        </button>
-      ))}
-      <p className="readout" data-testid="bug-score">{net} · {(left / 1000).toFixed(0)}s</p>
+    <div className="bug-game">
+      <div className="bug-hud">
+        <span className="bug-pill" data-testid="bug-score">SCORE <b>£{net}</b></span>
+        <span className="bug-pill">⏱ {(left / 1000).toFixed(0)}s</span>
+      </div>
+      <div className="bug-timer" aria-hidden="true"><i style={{ width: `${timePct}%` }} /></div>
+      <div className="bug-field" data-testid="bug-field">
+        <div className="bug-slot" aria-hidden="true" />
+        <i className="bug-streak" style={{ left: "14.5%", height: 74 }} aria-hidden="true" />
+        <i className="bug-streak" style={{ left: "54.7%", height: 52 }} aria-hidden="true" />
+        <i className="bug-streak" style={{ left: "80.4%", height: 88 }} aria-hidden="true" />
+        {plan.filter((bill) => alive.includes(bill.id)).map((bill) => (
+          <button
+            key={bill.id}
+            type="button"
+            className={bill.coin ? "bill is-coin" : bill.green ? "bill is-real" : "bill is-fake"}
+            data-testid="bug"
+            data-color={bill.green ? "green" : "red"}
+            data-value={bill.value}
+            data-kind={bill.coin ? "coin" : "note"}
+            style={{ left: `${bill.x}%`, ["--life" as string]: `${tune.life}ms`, ["--spin" as string]: `${bill.spin}deg` }}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              if (gone.current.has(bill.id)) return;
+              gone.current.add(bill.id);
+              if (bill.green) {
+                scoreRef.current.green += bill.value;
+                scoreRef.current.total += bill.value;
+                sfx("till");
+              } else {
+                scoreRef.current.red += bill.value;
+                scoreRef.current.total -= bill.value;
+              }
+              setNet(scoreRef.current.total);
+              setAlive((ids) => ids.filter((id) => id !== bill.id));
+            }}
+          >
+            {bill.coin ? (
+              <b className="bill-value">£5</b>
+            ) : (
+              <>
+                <span className="bill-denom">£{bill.value}</span>
+                <span className="bill-seal" aria-hidden="true" />
+                <span className="bill-word">{bill.green ? "GENUINE" : "FORGERY"}</span>
+              </>
+            )}
+          </button>
+        ))}
+        <p className="bug-legend"><span className="is-green">● Genuine — tap it</span> <span className="is-red">● Forgery — leave it</span></p>
+      </div>
     </div>
   );
-}
-
-function billPlan(seed: number, tune: { ms: number; gap: number; greenChance: number }): { id: number; at: number; x: number; green: boolean; spin: number }[] {
-  const rand = mulberry32(seed || 1);
-  const bills: { id: number; at: number; x: number; green: boolean; spin: number }[] = [];
-  let at = 360;
-  let id = 1;
-  while (at < tune.ms - 200) {
-    bills.push({ id, at, x: 8 + rand() * 72, green: rand() > tune.greenChance, spin: rand() * 28 - 14 });
-    id += 1;
-    at += tune.gap * (0.8 + rand() * 0.4);
-  }
-  return bills;
 }
 
 export function CrazyCutters({ seed, difficulty, onComplete }: GameProps) {

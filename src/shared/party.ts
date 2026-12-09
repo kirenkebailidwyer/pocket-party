@@ -77,7 +77,7 @@ export const GAMES: Record<GameId, GameMeta> = {
   draw: { id: "draw", code: "A3", name: "Turn Off the Alarm", blurb: "Three reaction times", how: "Wait for the alarm to turn red, then hit ALARM. Three tries. Lowest average time wins.", durationMs: D(24000, 20000, 16000), needsMotion: false, hue: "gold", parked: false, better: "lower" },
   balance: { id: "balance", code: "A4", name: "Balance", blurb: "Keep the stack standing", how: "Keep the stack of blocks upright.", durationMs: D(16000, 14000, 12000), needsMotion: true, hue: "green", parked: true, better: "higher" },
   stack: { id: "stack", code: "A5", name: "Stack", blurb: "Drop blocks, trim the overhang", how: "Tap to drop the sliding block. Overhang is cut off.", durationMs: D(32000, 28000, 24000), needsMotion: false, hue: "red", parked: true, better: "higher" },
-  bugs: { id: "bugs", code: "B1", name: "Counterfeit Drop", blurb: "Tap the green notes", how: "Tap the green notes. Leave the red notes. You have 30 seconds.", durationMs: D(30000, 30000, 30000), needsMotion: false, hue: "green", parked: false, better: "higher" },
+  bugs: { id: "bugs", code: "B1", name: "Counterfeit Drop", blurb: "Tap the green cash", how: "Green notes are worth money — £20, £10 and a £5 gold coin. Red notes take it away — mostly £10s, sometimes a £20. Highest total wins. You have 30 seconds.", durationMs: D(30000, 30000, 30000), needsMotion: false, hue: "green", parked: false, better: "higher" },
   cut: { id: "cut", code: "B2", name: "Signature Trace", blurb: "Trace match percent", how: "Trace the glowing signature. Lift your finger to see the match. Three designs, 50 seconds. Highest average wins.", durationMs: D(50000, 50000, 50000), needsMotion: false, hue: "gold", parked: true, better: "higher" },
   simon: { id: "simon", code: "B3", name: "Simon Says", blurb: "Do the prompt in time", how: "Do what the prompt says before time runs out. Skip the trick ones.", durationMs: D(22000, 20000, 18000), needsMotion: true, hue: "green", parked: true, better: "higher" },
   memory: { id: "memory", code: "B4", name: "Memory Match", blurb: "Accuracy percent", how: "Memorise the layout, then drag the shapes back. Three rounds.", durationMs: D(80000, 70000, 60000), needsMotion: false, hue: "red", parked: true, better: "higher" },
@@ -88,7 +88,7 @@ export const GAMES: Record<GameId, GameMeta> = {
   prompt: { id: "prompt", code: "D1", name: "Number Prompt", blurb: "Most codes correct wins", how: "Memorise the 4-digit code, then enter it. Three rounds. Most codes correct wins — ties go to the fastest total time.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   pattern: { id: "pattern", code: "D2", name: "Code Buster", blurb: "Repeat the lights", how: "Watch the vault lights, then tap them in order. Patterns of 3, 5, then 7. Most patterns completed wins.", durationMs: D(50000, 50000, 50000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   holdtime: { id: "holdtime", code: "D3", name: "Time Hold", blurb: "Match the glow", how: "Watch how long the dial glows, then hold the button for that long. Three rounds. Lowest average difference wins.", durationMs: D(40000, 40000, 40000), needsMotion: false, hue: "gold", parked: false, better: "lower" },
-  swipe: { id: "swipe", code: "D4", name: "Direction Swipe", blurb: "Swipe the safe door", how: "Swipe the arrow sequence. Lengths 4, then 6, then 8. Most correct swipes wins, with a small speed bonus.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
+  swipe: { id: "swipe", code: "D4", name: "Direction Swipe", blurb: "Swipe the safe door", how: "Swipe the arrow sequence. Lengths 4, then 6, then 8. Most correct swipes wins, with a small speed bonus.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: true, better: "higher" },
   memgrid: { id: "memgrid", code: "D5", name: "Memory Grid", blurb: "Find the gold bars", how: "Memorise the gold bars, then tap where they were. 3x3, then 4x4, then 5x5. Highest accuracy wins. A tie on a round goes to the faster player.", durationMs: D(50000, 50000, 50000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   quiz: { id: "quiz", code: "E1", name: "Kuiz Time!", blurb: "30 seconds, most correct", how: "General knowledge, four answers each. You have 30 seconds. Most correct answers wins. A tie pays every player on that score.", durationMs: D(30000, 30000, 30000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   spelling: { id: "spelling", code: "E2", name: "Spelling Bee", blurb: "30 seconds, most correct", how: "Pick the correct British spelling. You have 30 seconds. Most correct answers wins. A tie pays every player on that score.", durationMs: D(30000, 30000, 30000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
@@ -512,8 +512,25 @@ export function fromPoints(points: number, text = String(clampScore(points))): G
   return { native: safe, text, better: "higher", lines: [{ label: "Score", text }], points: safe };
 }
 
+export function billPlan(seed: number, tune: { ms: number; gap: number; greenChance: number }): { id: number; at: number; x: number; green: boolean; spin: number; value: number; coin: boolean }[] {
+  const rand = mulberry32(seed || 1);
+  const bills: { id: number; at: number; x: number; green: boolean; spin: number; value: number; coin: boolean }[] = [];
+  let at = 360;
+  let id = 1;
+  while (at < tune.ms - 200) {
+    const green = rand() > tune.greenChance;
+    const roll = rand();
+    // Green: mostly £10s, then £5 gold coins, fewest £20s. Red: mostly £10s, odd £20.
+    const value = green ? (roll < 0.5 ? 10 : roll < 0.8 ? 5 : 20) : (roll < 0.85 ? 10 : 20);
+    bills.push({ id, at, x: 8 + rand() * 72, green, spin: rand() * 28 - 14, value, coin: green && value === 5 });
+    id += 1;
+    at += tune.gap * (0.8 + rand() * 0.4);
+  }
+  return bills;
+}
+
 export function bugPoints(net: number, difficulty: Difficulty): number {
-  const target = difficulty === "easy" ? 40 : difficulty === "hard" ? 22 : 30;
+  const target = difficulty === "easy" ? 160 : difficulty === "hard" ? 90 : 120;
   return clampScore((100 * Math.max(0, net)) / target);
 }
 

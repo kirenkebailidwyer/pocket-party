@@ -63,7 +63,7 @@ assert.equal(faceFromByte(6), 1);
 assert.equal(faceFromByte(251), 6);
 assert.equal(faceFromByte(252), null);
 assert.equal(faceFromByte(255), null);
-assert.deepEqual(ACTIVE_IDS, ["marble", "draw", "bugs", "fast", "numbers", "count", "prompt", "pattern", "holdtime", "swipe", "memgrid", "quiz", "spelling"]);
+assert.deepEqual(ACTIVE_IDS, ["marble", "draw", "bugs", "fast", "numbers", "count", "prompt", "pattern", "holdtime", "memgrid", "quiz", "spelling"]); // swipe parked 2026-12-09
 
 const stay = () => 0.99;
 const now = 1_000_000;

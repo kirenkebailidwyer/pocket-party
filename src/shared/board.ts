@@ -1783,7 +1783,11 @@ export function botChestScore(game: GameId, playerId: string, rng: Rng): ChestSc
     const taps = spread(8, 26);
     return { playerId, native: taps, text: `£${taps}` };
   }
-  if (game === "bugs" || game === "numbers") {
+  if (game === "bugs") {
+    const points = spread(20, 130);
+    return { playerId, native: points, text: `£${points}` };
+  }
+  if (game === "numbers") {
     const points = spread(4, 18);
     return { playerId, native: points, text: String(points) };
   }

@@ -18,8 +18,10 @@ export function Quiz({
   seed,
   questions,
   wrapped = false,
+  players,
+  meId,
   onComplete,
-}: GameProps & { questions?: QuizQuestion[]; wrapped?: boolean }) {
+}: GameProps & { questions?: QuizQuestion[]; wrapped?: boolean; players?: { id: string; name: string; hue: string }[]; meId?: string }) {
   const deckKey = questions?.map((question) => question.id).join("|") ?? "";
   const [pack, setPack] = useState<{ questions: QuizQuestion[]; wrapped: boolean } | null>(null);
   const [index, setIndex] = useState(0);
@@ -119,25 +121,53 @@ export function Quiz({
     }, 380);
   }
 
+  const seconds = Math.ceil(left / 1000);
+  const seats = players?.length ? players : [{ id: meId ?? "me", name: "You", hue: "#e03131" }];
+
   return (
-    <div className="quiz" data-testid="quiz">
-      <p className="quiz-cat">{shown.category}</p>
-      <p className="readout" data-testid="quiz-timer">{Math.ceil(left / 1000)}s · {correct} correct</p>
-      <h2 className="quiz-question" data-testid="quiz-question">{shown.prompt}</h2>
-      {mark ? <p className={mark === "tick" ? "dash-mark tick" : "dash-mark cross"} data-testid="quiz-mark">{mark === "tick" ? "✓" : "✗"}</p> : null}
-      <div className="dash-grid">
-        {shown.choices.map((choice, choiceIndex) => (
-          <button
-            key={`${question.id}-${choice}`}
-            type="button"
-            className={picked === choiceIndex ? (mark === "tick" ? "primary quiz-choice is-right" : "primary quiz-choice is-wrong") : "primary quiz-choice"}
-            data-testid="quiz-choice"
-            disabled={mark != null}
-            onClick={() => pick(choiceIndex)}
-          >
-            {choice}
-          </button>
-        ))}
+    <div className="kuiz" data-testid="quiz">
+      <div className="kuiz-stack">
+        <div className="kuiz-title">Kuiz Time!</div>
+        <div className="kuiz-timer" data-testid="quiz-timer" aria-label={`${seconds} seconds`}>
+          <span className="num">{seconds}</span>
+          <span className="unit">s</span>
+        </div>
+        <div className="kuiz-meta">
+          <span className="cat">{shown.category}</span>
+          <span className="dot" aria-hidden="true">•</span>
+          <span className="qn">Q{index + 1} · {correct} correct</span>
+        </div>
+        <div className="kuiz-card">
+          <h2 className="kuiz-question" data-testid="quiz-question">{shown.prompt}</h2>
+        </div>
+        <div className="kuiz-answers">
+          {shown.choices.map((choice, choiceIndex) => {
+            const pickedThis = picked === choiceIndex;
+            const reveal = mark != null;
+            const right = reveal && choiceIndex === shown.correctIndex;
+            const wrong = reveal && pickedThis && !right;
+            return (
+              <button
+                key={`${question.id}-${choice}`}
+                type="button"
+                className={`kuiz-ans${right ? " is-right" : ""}${wrong ? " is-wrong" : ""}`}
+                data-testid="quiz-choice"
+                disabled={mark != null}
+                onClick={() => pick(choiceIndex)}
+              >
+                {choice}
+              </button>
+            );
+          })}
+        </div>
+        <div className="kuiz-board">
+          {seats.map((seat) => (
+            <div key={seat.id} className="kuiz-pill">
+              <span className="tok" style={{ background: seat.hue }} />
+              {seat.name} <b>{seat.id === meId || seats.length === 1 ? correct : 0}</b>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

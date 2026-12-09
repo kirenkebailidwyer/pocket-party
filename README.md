@@ -1,6 +1,6 @@
 # Monoparty
 
-A Monopoly-style board game for a phone browser. Two to four people share a table: roll one die, buy cities and shops, pay rent, and race to a net-worth goal. Party Chest runs a short mini game for everyone at the table, including Quiz, a 30-second general knowledge round. Fortune draws a card. Walkies is jail. Auction is a trade.
+A Monopoly-style board game for a phone browser. Two to four people share a table: roll one die, buy cities and shops, pay rent, and race to a net-worth goal. Party Chest runs a short mini game for everyone at the table, including Kuiz Time!, a 30-second general knowledge round. Fortune draws a card. Walkies is jail. Auction is a trade.
 
 The name is `GAME_NAME` in `src/shared/party.ts`. If you rename it, also change the title in `index.html` and `public/manifest.webmanifest`.
 

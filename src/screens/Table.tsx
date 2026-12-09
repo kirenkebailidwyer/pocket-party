@@ -1092,6 +1092,8 @@ function ChestPlay({
       game={chest.game}
       questions={chest.questions}
       wrapped={chest.quizWrapped}
+      players={room.table.seats.filter((seat) => !seat.out).map((seat) => ({ id: seat.id, name: seat.name, hue: seat.hue }))}
+      meId={playerId}
       seed={chest.seed}
       difficulty="medium"
       initialElapsedMs={0}
@@ -1488,6 +1490,7 @@ function FloatCard({
       {deal || freshJail || table.phase === "buy" || playingCard ? null : <button type="button" className="text-link float-close" onClick={() => { press(); onClose(); }}>Close</button>}
       {table.phase === "chest-done" && focus < 0 ? (
         <div data-testid="chest-result">
+          {table.chest?.game === "quiz" ? <p className="kuiz-result-name">Kuiz Time!</p> : null}
           <img className="chest-announcer" src="/announcer/14-partychest-slot.webp" alt="" />
           <h2><CashLine text={table.chest?.result || "Party Chest"} /></h2>
           {table.chest?.prize ? <p data-testid="chest-prize">Prize: <Cash value={table.chest.prize} /></p> : null}

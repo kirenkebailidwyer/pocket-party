@@ -1475,16 +1475,60 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .alarm-foot { font-size: 14px; color: var(--bk-cream-dim); text-align: center; margin: 4px 0 0; }
 .cash-register { position: relative; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; touch-action: none; }
 .register-key { pointer-events: none; width: min(78%, 260px); min-height: 84px; border-radius: 12px; border: 0; background: linear-gradient(#f3d98a, #b8860b); color: #1c1424; font-size: 28px; box-shadow: 0 8px 0 #6e5310; }
-.vault-room { position: relative; min-height: 420px; background: #14211c; border-radius: 16px; overflow: hidden; color: #f6f1e4; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 0 12px; }
-.vault-room > p:first-of-type { position: relative; z-index: 1; }
-.vault-room .vault-light { position: absolute; left: 50%; top: 8px; width: 70px; height: 18px; border-radius: 8px; background: #3a4248; transform: translateX(-50%); }
-.vault-room.is-lit .vault-light { background: #fff1a8; box-shadow: 0 80px 60px rgba(255, 241, 168, 0.45); }
-.vault-door-panel { position: absolute; inset: 0; background: #1c242b; transform: translateX(-105%); z-index: 2; }
-.vault-room.is-shut .vault-door-panel { transform: none; transition: transform 0.45s ease-in; }
-.shelves { position: relative; width: 100%; height: 240px; }
-.shelf { position: absolute; left: 6%; right: 6%; height: 8px; background: #8d6b3a; border-radius: 2px; }
-.vault-coin { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff1a8, #f5c400); color: #1c1424; font-size: 10px; display: grid; place-items: center; }
+/* Money Count (C3) — the mock-up's vault stage and sliding vault door,
+   verbatim. Dark vault-steel frame, gold border, brass slide tracks,
+   spoked wheel, exposed bolts, lock lamp. The door slides sideways only
+   (no 3D): wheel spins, locking bolts draw back, then the door slides
+   aside on the tracks. Coins are plain gold with no values, scattered
+   in the vault interior — no rails, exactly as the mock-up shows. */
+.vault-room { position: relative; min-height: 420px; background: linear-gradient(175deg, #232b38, #161c26 46%, #10141c); border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 16px; overflow: hidden; color: #f6f1e4; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 14px 12px; }
+.vault-room .hud { width: 100%; background: transparent; padding: 0; min-height: 0; margin: 0 0 2px; }
+.vault-stage { position: relative; flex: 1; width: 100%; min-height: 286px; margin: 4px 0 10px; border-radius: 20px; overflow: hidden; background: #070a0e; border: 2px solid rgba(217, 171, 45, 0.65); box-shadow: inset 0 0 0 5px #141a22, inset 0 0 44px rgba(0, 0, 0, 0.9), 0 14px 28px rgba(0, 0, 0, 0.5); }
+.vault-interior { position: absolute; inset: 12px; border-radius: 12px; background: radial-gradient(120% 120% at 50% 0%, #1c2531, #0a0e13 75%); box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.85), inset 0 0 0 1.5px rgba(217, 171, 45, 0.35); }
+.vault-room.is-lit .vault-interior { background: radial-gradient(ellipse at 50% 62%, rgba(243, 217, 123, 0.3), transparent 65%), radial-gradient(120% 120% at 50% 0%, #1c2531, #0a0e13 75%); }
+.vault-label { position: absolute; top: 12px; left: 0; right: 0; text-align: center; font-family: var(--bk-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.3em; color: #f3d97b; opacity: 0.9; margin: 0; }
+.vault-coin { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; font-family: var(--bk-mono); font-size: 12px; font-weight: 700; color: #5c4303; background: radial-gradient(circle at 34% 30%, #fdf0a6, #eec93f 52%, #b8860b 88%); border: 2px solid #8a6410; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 3px rgba(255, 255, 255, 0.32), inset 0 -3px 5px rgba(122, 92, 14, 0.55); }
 .vault-coin.is-counted { outline: 2px solid #fff; }
+.vault-door { position: absolute; inset: 16px 14px; z-index: 3; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 3px, transparent 3px 7px), linear-gradient(165deg, #4a566b 0%, #2c3545 38%, #1d2531 68%, #141a23 100%); border: 2.5px solid #77683f; transform: translateX(0); transition: transform 0.85s cubic-bezier(0.72, 0, 0.18, 1) 0s; }
+.vault-room.door-open .vault-door { transform: translateX(88%); transition-delay: 0.98s; }
+.vault-door::before { content: ""; position: absolute; inset: 13px; border-radius: 9px; border: 1.5px solid rgba(217, 171, 45, 0.42); pointer-events: none; }
+.vault-door::after { content: ""; position: absolute; top: 13px; bottom: 13px; left: 50%; width: 2px; margin-left: -1px; background: rgba(0, 0, 0, 0.35); pointer-events: none; }
+.vault-wheel { position: relative; z-index: 1; width: 128px; height: 128px; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.6)); transform: rotate(0deg); transition: transform 0.95s cubic-bezier(0.6, 0.05, 0.25, 1) 0.85s; }
+.vault-room.door-open .vault-wheel { transform: rotate(540deg); transition-delay: 0s; }
+.door-bolt { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fdf0a6, #c99b1d 55%, #7a5c0e 90%); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
+.door-bolt::after { content: ""; position: absolute; left: 20%; right: 20%; top: 50%; height: 2px; margin-top: -1px; background: rgba(0, 0, 0, 0.55); }
+.door-bolt.b-tl { top: 20px; left: 20px; } .door-bolt.b-tl::after { transform: rotate(-24deg); }
+.door-bolt.b-tr { top: 20px; right: 20px; } .door-bolt.b-tr::after { transform: rotate(52deg); }
+.door-bolt.b-bl { bottom: 20px; left: 20px; } .door-bolt.b-bl::after { transform: rotate(14deg); }
+.door-bolt.b-br { bottom: 20px; right: 20px; } .door-bolt.b-br::after { transform: rotate(71deg); }
+.door-bolt.b-ml { top: 50%; left: -8px; margin-top: -8px; } .door-bolt.b-ml::after { transform: rotate(-48deg); }
+.door-bolt.b-mr { top: 50%; right: -8px; margin-top: -8px; } .door-bolt.b-mr::after { transform: rotate(33deg); }
+.door-lockbolt { position: absolute; left: -7px; width: 20px; height: 13px; border-radius: 3px; background: linear-gradient(180deg, #f3d97b, #a87e14); border: 1px solid #5f450a; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); transform: translateX(0); transition: transform 0.45s ease 0.88s; }
+.door-lockbolt.l1 { top: calc(50% - 45px); }
+.door-lockbolt.l2 { top: calc(50% - 6px); }
+.door-lockbolt.l3 { top: calc(50% + 33px); }
+.vault-room.door-open .door-lockbolt { transform: translateX(13px); transition-delay: 0.25s; }
+.door-lamp { position: absolute; top: 22px; right: 24px; width: 10px; height: 10px; border-radius: 50%; z-index: 5; background: #ff5a52; box-shadow: 0 0 10px rgba(255, 90, 82, 0.9); transition: background 0.3s, box-shadow 0.3s; }
+.vault-room.door-open .door-lamp { background: #3ddc84; box-shadow: 0 0 12px rgba(61, 220, 132, 0.95); }
+.door-plaque { position: relative; z-index: 1; font-family: var(--bk-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.32em; color: #f3d97b; margin: 0; text-align: center; }
+.door-sub { position: relative; z-index: 1; font-family: var(--bk-mono); font-size: 8px; letter-spacing: 0.24em; color: #cfc4a6; margin: 0; text-align: center; }
+.slide-track { position: absolute; left: 10px; right: 10px; height: 9px; border-radius: 99px; z-index: 4; background: linear-gradient(180deg, #f3d97b, #8a6410 60%, #5f450a); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.65); }
+.slide-track.top { top: 7px; }
+.slide-track.bottom { bottom: 7px; }
+.frame-bolt { position: absolute; width: 13px; height: 13px; border-radius: 50%; z-index: 2; background: radial-gradient(circle at 35% 30%, #fdf0a6, #c99b1d 55%, #7a5c0e 90%); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5); }
+.frame-bolt::after { content: ""; position: absolute; left: 20%; right: 20%; top: 50%; height: 2px; margin-top: -1px; background: rgba(0, 0, 0, 0.55); transform: rotate(38deg); }
+.frame-bolt.f-tl { top: 6px; left: 6px; }
+.frame-bolt.f-tr { top: 6px; right: 6px; }
+.frame-bolt.f-bl { bottom: 6px; left: 6px; }
+.frame-bolt.f-br { bottom: 6px; right: 6px; }
+.frame-bolt.f-tc { top: 6px; left: 50%; margin-left: -6.5px; }
+.frame-bolt.f-bc { bottom: 6px; left: 50%; margin-left: -6.5px; }
+.vault-status { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; font-family: var(--bk-mono); font-size: 13.5px; font-weight: 700; letter-spacing: 0.14em; color: #ffb340; background: #0a0f0c; border: 1px solid rgba(217, 171, 45, 0.5); border-radius: 10px; padding: 9px 10px; margin: 0 0 10px; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9); position: relative; z-index: 3; }
+.vault-status .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff5a52; box-shadow: 0 0 8px rgba(255, 90, 82, 0.9); flex: none; }
+.vault-status .dot.is-green { background: #3ddc84; box-shadow: 0 0 8px rgba(61, 220, 132, 0.95); }
+@media (prefers-reduced-motion: reduce) {
+  .vault-door, .vault-wheel, .door-lockbolt { transition-duration: 0.01s; transition-delay: 0s; }
+}
 /* Time Hold — the mock-up's ridged £ coin, verbatim. The sweep ring circles
    the medal (r136, dasharray 854.5) and fills once over the target duration. */
 .hold-wrap { position: relative; width: 284px; height: 284px; display: grid; place-items: center; }
@@ -1503,8 +1547,9 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .swipe-marks .is-right { background: #1fa85a; }
 .swipe-marks .is-wrong { background: #e03131; }
 .is-full .vault-room { min-height: 0; height: 100%; border-radius: 0; }
-.vault-readout { min-width: 80px; text-align: center; background: #07140f; border: 2px solid #c9a227; border-radius: 6px; padding: 4px 10px; font-size: 28px; z-index: 3; }
+.vault-readout { min-width: 80px; text-align: center; background: #0a0f0c; border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 10px; padding: 10px; font-family: var(--bk-mono); font-size: 22px; letter-spacing: 0.3em; color: #f3d97b; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9); position: relative; z-index: 3; margin: 0 0 10px; }
 .vault-room .numpad { position: relative; z-index: 3; }
+.vault-room .numpad button { height: 44px; font-size: 17px; }
 /* Change Counter (C4) — the Money Count C3 mock-up design, verbatim: four
    brass counting rails with denominated gold coins, black LED display and
    the ATM steel keypad (small keys, gold confirm). */

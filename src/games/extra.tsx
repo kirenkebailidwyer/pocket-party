@@ -908,6 +908,9 @@ export function NumberDash({ seed, difficulty, initialElapsedMs, onComplete }: G
   );
 }
 
+/** Money Count plain coins — no values, mixed minted sizes from the C3 mock-up (24–38px). */
+const COIN_SIZES = [34, 26, 38, 28, 34, 30, 24, 26, 38, 28, 34, 38, 26, 24];
+
 export function QuickCount({ seed, onComplete }: GameProps) {
   const finish = useFinish(onComplete);
   const rounds = useRef(moneyLayouts(seed)).current;
@@ -918,6 +921,9 @@ export function QuickCount({ seed, onComplete }: GameProps) {
   const [typed, setTyped] = useState("");
   const [seen, setSeen] = useState(0);
   const [handed, setHanded] = useState(false);
+  // The vault door opens during the 3-2-1 so it is fully open when the coins
+  // show, shuts when the keypad comes up, and opens again for the tally.
+  const [doorOpen, setDoorOpen] = useState(false);
   const pack = rounds[round] ?? rounds[0];
   const shelves = [16, 34, 52, 70];
 
@@ -955,6 +961,21 @@ export function QuickCount({ seed, onComplete }: GameProps) {
     return () => window.clearInterval(timer);
   }, [pack, phase]);
 
+  // Drive the vault door: it opens during the 3-2-1 (so the staged
+  // wheel → bolts → slide finishes just as the coins show), shuts when
+  // the keypad comes up, and opens again for the tally.
+  useEffect(() => {
+    if (phase === "count") {
+      const timer = window.setTimeout(() => setDoorOpen(true), 120);
+      return () => window.clearTimeout(timer);
+    }
+    if (phase === "ask") { setDoorOpen(false); return; }
+    if (phase === "tally") { setDoorOpen(true); return; }
+    return;
+  }, [phase]);
+
+  const statusText = phase === "count" ? "UNLOCKING — WHEEL TURNING" : "OPEN — COUNT THE COINS";
+
   function finishGuesses() {
     if (handed) return;
     setHanded(true);
@@ -991,18 +1012,53 @@ export function QuickCount({ seed, onComplete }: GameProps) {
   if (handed) return <p className="note" data-testid="count-done">Scores locked in.</p>;
 
   return (
-    <div className={phase === "show" || phase === "tally" ? "vault-room is-lit" : "vault-room is-shut"} data-testid="count-game" data-phase={phase}>
-      <p>Round {round + 1} of 3</p>
+    <div className={`vault-room${doorOpen ? " door-open" : " door-shut"}${phase === "show" || phase === "tally" ? " is-lit" : ""}`} data-testid="count-game" data-phase={phase}>
+      <div className="hud">
+        <span className="pill">ROUND {round + 1} OF 3</span>
+        <span className="pill">COUNT THE COINS</span>
+      </div>
       {phase === "count" ? <p className="big-score">{n}</p> : null}
-      <div className="vault-light" />
-      <div className="vault-door-panel" />
-      <div className="shelves" data-testid="count-flash">
-        {shelves.map((top) => <i key={top} className="shelf" style={{ top: `${top}%` }} />)}
-        {phase === "show" || phase === "tally" ? pack?.coins.map((coin, index) => (
-          <b key={index} className={phase === "tally" && index < seen ? "vault-coin is-counted" : "vault-coin"} style={{ left: `${coin.x}%`, top: `${shelves[coin.shelf] ?? 16}%` }}>
-            {phase === "tally" && index < seen ? index + 1 : ""}
-          </b>
-        )) : null}
+      <div className="vault-stage" data-testid="count-flash">
+        <div className="vault-interior">
+          <p className="vault-label">THE VAULT</p>
+          {phase === "show" || phase === "tally" ? pack?.coins.map((coin, index) => {
+            const size = COIN_SIZES[index % COIN_SIZES.length];
+            return (
+              <b key={index} className={phase === "tally" && index < seen ? "vault-coin is-counted" : "vault-coin"} data-testid="count-coin" style={{ left: `${coin.x}%`, top: `${shelves[coin.shelf] ?? 16}%`, width: size, height: size }}>
+                {phase === "tally" && index < seen ? index + 1 : ""}
+              </b>
+            );
+          }) : null}
+        </div>
+        <div className="vault-door" aria-hidden="true">
+          <span className="door-bolt b-tl" /><span className="door-bolt b-tr" /><span className="door-bolt b-bl" /><span className="door-bolt b-br" /><span className="door-bolt b-ml" /><span className="door-bolt b-mr" />
+          <span className="door-lockbolt l1" /><span className="door-lockbolt l2" /><span className="door-lockbolt l3" />
+          <svg className="vault-wheel" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="vault-brass" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#fbe98a" /><stop offset="52%" stopColor="#d9ab2d" /><stop offset="100%" stopColor="#8a6410" />
+              </linearGradient>
+              <radialGradient id="vault-hub" cx="0.35" cy="0.3" r="0.9">
+                <stop offset="0%" stopColor="#fdf0a6" /><stop offset="55%" stopColor="#eec93f" /><stop offset="100%" stopColor="#8a6410" />
+              </radialGradient>
+            </defs>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="url(#vault-brass)" strokeWidth="11" />
+            <line x1="60" y1="60" x2="60" y2="14" stroke="url(#vault-brass)" strokeWidth="9" strokeLinecap="round" />
+            <line x1="60" y1="60" x2="100" y2="83" stroke="url(#vault-brass)" strokeWidth="9" strokeLinecap="round" />
+            <line x1="60" y1="60" x2="20" y2="83" stroke="url(#vault-brass)" strokeWidth="9" strokeLinecap="round" />
+            <circle cx="60" cy="14" r="7.5" fill="url(#vault-hub)" />
+            <circle cx="100" cy="83" r="7.5" fill="url(#vault-hub)" />
+            <circle cx="20" cy="83" r="7.5" fill="url(#vault-hub)" />
+            <circle cx="60" cy="60" r="15" fill="url(#vault-hub)" stroke="#6d4f0a" strokeWidth="1.5" />
+            <circle cx="60" cy="60" r="5" fill="#5c4303" />
+          </svg>
+          <p className="door-plaque">PARK CITY VAULT Co.</p>
+          <p className="door-sub">EST. 2026 · No. 03</p>
+        </div>
+        <i className="slide-track top" aria-hidden="true" />
+        <i className="slide-track bottom" aria-hidden="true" />
+        <span className="door-lamp" aria-hidden="true" />
+        <span className="frame-bolt f-tl" /><span className="frame-bolt f-tr" /><span className="frame-bolt f-bl" /><span className="frame-bolt f-br" /><span className="frame-bolt f-tc" /><span className="frame-bolt f-bc" />
       </div>
       {phase === "ask" ? (
         <>
@@ -1013,7 +1069,9 @@ export function QuickCount({ seed, onComplete }: GameProps) {
             ))}
           </div>
         </>
-      ) : null}
+      ) : (
+        <p className="vault-status" data-testid="count-status"><i className={`dot${doorOpen ? " is-green" : ""}`} />{statusText}</p>
+      )}
       {phase === "tally" && seen >= (pack?.coins.length ?? 0) ? (
         <button type="button" className="primary" data-testid="count-next" onClick={() => { if (round >= 2) finishGuesses(); else { setTyped(""); setSeen(0); setRound(round + 1); setPhase("count"); } }}>Next</button>
       ) : null}

@@ -202,9 +202,9 @@ export function scoreHeight(placed: number, target: number): number {
 }
 
 export function bugTune(difficulty: Difficulty): { ms: number; life: number; gap: number; greenChance: number } {
-  if (difficulty === "easy") return { ms: 30000, life: 1500, gap: 780, greenChance: 0.34 };
-  if (difficulty === "hard") return { ms: 30000, life: 520, gap: 300, greenChance: 0.6 };
-  return { ms: 30000, life: 950, gap: 480, greenChance: 0.46 };
+  if (difficulty === "easy") return { ms: 30000, life: 1700, gap: 780, greenChance: 0.34 };
+  if (difficulty === "hard") return { ms: 30000, life: 600, gap: 300, greenChance: 0.6 };
+  return { ms: 30000, life: 1100, gap: 480, greenChance: 0.46 };
 }
 
 export function scoreBugs(redHits: number, greenHits: number, redTotal: number): number {

@@ -56,6 +56,12 @@ check("bugPoints(120, medium) is 100", bugPoints(120, "medium") === 100);
 check("bugPoints(0) is 0", bugPoints(0, "medium") === 0);
 check("bugPoints(60, medium) is 50", bugPoints(60, "medium") === 50);
 
+// Bills fall a touch slower (Kiren 2026-12-09): medium life 950 -> 1100ms.
+check("medium fall life is 1100ms", bugTune("medium").life === 1100, String(bugTune("medium").life));
+check("easy fall life is 1700ms", bugTune("easy").life === 1700, String(bugTune("easy").life));
+check("hard fall life is 600ms", bugTune("hard").life === 600, String(bugTune("hard").life));
+check("fall is still 30 seconds", bugTune("medium").ms === 30000);
+
 // ---------- UI part ----------
 if (process.argv.includes("--ui")) {
   const { chromium } = await import("playwright");

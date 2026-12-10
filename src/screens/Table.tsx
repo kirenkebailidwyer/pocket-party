@@ -23,8 +23,9 @@ import {
   fortuneTitle,
   saleValue,
   netWorth,
-  propertyCount,
+  ownsSet,
   rentAmount,
+  tradeableCount,
   spotCell,
   type ChestInstead,
   type ChatMsg,
@@ -367,11 +368,11 @@ export function TableScreen({
         <div className="fit">
           <div className="hud" data-testid="hud">
             <div className="hud-line hud-controls" data-testid="hud-line-1">
-              <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Resign</button>
-              <span className="hud-btns"><MusicButton /><MuteButton /></span>
+              <button type="button" className="hud-btn" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Resign</button>
+              <MusicButton /><MuteButton />
             </div>
             <div className="hud-line hud-settings" data-testid="hud-line-2">
-              <span>Goal <Cash value={table.settings.goal} /> · {table.settings.rounds ? `${Math.max(0, table.settings.rounds - table.lap)} rounds left` : "Unlimited"} · Overdraft {floorLabel(table.settings.floor)}</span>
+              <span>Goal <b className="hud-val"><Cash value={table.settings.goal} /></b> · <b className="hud-val">{table.settings.rounds ? `${Math.max(0, table.settings.rounds - table.lap)}` : "Unlimited"}</b> rounds left · Overdraft <b className="hud-val">{floorLabel(table.settings.floor)}</b></span>
             </div>
           </div>
           {error ? <p className="error"><CashLine text={error} /></p> : null}
@@ -383,7 +384,7 @@ export function TableScreen({
             activeId={table.seats[table.turn]?.id ?? ""}
             now={Date.now() + offset}
             timer={room.table.phase === "lobby" || room.table.phase === "over" || table.phase === "chest" ? null : Math.max(0, 1 - (Date.now() + offset - table.turnStartedAt) / TURN_MS)}
-            pickIds={room.table.phase === "auction" && room.table.auction?.step === "who" ? room.table.seats.filter((seat) => seat.id !== room.table.auction?.landerId && !seat.out && seat.jail <= 0 && propertyCount(room.table, seat.id) > 0).map((seat) => seat.id) : []}
+            pickIds={room.table.phase === "auction" && room.table.auction?.step === "who" ? room.table.seats.filter((seat) => seat.id !== room.table.auction?.landerId && !seat.out && seat.jail <= 0 && tradeableCount(room.table, seat.id) > 0).map((seat) => seat.id) : []}
             onPickSeat={(id) => { if (me && room.table.auction?.step === "who" && room.table.auction.landerId === me.id) void send({ type: "auctionWho", playerId: id }); }}
           />
           <div className="board-slot" ref={boardSlotRef}>
@@ -510,45 +511,130 @@ export function TableScreen({
   );
 }
 
-// Receipt bar — the running tally under the top bar, mirroring the
-// TV-mode controller's "Latest on the board" feed (Controller.tsx Feed):
-// player-named log lines only, plain roll lines left out, the name bold
-// and every £ amount bold, with the player's coloured initial. Only the
-// last 2 events show; the bar stays two lines thick either way.
-function ReceiptBar({ table }: { table: SavedRoom["table"] }) {
+// Ledger receipt bar — option C from the Receipt Bar Options mock-up,
+// exactly as shown. The running tally under the top bar: player-named log
+// lines only, plain roll lines left out, last 2 events, NEWEST AT THE
+// BOTTOM — a new event is appended at the bottom, the track translates up
+// one row, then the oldest (top) row is removed. The £ amount lives in its
+// own right-hand column; the action text has the amount stripped out.
+type LedgerEntry = { key: string; line: string };
+
+function ledgerEntries(table: SavedRoom["table"]): LedgerEntry[] {
   const lines = (table.log ?? []).filter((line) => {
     const seat = table.seats.find((item) => line.startsWith(item.name));
     if (!seat) return false;
     if (/^.+ rolled [\d +]+\.$/.test(line)) return false;
     return true;
   }).slice(0, 2);
-  const slots: (string | null)[] = [lines[0] ?? null, lines[1] ?? null];
+  // log is newest-first; the ledger reads oldest-first, newest at bottom.
+  // Lines carry no ids, so the line text itself is the identity: the last
+  // two lines are never the same text twice in a row in practice, and a
+  // duplicate would settle to the same two rows either way.
+  return lines.reverse().map((line) => ({ key: line, line }));
+}
+
+// Split a log line into its ledger parts: the named seat, the action text
+// (amount stripped out), and the amount with its sign. Money in is green,
+// money out stays gold with a Unicode minus; lines with no clear direction
+// show the amount plain in gold, and lines with no amount show an em dash.
+function ledgerParts(line: string, seats: SavedRoom["table"]["seats"]) {
+  const seat = seats.filter((item) => line.startsWith(item.name)).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
+  const name = seat?.name ?? "";
+  const rest = name ? line.slice(name.length).trim() : line;
+  const match = [...rest.matchAll(/[£$][\d,]+/g)].at(-1) ?? null;
+  const amountText = match ? match[0].replace("$", "£") : null;
+  let action = rest;
+  let signed: { text: string; positive: boolean } | null = null;
+  if (match && amountText) {
+    const at = match.index ?? 0;
+    action = rest.slice(0, at) + rest.slice(at + match[0].length);
+    action = action.replace(/\s+/g, " ").replace(/\s+—\s*\.\s*$/, ".").replace(/\s+for\s*\.\s*$/, ".").replace(/\s+\.\s*$/, ".").trim();
+    const lower = rest.toLowerCase();
+    const positive = /received|collect|won the party chest|sells /.test(lower);
+    const negative = /must sell to pay|bought|paid|built|pays for|splits/.test(lower);
+    if (positive && !negative) signed = { text: amountText, positive: true };
+    else if (negative) signed = { text: `−${amountText}`, positive: false };
+    else signed = { text: amountText, positive: false };
+  }
+  return { seat, name, action, amount: signed };
+}
+
+function ReceiptBar({ table }: { table: SavedRoom["table"] }) {
+  const chrono = ledgerEntries(table);
+  const [rows, setRows] = useState<LedgerEntry[]>(chrono);
+  const [sliding, setSliding] = useState(false);
+  const [stepTick, setStepTick] = useState(0);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const chronoRef = useRef(chrono);
+  chronoRef.current = chrono;
+  const slideTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(slideTimer.current), []);
+  useEffect(() => {
+    // A slide already in flight (3 rows) finishes on its own timer, which
+    // chains the next step if more events are waiting — don't interrupt it.
+    if (rowsRef.current.length > 2) return;
+    const current = rowsRef.current;
+    const latest = chronoRef.current;
+    const newest = latest.at(-1) ?? null;
+    const currentNewest = current.at(-1) ?? null;
+    if ((newest?.key ?? null) === (currentNewest?.key ?? null)) return;
+    window.clearTimeout(slideTimer.current);
+    setSliding(false);
+    if (!newest) { setRows([]); return; }
+    if (current.length < 2) { setRows(latest); return; }
+    // One slide per event: append the NEXT unshown event below the two
+    // shown rows, slide the track up one row, then drop the oldest (top)
+    // row. Events that arrive in a batch (godMove + buy in one poll) chain:
+    // when this slide settles, the timer starts the next one if any event
+    // is still unshown. If everything shown already matches, snap.
+    const next = latest.find((entry) => !current.some((row) => row.line === entry.line));
+    if (!next) { setRows(latest); return; }
+    setRows([...current, next]);
+    setSliding(true);
+    slideTimer.current = window.setTimeout(() => {
+      const settled: LedgerEntry[] = [current[1], next];
+      setRows(settled);
+      setSliding(false);
+      if ((chronoRef.current.at(-1)?.key ?? null) !== (settled.at(-1)?.key ?? null)) setStepTick((tick) => tick + 1);
+    }, 480);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [table.log, stepTick]);
+  // Two slots always: with one event it sits on the bottom row, the way a
+  // till receipt prints upward; while sliding there are three rows and the
+  // feed (64px) shows the bottom two as the track moves up.
+  const slots: (LedgerEntry | null)[] = sliding
+    ? rows
+    : [...Array<null>(Math.max(0, 2 - rows.length)).fill(null), ...rows];
   return (
-    <div className="receipt-bar" data-testid="receipt-bar">
-      <span className="receipt-label">receipt:</span>
-      <div className="receipt-rows">
-        {slots.map((line, i) => {
-          if (!line) {
+    <div className="ledger" data-testid="receipt-bar">
+      <div className="ledger-head"><span>RECEIPT</span><span>AMOUNT</span></div>
+      <div className="ledger-feed">
+        <div
+          className="ledger-track"
+          data-testid="ledger-track"
+          data-sliding={sliding ? "true" : "false"}
+          style={sliding ? { transform: "translateY(-32px)" } : undefined}
+        >
+          {slots.map((entry, i) => {
+            if (!entry) {
+              return (
+                <p key={`empty-${i}`} className="ledger-row is-empty" data-testid="receipt-row">
+                  <span /><span /><span>{i === 0 && rows.length === 0 ? "Waiting for the first move…" : ""}</span><span />
+                </p>
+              );
+            }
+            const parts = ledgerParts(entry.line, table.seats);
             return (
-              <p key={i} className="receipt-row is-empty" data-testid="receipt-row">
-                {i === 0 && lines.length === 0 ? "Waiting for the first move…" : " "}
+              <p key={entry.key} className="ledger-row" data-testid="receipt-row">
+                {parts.seat ? <i style={{ background: parts.seat.hue }}>{parts.seat.name.slice(0, 1)}</i> : <span />}
+                <span className="ledger-name">{parts.name}</span>
+                <span className="ledger-action">{parts.action}</span>
+                <span className={`ledger-amount${parts.amount ? (parts.amount.positive ? " is-positive" : "") : " is-none"}`}>{parts.amount ? parts.amount.text : "—"}</span>
               </p>
             );
-          }
-          const seat = table.seats.filter((item) => line.startsWith(item.name)).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
-          const name = seat?.name ?? "";
-          const rest = name ? line.slice(name.length) : line;
-          const tokens = rest.split(/(£[\d,]+|\$[\d,]+)/g);
-          return (
-            <p key={`${i}:${line}`} className="receipt-row" data-testid="receipt-row">
-              {seat ? <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i> : null}
-              <span>
-                {name ? <b>{name}</b> : null}
-                {tokens.map((token, j) => (token.startsWith("£") || token.startsWith("$") ? <b key={j}>{token.replace("$", "£")}</b> : <span key={j}>{token}</span>))}
-              </span>
-            </p>
-          );
-        })}
+          })}
+        </div>
       </div>
     </div>
   );
@@ -1863,16 +1949,17 @@ function auctionPulse(table: Table): number[] {
   const auction = table.auction;
   if (!auction || auction.step === "who" || auction.step === "accept") return [];
   // A Forced Auction's partner step pulses every free rival's property —
-  // the lander picks any rival's, and that sets the partner.
+  // the lander picks any rival's, and that sets the partner. Properties
+  // that are part of a complete set never pulse: they cannot be picked.
   if (auction.forced === true && auction.step === "partner") {
     return SPACES.flatMap((space, index) => {
       const owner = table.lots[index]?.owner;
-      return owner && owner !== auction.landerId && (space.kind === "city" || space.kind === "public") ? [index] : [];
+      return owner && owner !== auction.landerId && (space.kind === "city" || space.kind === "public") && !ownsSet(table, owner, index) ? [index] : [];
     });
   }
   const actor = auction.step === "partner" ? auction.partnerId : auction.landerId;
   if (!actor) return [];
-  return SPACES.flatMap((space, index) => (table.lots[index]?.owner === actor && (space.kind === "city" || space.kind === "public") ? [index] : []));
+  return SPACES.flatMap((space, index) => (table.lots[index]?.owner === actor && (space.kind === "city" || space.kind === "public") && !ownsSet(table, actor, index) ? [index] : []));
 }
 
 function AuctionCard({ index, testid }: { index: number | null; testid: string }) {

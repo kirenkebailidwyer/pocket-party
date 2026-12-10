@@ -5,6 +5,8 @@ import "@fontsource/nunito/latin-700.css";
 import "@fontsource/marcellus/latin-400.css";
 import "@fontsource/spline-sans-mono/latin-500.css";
 import "@fontsource/spline-sans-mono/latin-700.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "@fontsource/ibm-plex-mono/latin-700.css";
 // TV Mode controller fonts (the approved mock-up type): Playfair Display for
 // the wordmark and the Roll button, Oswald for the room code, cash and deed
 // names, Outfit for the body and UI.

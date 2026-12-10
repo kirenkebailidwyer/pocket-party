@@ -126,20 +126,31 @@ body[data-mode="board"] .screen {
 .hud span { text-align: center; }
 /* In-game HUD only (scoped to .fit — the bank games reuse bare .hud):
    exactly 2 lines in the one box. Line 1: the controls (Resign left,
-   Music/Sound right). Line 2: the game settings, centred. */
-.fit > .hud { flex-direction: column; align-items: stretch; gap: 2px; }
+   Music/Sound right). Line 2: the game settings, centred. The box matches
+   the Receipt Bar Options mock-up: deep green, gold border, values bold
+   gold. */
+.fit > .hud { flex-direction: column; align-items: stretch; gap: 2px; margin: 0; background: #0a2a1b; border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 12px; padding: 8px 10px; }
 .hud-line { display: flex; align-items: center; gap: 8px; }
-.hud-controls { justify-content: space-between; }
+.hud-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hud-controls button { min-height: 34px; padding: 0 6px; border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 8px; background: rgba(255, 215, 94, 0.08); color: var(--cream); font-size: 12px; box-shadow: none; }
+.hud-controls button.is-muted { opacity: 0.55; }
 .hud-settings { justify-content: center; }
-/* Receipt bar — the separate bar under the top bar, two lines thick,
-   a running tally of the last 2 events (see ReceiptBar in Table.tsx). */
-.receipt-bar { display: flex; align-items: center; gap: 8px; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 4px 8px; color: var(--cream); font-size: 12px; }
-.receipt-label { flex: none; font-family: var(--display); color: var(--gold); }
-.receipt-rows { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.receipt-row { display: flex; align-items: center; gap: 5px; min-width: 0; margin: 0; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.receipt-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.receipt-row i { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--display); font-size: 11px; font-style: normal; }
-.receipt-row.is-empty { color: rgba(255, 246, 232, 0.5); }
+.hud-settings .hud-val { color: #ffd75e; font-weight: 700; }
+/* Ledger receipt bar — option C from the Receipt Bar Options mock-up,
+   verbatim: deep green till, gold border, RECEIPT / AMOUNT header, two
+   32px rows, newest at the bottom (see ReceiptBar in Table.tsx). */
+.ledger { margin-top: 10px; background: #0b2e1d; border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 6px; padding: 8px 12px 9px; font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.ledger-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 2.5px; color: #c9a83c; border-bottom: 3px double rgba(255, 215, 94, 0.45); padding-bottom: 5px; }
+.ledger-feed { height: 64px; overflow: hidden; }
+.ledger-track { transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.ledger-row { display: grid; grid-template-columns: 22px minmax(0, auto) minmax(0, 1fr) auto; gap: 7px; align-items: center; height: 32px; margin: 0; font-size: 12.5px; color: #dcebd2; border-bottom: 1px solid rgba(255, 215, 94, 0.16); white-space: nowrap; }
+.ledger-row i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--body); font-size: 10.5px; font-weight: 800; font-style: normal; }
+.ledger-name { font-weight: 700; color: #fff; white-space: nowrap; }
+.ledger-action { color: #c4d8b6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ledger-amount { border-left: 1px solid rgba(255, 215, 94, 0.35); padding-left: 9px; color: #ffd75e; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 62px; text-align: right; }
+.ledger-amount.is-positive { color: #7ddc8f; }
+.ledger-amount.is-none { color: rgba(220, 235, 210, 0.45); border-left-color: transparent; }
+.ledger-row.is-empty { color: rgba(220, 235, 210, 0.5); }
 .board-slot { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
 .board-slot .track { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); max-width: 100%; max-height: 100%; align-self: flex-start; }
 
@@ -741,7 +752,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .rope-lane b { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--green); color: white; border: 3px solid var(--line); border-radius: 12px; padding: 6px 10px; }
 .dash h2 { color: var(--cream); text-align: center; font-size: 40px; }
 .who-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 37px; margin-bottom: -2px; }
-.who { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; color: var(--cream); border-radius: 12px; background: rgba(20, 10, 30, 0.55); padding: 5px 10px 8px; }
+.who { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; color: var(--cream); border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 12px; background: #0a2a1b; padding: 5px 10px 8px; }
 .who .half { position: relative; min-width: 0; flex: 1 1 auto; display: flex; align-items: center; gap: 5px; }
 .who .vdiv { flex: none; width: 1px; height: 18px; align-self: center; background: rgba(255, 246, 232, 0.4); }
 .who .half-right { flex-direction: row-reverse; justify-content: flex-end; }
@@ -1959,6 +1970,46 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
 .hub-btn-gold { background: #ffd75e; color: #27300f; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
 .hub-btn-ghost { background: rgba(255,255,255,.14); color: #fff; }
 .hub-btn:active { transform: scale(.97); }
+
+/* ---------- Game Hub, phone redesign (Job 4) ---------- */
+/* iPhone only — the TV keeps the old full-bleed panel, white sticker
+   frame and graph-first order (see .hub-tv / the tv branches in
+   GameHub.tsx). The panel gets the receipt bar's gold border
+   (1px solid rgba(255,215,94,.35)) and rounded corners, inset 16px on
+   every side so the board shows around it: the sides come from the
+   stage's 16px padding, the top from the screen's 14px gap + 2px margin,
+   the bottom from the stage's 18px bottom padding. min-height fills the
+   viewport exactly once the chrome above it is counted (stage top
+   padding 10 + top row 42 + gap 14 + margin 2 + stage bottom padding
+   18 = 86, plus the safe-area insets), so the panel ends 16–18px above
+   the bottom edge instead of running past it. The full-time stage can
+   still grow past min-height and scrolls in the stage, as before. */
+.hub-phone {
+  margin: 2px auto 0;
+  min-height: calc(100dvh - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  border: 1px solid rgba(255, 215, 94, 0.35);
+  border-radius: 20px;
+}
+/* Confetti falls on top of everything: board at the bottom, sticker on
+   the board, confetti above the sticker. (Confetti is a positioned
+   child of .hub, so it already paints above the sticker's static
+   content; the z-index makes that explicit.) */
+.hub-phone > .confetti { z-index: 5; }
+/* Sticker stage: no panel at all — the cut-out sticker (transparent
+   PNG, black die-cut outline as its edge) sits directly on the board
+   over the bank dome, writing below it. The whole block is centred in
+   the panel-height hub, so the sticker lands on the board's centre. */
+.hub-phone.hub-sticker-stage {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.hub-phone.hub-sticker-stage .hub-sticker { justify-content: center; }
+.hub-phone .hub-sticker-frame { background: transparent; padding: 0; border-radius: 0; box-shadow: none; }
+.hub-phone .hub-sticker-frame img { border-radius: 0; filter: drop-shadow(0 12px 22px rgba(0,0,0,.45)); }
+.hub-phone .hub-sticker-kicker { text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.hub-phone .hub-sticker .hub-next-hint { text-shadow: 0 1px 6px rgba(0,0,0,.6); }
 
 @media (prefers-reduced-motion: reduce) {
   .hub-sticker-frame.hub-pop, .hub-acard.hub-deal, .hub-stamp.hub-slam, .hub-line, .hub-dot { animation-duration: .01s; }

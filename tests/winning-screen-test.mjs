@@ -1,13 +1,16 @@
-// Winning screen flow test (Part 1 batch).
+// Winning screen flow test (Part 1 batch; Job 4 reordered the phone Hub).
 // Run: PORT=3000 npm start, then
 //   node --experimental-strip-types tests/winning-screen-test.mjs
 // Proves at iPhone width (390px), with zero page/console errors:
-//  A. Winner's screen: WINNER sticker, then Game Hub graph (real worthLog
-//     lines), 3 awards dealt at random with stamp + swish, full-time
-//     screen (banner + graph + awards + standings + 8 stat tiles), board
-//     visible as a frame around the Hub, Play again works.
+//  A. Winner's screen: WINNER sticker cut out onto the board over the
+//     bank (no white frame, confetti on top), then Game Hub AWARDS first
+//     (rounded panel, receipt-bar gold border, 16px insets, board visible
+//     around it), then the graph (real worthLog lines), 3 awards dealt at
+//     random with stamp + swish, full-time screen (banner + graph +
+//     awards + standings + 8 stat tiles), Play again works.
 //  B. Loser's screen: LOOSER sticker naming the REAL winner, Home works.
-//  C. TV host shows the winner sticker.
+//  C. TV host shows the winner sticker (TV keeps the white frame and
+//     graph-first order — untouched by Job 4).
 //  D. Server-side unit checks: the 11 awards, deterministic deal (same
 //     table -> same 3, no repeats), tie goes to first seat in seat order,
 //     Jinx definition (tax + Walkies + rent >= £100).
@@ -264,10 +267,26 @@ const browser = await chromium.launch();
   const confettiCount = await page.locator(".hub .confetti").count();
   if (kirenWon) {
     // Kiren's screen IS the winner's screen.
-    check("winner sees the WINNER sticker", imgSrc?.includes("sticker-winner.jpg"), imgSrc ?? "");
+    check("winner sees the WINNER sticker", imgSrc?.includes("sticker-winner.png"), imgSrc ?? "");
     check("winner title names the winner", stickerText.includes(`You win, ${winnerName}!`), stickerText.slice(0, 120));
     check("winner gets confetti with the sticker", confettiCount >= 1, `confetti=${confettiCount}`);
+    // Job 4: the sticker is cut out of its white box and sits directly
+    // on the board — the frame is transparent, the PNG has real
+    // transparency, and the confetti layer sits above the sticker.
+    const frameBg = await page.locator(".hub-sticker-frame").evaluate((el) => getComputedStyle(el).backgroundColor);
+    check("sticker frame is transparent (no white box)", frameBg === "rgba(0, 0, 0, 0)", frameBg);
+    const confettiZ = await page.locator(".hub .confetti").evaluate((el) => getComputedStyle(el).zIndex);
+    check("confetti layer sits above the sticker", confettiZ === "5", `z-index=${confettiZ}`);
+    const stickerHit = await page.evaluate(() => {
+      const img = document.querySelector('[data-testid="sticker-img"]');
+      if (!img) return false;
+      const r = img.getBoundingClientRect();
+      const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return Boolean(el && (el === img || img.contains(el) || el.closest(".hub-sticker-frame")));
+    });
+    check("sticker centre is the sticker itself (nothing covers it)", stickerHit);
     await page.screenshot({ path: `${OUT}/sticker-winner.png` });
+    await page.screenshot({ path: `${OUT}/gamehub-sticker-on-board.png` });
   } else {
     // Kiren lost: his screen must show the LOOSER sticker naming the
     // real winner, with no confetti. (A bot winner cannot be viewed in
@@ -276,9 +295,11 @@ const browser = await chromium.launch();
     // "Room closed / You're not in this room"; the winner's phone view
     // is therefore proven on the runs where Kiren wins, and the TV in
     // Part C proves the WINNER sticker on every run.)
-    check("loser sees the LOOSER sticker", imgSrc?.includes("sticker-looser.jpg"), imgSrc ?? "");
+    check("loser sees the LOOSER sticker", imgSrc?.includes("sticker-looser.png"), imgSrc ?? "");
     check("loser title names the actual winner", stickerText.includes(`${winnerName} wins the game`), stickerText.slice(0, 120));
     check("no confetti on a loser screen", confettiCount === 0, `confetti=${confettiCount}`);
+    const frameBg = await page.locator(".hub-sticker-frame").evaluate((el) => getComputedStyle(el).backgroundColor);
+    check("loser sticker frame is transparent too (no white box)", frameBg === "rgba(0, 0, 0, 0)", frameBg);
     await page.screenshot({ path: `${OUT}/sticker-looser-kiren.png` });
   }
   // Award stats actually tracked in the finished game.
@@ -294,15 +315,35 @@ const browser = await chromium.launch();
   await drive;
   check("game reached over", final.phase === "over" && !!winnerSeat, `phase=${final.phase} winner=${final.winnerId} (${winnerName})`);
 
-  await page.locator('[data-testid="hub-graph"]').waitFor({ timeout: 20000 });
-  await sleep(3200); // the lines draw over 2.4s + 0.15s stagger each
-  check("Game Hub graph stage appears", true);
-  check("graph draws one line per player", (await page.locator('[data-testid="hub-graph-svg"] polyline').count()) === 2);
-  check("graph legend names both players", ((await page.locator('[data-testid="hub-graph"]').textContent()) ?? "").includes("Kiren") && ((await page.locator('[data-testid="hub-graph"]').textContent()) ?? "").includes("Rita"));
-  await page.screenshot({ path: `${OUT}/gamehub-graph.png` });
-
+  // Job 4 order (phone): AWARDS first, then the graph, then full time.
   await page.locator('[data-testid="hub-awards"]').waitFor({ timeout: 20000 });
   check("Game Hub awards stage appears", true);
+  check("awards stage comes before the graph (new order)", (await page.locator('[data-testid="hub-graph"]').count()) === 0);
+  const stepsText = (await page.locator(".hub-steps").textContent()) ?? "";
+  check("step pills read 1 · Awards, 2 · Graph, 3 · Full time", stepsText.includes("1 · Awards") && stepsText.includes("2 · Graph") && stepsText.includes("3 · Full time"), stepsText);
+  check("awards pill is the active step", (await page.locator(".hub-steps span").first().evaluate((el) => el.className)) === "on");
+  // Job 4 panel: rounded corners, the receipt bar's gold border, and
+  // the same 16px of board visible on every side (top measured below
+  // the top row: stage pad 10 + top row 42 + gap 14 + margin 2 = 68;
+  // bottom: panel ends ~18px above the viewport bottom).
+  const panel = await page.evaluate(() => {
+    const el = document.querySelector(".hub");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const board = document.querySelector(".endgame-board .track")?.getBoundingClientRect();
+    return {
+      left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+      borderWidth: cs.borderWidth, borderColor: cs.borderColor,
+      borderRadius: cs.borderRadius, boardVisible: Boolean(board && board.width > 0 && board.height > 0),
+    };
+  });
+  check("panel has the receipt-bar gold border", Boolean(panel && panel.borderWidth === "1px" && panel.borderColor === "rgba(255, 215, 94, 0.35)"), JSON.stringify(panel));
+  check("panel corners are rounded", Boolean(panel && parseFloat(panel.borderRadius) >= 20), JSON.stringify(panel));
+  check("panel is inset ~16px on the left and right (board visible)", Boolean(panel && Math.abs(panel.left - 16) <= 2 && Math.abs(390 - panel.right - 16) <= 2), JSON.stringify(panel));
+  check("panel top sits ~16px below the top row", Boolean(panel && Math.abs(panel.top - 68) <= 3), JSON.stringify(panel));
+  check("panel bottom sits ~18px above the viewport bottom", Boolean(panel && panel.bottom <= 844 && 844 - panel.bottom >= 12 && 844 - panel.bottom <= 24), JSON.stringify(panel));
+  check("board is behind the panel", Boolean(panel?.boardVisible));
   await page.locator('[data-testid="award-stamp"]').first().waitFor({ timeout: 10000 });
   // Screenshot first, immediately: the stamped window is only 2.1s before
   // the card swishes away, and the text checks below are slower.
@@ -322,6 +363,15 @@ const browser = await chromium.launch();
     return Boolean(el && first.contains(el));
   });
   check("current award card is on top (stamp visible, not covered)", frontIsCurrent);
+  await page.screenshot({ path: `${OUT}/gamehub-awards-panel.png` });
+
+  await page.locator('[data-testid="hub-graph"]').waitFor({ timeout: 20000 });
+  await sleep(3200); // the lines draw over 2.4s + 0.15s stagger each
+  check("Game Hub graph stage appears (second, after the awards)", true);
+  check("graph draws one line per player", (await page.locator('[data-testid="hub-graph-svg"] polyline').count()) === 2);
+  check("graph legend names both players", ((await page.locator('[data-testid="hub-graph"]').textContent()) ?? "").includes("Kiren") && ((await page.locator('[data-testid="hub-graph"]').textContent()) ?? "").includes("Rita"));
+  check("graph pill is the active step", (await page.locator(".hub-steps span").nth(1).evaluate((el) => el.className)) === "on");
+  await page.screenshot({ path: `${OUT}/gamehub-graph.png` });
 
   await page.locator('[data-testid="hub-fulltime"]').waitFor({ timeout: 30000 });
   check("full-time stage appears", true);
@@ -370,7 +420,7 @@ const browser = await chromium.launch();
   await page.locator('[data-testid="sticker-stage"]').waitFor({ timeout: 120000 });
   await sleep(1200); // let the sticker pop settle
   const imgSrc = await page.locator('[data-testid="sticker-img"]').getAttribute("src");
-  check("loser sees the LOOSER sticker", imgSrc?.includes("sticker-looser.jpg"), imgSrc ?? "");
+  check("loser sees the LOOSER sticker", imgSrc?.includes("sticker-looser.png"), imgSrc ?? "");
   const stickerText = (await page.locator('[data-testid="sticker-stage"]').textContent()) ?? "";
   check("loser copy names the REAL winner (Rita, not Kiren)", stickerText.includes("Rita wins the game"), stickerText.slice(0, 120));
   check("no confetti on a loser screen", (await page.locator(".hub .confetti").count()) === 0);
@@ -415,9 +465,12 @@ const browser = await chromium.launch();
   await tv.locator('[data-testid="sticker-stage"]').waitFor({ timeout: 120000 });
   await sleep(1200); // let the sticker pop settle
   const imgSrc = await tv.locator('[data-testid="sticker-img"]').getAttribute("src");
-  check("TV host shows the winner sticker", imgSrc?.includes("sticker-winner.jpg"), imgSrc ?? "");
+  check("TV host shows the winner sticker", imgSrc?.includes("sticker-winner.png"), imgSrc ?? "");
   check("TV sticker says TV mode", ((await tv.locator('[data-testid="sticker-stage"]').textContent()) ?? "").includes("TV mode"));
   check("TV sticker names the winner", ((await tv.locator('[data-testid="sticker-stage"]').textContent()) ?? "").includes("Kiren wins the game!"));
+  // Job 4 is phone-only: the TV sticker keeps its white frame.
+  const tvFrameBg = await tv.locator(".hub-sticker-frame").evaluate((el) => getComputedStyle(el).backgroundColor);
+  check("TV sticker frame is still white (TV untouched)", tvFrameBg === "rgb(255, 255, 255)", tvFrameBg);
   await tv.screenshot({ path: `${OUT}/tv-sticker.png` });
   await drive;
   await tv.close();

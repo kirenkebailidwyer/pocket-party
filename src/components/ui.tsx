@@ -21,7 +21,7 @@ export function MuteButton() {
         }
       }}
     >
-      {muted ? "Muted" : "Sound"}
+      {muted ? "Sound OFF" : "Sound ON"}
     </button>
   );
 }
@@ -43,7 +43,7 @@ export function MusicButton() {
         press();
       }}
     >
-      {on ? "Music on" : "Music"}
+      {on ? "Music ON" : "Music OFF"}
     </button>
   );
 }

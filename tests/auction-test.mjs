@@ -52,7 +52,7 @@ await page.locator('[data-testid="auction-window"]').waitFor({ timeout: 15000 })
 // 2. The window: AUCTION sign, two empty "Choose..." cards, no announcement.
 const board = await page.locator('[data-testid="board"]').boundingBox();
 check("board is 378x378", board && Math.abs(board.width - 378) < 1.5 && Math.abs(board.height - 378) < 1.5, JSON.stringify(board));
-check("AUCTION sign visible", (await page.locator('[data-testid="auction-sign"]').textContent())?.trim() === "Auction");
+check("AUCTION sign visible", (await page.locator('[data-testid="auction-sign"]').getAttribute("alt")) === "Auction");
 check("lander card says Choose...", (await page.locator('[data-testid="auction-card-lander"]').textContent())?.includes("Choose..."));
 check("partner card says Choose...", (await page.locator('[data-testid="auction-card-partner"]').textContent())?.includes("Choose..."));
 check("no announcement bubble during auction", (await page.locator('[data-testid="bank-bubble"]').count()) === 0);

@@ -1,8 +1,10 @@
-// Winning screen flow: the sticker moment, then the Game Hub (graph →
-// awards → full time), copied from the "Winning Screen Mock-up" space.
-// The live game keeps only the sound control (mute, in the top row) and
-// the Play again / Home actions — the mock-up's start overlay and its
-// 5-button stage-jump / View-as / replay bar are preview chrome, not here.
+// Winning screen flow: the sticker moment, then the Game Hub — on the
+// phone: awards → graph → full time; on the TV (separate batch): graph →
+// awards → full time, as before. Copied from the "Winning Screen
+// Mock-up" space. The live game keeps only the sound control (mute, in
+// the top row) and the Play again / Home actions — the mock-up's start
+// overlay and its 5-button stage-jump / View-as / replay bar are preview
+// chrome, not here.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { press, sfx } from "../feedback.ts";
 import {
@@ -74,15 +76,25 @@ function TrophyIcon() {
   );
 }
 
-function HubHead({ sub, step }: { sub: string; step: 1 | 2 | 3 }) {
+function HubHead({ sub, step, tv = false }: { sub: string; step: 1 | 2 | 3; tv?: boolean }) {
   return (
     <div className="hub-head">
       <p className="hub-title">Game Hub</p>
       <p className="hub-sub">{sub}</p>
       <div className="hub-steps">
-        <span className={step === 1 ? "on" : ""}>1 · Graph</span>
-        <span className={step === 2 ? "on" : ""}>2 · Awards</span>
-        <span className={step === 3 ? "on" : ""}>3 · Full time</span>
+        {tv ? (
+          <>
+            <span className={step === 1 ? "on" : ""}>1 · Graph</span>
+            <span className={step === 2 ? "on" : ""}>2 · Awards</span>
+            <span className={step === 3 ? "on" : ""}>3 · Full time</span>
+          </>
+        ) : (
+          <>
+            <span className={step === 1 ? "on" : ""}>1 · Awards</span>
+            <span className={step === 2 ? "on" : ""}>2 · Graph</span>
+            <span className={step === 3 ? "on" : ""}>3 · Full time</span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -252,22 +264,26 @@ export function EndFlow({
     else sfx("lose");
   }, [stage, table.winnerId, meId, tv, isWinnerView]);
 
-  // Sticker auto-advance (~4s, as in the mock-up).
+  // Sticker auto-advance (~4s, as in the mock-up). Phone goes to the
+  // awards first; the TV keeps the old graph-first order.
   useEffect(() => {
     if (stage !== "sticker" || stickerOnly) return;
-    const id = window.setTimeout(() => setStage("graph"), reducedMotion() ? 1200 : STICKER_MS);
+    const id = window.setTimeout(() => setStage(tv ? "graph" : "awards"), reducedMotion() ? 1200 : STICKER_MS);
     return () => window.clearTimeout(id);
-  }, [stage, stickerOnly]);
+  }, [stage, stickerOnly, tv]);
 
   // Graph auto-advance (4600ms: the 2.4s draw + stagger, then a beat).
+  // Phone: graph is second, so it goes to Full time. TV: graph is
+  // first, so it goes to the awards.
   useEffect(() => {
     if (stage !== "graph") return;
-    const id = window.setTimeout(() => setStage("awards"), reducedMotion() ? 1200 : GRAPH_MS);
+    const id = window.setTimeout(() => setStage(tv ? "awards" : "full"), reducedMotion() ? 1200 : GRAPH_MS);
     return () => window.clearTimeout(id);
-  }, [stage]);
+  }, [stage, tv]);
 
   // Awards deck: deal at 500ms, stamp at deal+2100ms, swish at deal+4200ms,
-  // next card +4800ms; last card holds +3600ms, then Full time 400ms later.
+  // next card +4800ms; last card holds +3600ms, then the next stage
+  // 400ms later — the graph on the phone, Full time on the TV.
   useEffect(() => {
     if (stage !== "awards") return;
     const timers: number[] = [];
@@ -284,9 +300,9 @@ export function EndFlow({
         timers.push(window.setTimeout(() => setGone((goneSoFar) => [...goneSoFar, i]), dealAt + swishAt));
       }
     }
-    timers.push(window.setTimeout(() => setStage("full"), 500 + (dealt.length - 1) * gap + lastHold + 400));
+    timers.push(window.setTimeout(() => setStage(tv ? "full" : "graph"), 500 + (dealt.length - 1) * gap + lastHold + 400));
     return () => { timers.forEach((id) => window.clearTimeout(id)); };
-  }, [stage, dealt]);
+  }, [stage, dealt, tv]);
 
   // Confetti bursts again on entering Full time (winner's screen only).
   useEffect(() => {
@@ -305,7 +321,7 @@ export function EndFlow({
   const stickerSub = isWinnerView ? winnerSub : `Hard luck — ${table.endNote || `${winner.name} won the game.`}`;
 
   return (
-    <div className={`hub${stage === "sticker" ? " hub-sticker-stage" : ""}`} data-testid="winner">
+    <div className={`hub${tv ? " hub-tv" : " hub-phone"}${stage === "sticker" ? " hub-sticker-stage" : ""}`} data-testid="winner">
       {((stage === "sticker" || stage === "full") && isWinnerView) ? <Confetti key={confettiKey} /> : null}
       {stage === "sticker" ? (
         <div className="hub-sticker" data-testid="sticker-stage">
@@ -314,7 +330,7 @@ export function EndFlow({
           <div className="hub-sticker-frame hub-pop">
             <img
               data-testid="sticker-img"
-              src={isWinnerView ? "/sticker-winner.jpg" : "/sticker-looser.jpg"}
+              src={isWinnerView ? "/sticker-winner.png" : "/sticker-looser.png"}
               alt={isWinnerView ? "Winner sticker — character popping champagne under a red WINNER banner" : "Looser sticker — character looking sad, holding an empty glass, under a red LOOSER banner"}
             />
           </div>
@@ -331,13 +347,13 @@ export function EndFlow({
         </div>
       ) : stage === "graph" ? (
         <div className="hub-stage" data-testid="hub-graph">
-          <HubHead sub="The money graph" step={1} />
+          <HubHead sub="The money graph" step={tv ? 1 : 2} tv={tv} />
           <HubGraph seats={table.seats} goal={goal} animate />
-          <p className="hub-next-hint">The awards are up next <span className="hub-arr">↓</span></p>
+          <p className="hub-next-hint">{tv ? "The awards are up next" : "Full time is up next"} <span className="hub-arr">↓</span></p>
         </div>
       ) : stage === "awards" ? (
         <div className="hub-stage" data-testid="hub-awards">
-          <HubHead sub="The awards" step={2} />
+          <HubHead sub="The awards" step={tv ? 2 : 1} tv={tv} />
           <p className="hub-award-count">Award {Math.max(1, card + 1)} of {dealt.length}</p>
           <div className="hub-deck">
             {dealt.map((award, i) => (
@@ -356,7 +372,7 @@ export function EndFlow({
         </div>
       ) : (
         <div className="hub-stage hub-scroll" data-testid="hub-fulltime">
-          <HubHead sub="Full time" step={3} />
+          <HubHead sub="Full time" step={3} tv={tv} />
           <div className="hub-winner-banner" data-testid="winner-banner">
             <div className="hub-trophy" aria-hidden="true"><TrophyIcon /></div>
             <div>

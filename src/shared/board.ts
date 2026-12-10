@@ -435,6 +435,14 @@ export function propertyCount(table: Table, seatId: string): number {
   return table.lots.filter((lot, index) => lot.owner === seatId && (SPACES[index].kind === "city" || SPACES[index].kind === "public")).length;
 }
 
+// Properties a player may offer or take in an auction: owned city/public
+// lots that are NOT part of a complete set. A complete set can never be
+// broken up by an auction — bot or human, lander or partner, forced or
+// normal. (Publics are never sets: ownsSet is false for them.)
+export function tradeableCount(table: Table, seatId: string): number {
+  return table.lots.filter((lot, index) => lot.owner === seatId && (SPACES[index].kind === "city" || SPACES[index].kind === "public") && !ownsSet(table, seatId, index)).length;
+}
+
 export function rentAmount(table: Table, index: number): number {
   const lot = table.lots[index];
   const space = SPACES[index];
@@ -1064,7 +1072,9 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
     const partner = byId(table, command.playerId);
     if (!partner || partner.out || partner.id === seat.id) throw new BoardError("Choose another player.");
     if (partner.jail > 0) throw new BoardError("They're on walkies.");
-    if (propertyCount(table, partner.id) === 0) {
+    // Only a partner with a tradeable property can be chosen: one who owns
+    // nothing but complete sets has nothing the auction may take.
+    if (tradeableCount(table, partner.id) === 0) {
       pushLog(table, `${partner.name} has nothing to trade.`, now);
       table.auction = null;
       table.phase = "turn";
@@ -1084,12 +1094,16 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
     const space = SPACES[command.space];
     if (forcedPartner) {
       // The lander picks a rival's property — any free rival's, not their own.
+      // Never a property that is part of a complete set: a set can never
+      // be broken up by an auction, bot or human.
       if (!lot || !lot.owner || lot.owner === seat.id || (space?.kind !== "city" && space?.kind !== "public")) throw new BoardError("Choose a rival's property.");
+      if (ownsSet(table, lot.owner, command.space)) throw new BoardError("That property is part of a complete set.");
       auction.partnerId = lot.owner;
       auction.pick = command.space;
       return;
     }
     if (!lot || lot.owner !== seat.id || (space?.kind !== "city" && space?.kind !== "public")) throw new BoardError("Choose a property you own.");
+    if (ownsSet(table, seat.id, command.space)) throw new BoardError("That property is part of a complete set.");
     auction.pick = command.space;
     return;
   }
@@ -1502,11 +1516,12 @@ function runCard(table: Table, seat: Seat, command: Command, now: number): void 
 }
 
 function openForcedAuction(table: Table, seat: Seat, now: number): boolean {
-  // The lander must own a property, and at least one free rival must own
-  // one too. No "who" step — the rival is set by the property the lander
-  // picks in the partner step.
-  if (propertyCount(table, seat.id) === 0) return false;
-  const rivals = living(table).filter((other) => other.id !== seat.id && other.jail <= 0 && propertyCount(table, other.id) > 0);
+  // The lander must own a tradeable property, and at least one free rival
+  // must own one too — a side that owns only complete sets has no valid
+  // pick, so the auction must not open at all. No "who" step — the rival
+  // is set by the property the lander picks in the partner step.
+  if (tradeableCount(table, seat.id) === 0) return false;
+  const rivals = living(table).filter((other) => other.id !== seat.id && other.jail <= 0 && tradeableCount(table, other.id) > 0);
   if (rivals.length === 0) return false;
   table.auction = {
     landerId: seat.id,
@@ -1552,7 +1567,7 @@ function openAuction(table: Table, seat: Seat, now: number): void {
   }
   const rivals = living(table).filter((other) => other.id !== seat.id);
   const free = rivals.filter((other) => other.jail <= 0);
-  const traders = free.filter((other) => propertyCount(table, other.id) > 0);
+  const traders = free.filter((other) => tradeableCount(table, other.id) > 0);
   if (propertyCount(table, seat.id) === 0) {
     pushLog(table, `${seat.name} has nothing to auction.`, now);
     return;
@@ -1958,10 +1973,19 @@ function ownedSpace(table: Table, id: string): number | null {
   return index >= 0 ? index : null;
 }
 
-// First city/public lot owned by anyone other than `id` — the property a
-// bot lander picks at the partner step of a forced auction.
-function rivalSpace(table: Table, id: string): number | null {
-  const index = table.lots.findIndex((lot, i) => lot.owner != null && lot.owner !== id && (SPACES[i]?.kind === "city" || SPACES[i]?.kind === "public"));
+// First owned city/public lot that is NOT part of a complete set — the
+// property a bot offers in an auction. (ownedSpace is kept for debt sales,
+// where selling a set property to survive is allowed.)
+function tradeableOwnedSpace(table: Table, id: string): number | null {
+  const index = table.lots.findIndex((lot, i) => lot.owner === id && (SPACES[i]?.kind === "city" || SPACES[i]?.kind === "public") && !ownsSet(table, id, i));
+  return index >= 0 ? index : null;
+}
+
+// First city/public lot owned by anyone other than `id` that is NOT part
+// of a complete set — the property a bot lander picks at the partner step
+// of a forced auction.
+function tradeableRivalSpace(table: Table, id: string): number | null {
+  const index = table.lots.findIndex((lot, i) => lot.owner != null && lot.owner !== id && (SPACES[i]?.kind === "city" || SPACES[i]?.kind === "public") && !ownsSet(table, lot.owner, i));
   return index >= 0 ? index : null;
 }
 
@@ -1999,21 +2023,22 @@ function botCommand(table: Table, seat: Seat, rng: Rng): Command | null {
   if (table.phase === "auction" && table.auction) {
     const auction = table.auction;
     if (auction.step === "who" && seat.id === auction.landerId) {
-      const partner = living(table).find((other) => other.id !== seat.id && other.jail <= 0 && propertyCount(table, other.id) > 0);
+      const partner = living(table).find((other) => other.id !== seat.id && other.jail <= 0 && tradeableCount(table, other.id) > 0);
       return partner ? { type: "auctionWho", playerId: partner.id } : { type: "auctionPass" };
     }
     if ((auction.step === "lander" && seat.id === auction.landerId) || (auction.step === "partner" && seat.id === auction.partnerId)) {
       if (auction.pick == null) {
-        const space = ownedSpace(table, seat.id);
+        const space = tradeableOwnedSpace(table, seat.id);
         return space == null ? { type: "auctionPass" } : { type: "auctionSelect", space };
       }
       return { type: "auctionConfirm" };
     }
     // Forced auction: the lander picks the partner's property at the
-    // partner step — a rival's property, not their own.
+    // partner step — a rival's property, not their own, and never one
+    // that is part of a complete set.
     if (auction.step === "partner" && auction.forced === true && seat.id === auction.landerId) {
       if (auction.pick == null) {
-        const space = rivalSpace(table, seat.id);
+        const space = tradeableRivalSpace(table, seat.id);
         return space == null ? { type: "auctionPass" } : { type: "auctionSelect", space };
       }
       return { type: "auctionConfirm" };
@@ -2110,7 +2135,7 @@ function groupOwned(table: Table, seatId: string, index: number): number {
   return SPACES.filter((other, otherIndex) => other.kind === "city" && other.group === space.group && table.lots[otherIndex]?.owner === seatId).length;
 }
 
-function ownsSet(table: Table, seatId: string, index: number): boolean {
+export function ownsSet(table: Table, seatId: string, index: number): boolean {
   const space = SPACES[index];
   if (space.kind !== "city") return false;
   return SPACES.every((other, otherIndex) => other.kind !== "city" || other.group !== space.group || table.lots[otherIndex]?.owner === seatId);

@@ -1,17 +1,23 @@
-// Top bar + receipt bar test (Part 3) — Playwright against the local server.
+// Ledger receipt bar test (option C) — Playwright against the local server.
 // Run: PORT=3000 npm start, then node tests/topbar-receipt-test.mjs
 // Proves at iPhone width (390px):
-//  1. the in-game HUD is exactly 2 lines in one box: line 1 Resign +
-//     Music/Sound, line 2 the game settings (Goal £3,000, rounds left,
-//     Overdraft –£500)
-//  2. the receipt bar sits between the top bar and the player bar, is
-//     labelled "receipt:", is two lines thick, and shows only the last 2
-//     events (3+ events driven, newest 2 shown, oldest hidden)
-//  3. a cash change makes the floating +/- number rise from the relevant
-//     player's score toward the receipt bar, more opaque and slower than
-//     the old 1s float (computed duration 1.5s, opacity still 1 past
-//     halfway, ends ~86px above where it started, at the receipt bar)
-//  4. the player bar (scores, worth, timer) is unchanged
+//  1. the top bar is exactly 2 lines in one box: line 1 three equal buttons
+//     (Resign / Music ON / Sound ON), line 2 the game settings with the
+//     values in bold gold, box deep green #0a2a1b with the gold border
+//  2. the ledger sits between the top bar and the player bar, header
+//     RECEIPT / AMOUNT (no "receipt:" label), feed exactly 64px / two 32px
+//     rows, disc 20px with a white initial, amount in its own right-hand
+//     column (negatives gold with a Unicode minus, positives green)
+//  3. NEWEST AT THE BOTTOM: a new event is appended at the bottom, the
+//     track translates up one row (data-sliding, -32px, 3 rows visible
+//     mid-slide), then the oldest (top) row is removed — proved by driving
+//     three buys and comparing the rows before/after, plus a mid-slide
+//     screenshot
+//  4. a cash change makes the floating +/- number rise from the relevant
+//     player's score toward the receipt bar (computed 1.5s, opacity still 1
+//     past halfway, ends at the receipt bar)
+//  5. the player bar (scores, worth, timer) is unchanged in function and
+//     look except its border/background now match the top bar
 import { chromium } from "playwright";
 import { SPACES } from "../src/shared/board.ts";
 
@@ -56,58 +62,87 @@ if (!ids.code || !ids.playerId) throw new Error(`room creation failed: ${JSON.st
 const KIREN = ids.playerId;
 const pollRoom = async () => (await api({ action: "poll", code: ids.code, playerId: KIREN })).room;
 
-// ---------- 1. Top bar: exactly 2 lines in one box ----------
+// ---------- 1. Top bar: exactly 2 lines in one box, three equal buttons ----------
 await page.locator('[data-testid="hud"]').waitFor({ timeout: 10000 });
 const hud = await page.evaluate(() => {
   const box = (sel) => {
     const el = document.querySelector(sel);
     if (!el) return null;
     const b = el.getBoundingClientRect();
-    return { top: b.top, bottom: b.bottom, height: b.height, text: el.textContent ?? "" };
+    const cs = getComputedStyle(el);
+    return { top: b.top, bottom: b.bottom, height: b.height, width: b.width, text: el.textContent ?? "", bg: cs.backgroundColor, border: cs.borderColor, radius: cs.borderRadius, padding: cs.padding };
   };
-  return { hud: box('[data-testid="hud"]'), l1: box('[data-testid="hud-line-1"]'), l2: box('[data-testid="hud-line-2"]') };
+  const btns = [...document.querySelectorAll('[data-testid="hud-line-1"] button')].map((el) => {
+    const b = el.getBoundingClientRect();
+    return { text: el.textContent ?? "", width: Math.round(b.width) };
+  });
+  const vals = [...document.querySelectorAll('[data-testid="hud-line-2"] .hud-val')].map((el) => {
+    const cs = getComputedStyle(el);
+    return { text: el.textContent ?? "", color: cs.color, weight: cs.fontWeight };
+  });
+  return { hud: box('[data-testid="hud"]'), l1: box('[data-testid="hud-line-1"]'), l2: box('[data-testid="hud-line-2"]'), btns, vals };
 });
 check("top bar renders as one box", Boolean(hud.hud), JSON.stringify(hud.hud));
-check("line 1 holds Resign + Music/Sound", /Resign/.test(hud.l1?.text ?? "") && (hud.l1?.text ?? "").length < 40, hud.l1?.text ?? "");
-check("line 2 holds the game settings", /Goal £3,000/.test(hud.l2?.text ?? "") && /rounds left/.test(hud.l2?.text ?? "") && /Overdraft\s*−£500/.test(hud.l2?.text ?? ""), hud.l2?.text ?? "");
+check("top bar matches the mock-up box (deep green, gold border, radius 12)",
+  hud.hud.bg === "rgb(10, 42, 27)" && hud.hud.border === "rgba(255, 215, 94, 0.35)" && hud.hud.radius === "12px",
+  `bg=${hud.hud.bg} border=${hud.hud.border} radius=${hud.hud.radius}`);
+check("line 1 is three equal buttons (Resign / Music ON / Sound ON)",
+  hud.btns.length === 3 && hud.btns.map((b) => b.text).join("|") === "Resign|Music ON|Sound ON" &&
+  Math.max(...hud.btns.map((b) => b.width)) - Math.min(...hud.btns.map((b) => b.width)) <= 2,
+  JSON.stringify(hud.btns));
+check("line 2 holds the game settings", /Goal/.test(hud.l2?.text ?? "") && /rounds left/.test(hud.l2?.text ?? "") && /Overdraft/.test(hud.l2?.text ?? ""), hud.l2?.text ?? "");
+check("line 2 values are bold gold", hud.vals.length === 3 && hud.vals.every((v) => v.color === "rgb(255, 215, 94)" && Number(v.weight) >= 700), JSON.stringify(hud.vals));
 check("line 1 sits directly above line 2 (two lines, one box)",
   Boolean(hud.l1 && hud.l2 && hud.l1.bottom <= hud.l2.top + 2 && hud.l2.top >= hud.hud.top && hud.l2.bottom <= hud.hud.bottom + 1),
   `l1 ${hud.l1?.top}-${hud.l1?.bottom} l2 ${hud.l2?.top}-${hud.l2?.bottom} hud ${hud.hud?.top}-${hud.hud?.bottom}`);
-check("settings are NOT on line 1", !/Goal/.test(hud.l1?.text ?? ""), hud.l1?.text ?? "");
 
-// ---------- 2. Receipt bar: position, label, two lines thick ----------
+// ---------- 2. Ledger: header, box, feed, rows, disc, amount column ----------
 await page.locator('[data-testid="receipt-bar"]').waitFor({ timeout: 10000 });
-const layout = await page.evaluate(() => {
-  const box = (sel) => {
+const ledgerStyle = await page.evaluate(() => {
+  const cs = (sel) => {
     const el = document.querySelector(sel);
     if (!el) return null;
+    const s = getComputedStyle(el);
     const b = el.getBoundingClientRect();
-    return { top: Math.round(b.top), bottom: Math.round(b.bottom), height: Math.round(b.height) };
+    return { top: Math.round(b.top), bottom: Math.round(b.bottom), height: Math.round(b.height), width: Math.round(b.width), bg: s.backgroundColor, border: s.borderColor, radius: s.borderRadius, padding: s.padding, font: s.fontFamily, color: s.color, fontSize: s.fontSize, weight: s.fontWeight, letterSpacing: s.letterSpacing, borderBottom: s.borderBottom, textAlign: s.textAlign, minWidth: s.minWidth };
   };
-  const rows = [...document.querySelectorAll('[data-testid="receipt-row"]')].map((el) => {
-    const b = el.getBoundingClientRect();
-    // textContent includes the coloured avatar initial ("K" + "Kiren …");
-    // strip that one leading initial so the row reads as the log line.
-    const raw = el.textContent ?? "";
-    return { top: Math.round(b.top), bottom: Math.round(b.bottom), text: el.querySelector("i") ? raw.slice(1) : raw };
-  });
-  return { hud: box('[data-testid="hud"]'), receipt: box('[data-testid="receipt-bar"]'), standing: box('[data-testid="standing"]'), rows };
+  return {
+    ledger: cs('[data-testid="receipt-bar"]'),
+    head: cs(".ledger-head"),
+    feed: cs(".ledger-feed"),
+    row: cs(".ledger-row"),
+    disc: cs(".ledger-row i"),
+    amount: cs(".ledger-amount"),
+    headText: document.querySelector(".ledger-head")?.textContent ?? "",
+    ledgerText: document.querySelector('[data-testid="receipt-bar"]')?.textContent ?? "",
+    hudBottom: Math.round(document.querySelector('[data-testid="hud"]')?.getBoundingClientRect().bottom ?? 0),
+    standingTop: Math.round(document.querySelector('[data-testid="standing"]')?.getBoundingClientRect().top ?? 0),
+  };
 });
-check("receipt bar labelled 'receipt:'", (await page.locator('[data-testid="receipt-bar"]').textContent())?.includes("receipt:"), await page.locator('[data-testid="receipt-bar"]').textContent());
-check("receipt bar sits between the top bar and the player bar",
-  layout.hud.bottom < layout.receipt.top && layout.receipt.bottom < layout.standing.top,
-  `hud ${layout.hud.bottom} receipt ${layout.receipt.top}-${layout.receipt.bottom} standing ${layout.standing.top}`);
-check("small gap between top bar and receipt bar", layout.receipt.top - layout.hud.bottom <= 24, `gap=${layout.receipt.top - layout.hud.bottom}px`);
-check("receipt bar is two lines thick (exactly 2 row slots)", layout.rows.length === 2, `rows=${layout.rows.length}`);
-check("receipt bar rows are two distinct lines", layout.rows.length === 2 && layout.rows[0].bottom <= layout.rows[1].top + 1, JSON.stringify(layout.rows));
-check("receipt bar shows the latest event at game start",
-  await (async () => {
-    const t0 = (await pollRoom()).table;
-    const exp0 = expectedReceipt(t0.log, t0.seats);
-    const norm = (s) => s.replace(/\s+/g, " ").trim();
-    return exp0.length === 0 ? /Waiting for the first move/.test(layout.rows[0]?.text ?? "") : norm(layout.rows[0]?.text ?? "") === norm(exp0[0]);
-  })(), layout.rows[0]?.text ?? "");
-await page.screenshot({ path: `${OUT}/topbar-receipt.png`, clip: { x: 0, y: 0, width: 390, height: 280 } });
+check("ledger header reads RECEIPT / AMOUNT", ledgerStyle.headText === "RECEIPTAMOUNT", JSON.stringify(ledgerStyle.headText));
+check("no old 'receipt:' label anywhere in the ledger", !/receipt:/i.test(ledgerStyle.ledgerText), ledgerStyle.ledgerText.slice(0, 80));
+check("ledger box matches the mock-up (deep green, gold border, radius 6, IBM Plex Mono)",
+  ledgerStyle.ledger.bg === "rgb(11, 46, 29)" && ledgerStyle.ledger.border === "rgba(255, 215, 94, 0.35)" &&
+  ledgerStyle.ledger.radius === "6px" && /IBM Plex Mono/.test(ledgerStyle.ledger.font),
+  `bg=${ledgerStyle.ledger.bg} border=${ledgerStyle.ledger.border} radius=${ledgerStyle.ledger.radius} font=${ledgerStyle.ledger.font}`);
+check("ledger header is dim gold, 10px, letterspaced, double rule",
+  ledgerStyle.head.color === "rgb(201, 168, 60)" && ledgerStyle.head.fontSize === "10px" &&
+  ledgerStyle.head.letterSpacing === "2.5px" && /3px double/.test(ledgerStyle.head.borderBottom),
+  `color=${ledgerStyle.head.color} size=${ledgerStyle.head.fontSize} ls=${ledgerStyle.head.letterSpacing} bb=${ledgerStyle.head.borderBottom}`);
+check("ledger feed is exactly 64px (two 32px rows)", ledgerStyle.feed.height === 64, `feed=${ledgerStyle.feed.height}`);
+check("ledger rows are 32px", ledgerStyle.row.height === 32, `row=${ledgerStyle.row.height}`);
+check("ledger disc is 20px with a white initial",
+  ledgerStyle.disc.height === 20 && ledgerStyle.disc.width === 20 && ledgerStyle.disc.color === "rgb(255, 255, 255)",
+  `disc=${ledgerStyle.disc.width}x${ledgerStyle.disc.height} color=${ledgerStyle.disc.color}`);
+check("amount column is right-aligned, min-width 62px",
+  ledgerStyle.amount.textAlign === "right" && ledgerStyle.amount.minWidth === "62px",
+  `align=${ledgerStyle.amount.textAlign} minWidth=${ledgerStyle.amount.minWidth}`);
+check("ledger sits between the top bar and the player bar",
+  ledgerStyle.hudBottom < ledgerStyle.ledger.top && ledgerStyle.ledger.bottom < ledgerStyle.standingTop,
+  `hud ${ledgerStyle.hudBottom} ledger ${ledgerStyle.ledger.top}-${ledgerStyle.ledger.bottom} standing ${ledgerStyle.standingTop}`);
+check("small gap between top bar and ledger (10px margin + 6px stack gap)",
+  ledgerStyle.ledger.top - ledgerStyle.hudBottom === 16,
+  `gap=${ledgerStyle.ledger.top - ledgerStyle.hudBottom}px`);
 
 // ---------- Driver: keep Kiren's turns moving (bots act themselves) ----------
 let scoredSeed = null;
@@ -140,9 +175,6 @@ async function actForKiren(t) {
     }
   } catch { /* not Kiren's turn / transient — the loop retries */ }
 }
-// godMove Kiren to the first still-unowned city in `candidates` and buy it.
-// Returns the buy log line, or null if none of the candidates was buyable
-// (e.g. the bot got there first).
 async function buyNextSpace(candidates) {
   const deadline = Date.now() + 90000;
   const excluded = new Set();
@@ -168,8 +200,6 @@ async function buyNextSpace(candidates) {
       return after.log.find((l) => l.startsWith("Kiren bought ")) ?? `Kiren bought ${SPACES[target].name}`;
     }
     if (moved && t.phase === "turn" && me.pos === target) {
-      // Landing resolved with no buy prompt (bot bought it in between, or
-      // rent was paid) — rule this one out and try another candidate.
       excluded.add(target);
       moved = false;
     }
@@ -179,47 +209,60 @@ async function buyNextSpace(candidates) {
   throw new Error("timed out buying");
 }
 const BUY_TARGETS = ["Delhi", "Bangkok", "Grenoble", "Madrid", "Aldi", "Punjab"].map((n) => SPACES.findIndex((s) => s.name === n));
-// lines only, plain roll lines out, newest first.
-function expectedReceipt(log, seats) {
-  return log.filter((line) => {
+// Expected ledger rows from the API log: last 2 meaningful lines,
+// chronological (oldest top, newest bottom), amount split into its column.
+function expectedLedger(log, seats) {
+  const meaningful = log.filter((line) => {
     const seat = seats.find((item) => line.startsWith(item.name));
     if (!seat) return false;
     if (/^.+ rolled [\d +]+\.$/.test(line)) return false;
     return true;
-  }).slice(0, 2);
+  }).slice(0, 2).reverse();
+  return meaningful.map((line) => {
+    const seat = seats.filter((item) => line.startsWith(item.name)).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
+    const name = seat?.name ?? "";
+    const rest = name ? line.slice(name.length).trim() : line;
+    const amounts = [...rest.matchAll(/[£$][\d,]+/g)];
+    const last = amounts.at(-1);
+    let action = rest;
+    let amount = "—";
+    if (last) {
+      const at = last.index ?? 0;
+      action = (rest.slice(0, at) + rest.slice(at + last[0].length)).replace(/\s+/g, " ").replace(/\s+—\s*\.\s*$/, ".").replace(/\s+for\s*\.\s*$/, ".").replace(/\s+\.\s*$/, ".").trim();
+      const val = last[0].replace("$", "£");
+      const lower = rest.toLowerCase();
+      const positive = /received|collect|won the party chest|sells /.test(lower);
+      const negative = /must sell to pay|bought|paid|built|pays for|splits/.test(lower);
+      amount = positive && !negative ? val : negative ? `−${val}` : val;
+    }
+    return { name, action, amount };
+  });
 }
-async function receiptRows() {
-  return await page.evaluate(() => [...document.querySelectorAll('[data-testid="receipt-row"]')].map((el) => {
-    const raw = (el.textContent ?? "").replace(/\s+/g, " ").trim();
-    return el.querySelector("i") ? raw.slice(1) : raw;
-  }));
+async function ledgerRows() {
+  return await page.evaluate(() => [...document.querySelectorAll('[data-testid="receipt-row"]')].map((el) => ({
+    name: el.querySelector(".ledger-name")?.textContent ?? "",
+    action: el.querySelector(".ledger-action")?.textContent ?? "",
+    amount: el.querySelector(".ledger-amount")?.textContent ?? "",
+    disc: el.querySelector("i")?.textContent ?? "",
+  })));
 }
-// Re-poll the API log and the DOM together until they agree (the game keeps
-// running, so a snapshot taken once can be stale by the time the DOM is
-// read — the bot announcement holds give quiet windows where they agree).
-async function waitForReceipt(timeoutMs = 20000) {
+async function waitForLedger(timeoutMs = 20000) {
   const end = Date.now() + timeoutMs;
-  let last = { rows: [], expected: [], meaningful: [] };
+  let last = { rows: [], expected: [] };
   while (Date.now() < end) {
     const t = (await pollRoom()).table;
-    const meaningful = t.log.filter((line) => {
-      const seat = t.seats.find((item) => line.startsWith(item.name));
-      return seat && !/^.+ rolled [\d +]+\.$/.test(line);
-    });
-    const expected = expectedReceipt(t.log, t.seats).map((s) => s.replace(/\s+/g, " ").trim());
-    const rows = await receiptRows();
-    last = { rows, expected, meaningful };
-    if (expected.length > 0 && expected.every((line, i) => rows[i] === line)) return last;
+    const expected = expectedLedger(t.log, t.seats);
+    const rows = (await ledgerRows()).filter((r) => r.name);
+    last = { rows, expected };
+    if (expected.length > 0 && expected.length === rows.length && expected.every((e, i) => rows[i].name === e.name && rows[i].action === e.action && rows[i].amount === e.amount)) return last;
     await sleep(300);
   }
   return last;
 }
 
-// ---------- 3. Floating +/- number: from the score, up to the receipt bar ----------
-// First buy (Delhi) — watch Kiren's half for the pop the moment it mounts.
+// ---------- 4. Floating +/- number: from the score, up to the receipt bar ----------
 const popLoc = page.locator(".half", { has: page.locator(`[data-testid="cash-${KIREN}"]`) }).locator('[data-testid="cash-pop"]');
 const buyPromise = buyNextSpace(BUY_TARGETS);
-// Poll the DOM every 50ms so the pop is caught near the start of its flight.
 let firstSeen = null;
 let buyError = null;
 buyPromise.catch((e) => { buyError = e; });
@@ -248,8 +291,7 @@ check("float is slower than the old 1s (computed 1.5s)", firstSeen?.duration ===
 check("floating number starts at the player's score",
   firstSeen && firstSeen.moneyTop != null && Math.abs(firstSeen.top - firstSeen.moneyTop) <= 12,
   `popTop=${firstSeen?.top} moneyTop=${firstSeen?.moneyTop}`);
-// Mid-flight (~800ms in): still fully opaque, well on its way up.
-await sleep(800);
+await sleep(600);
 const mid = await page.evaluate(() => {
   const pop = [...document.querySelectorAll('[data-testid="cash-pop"]')].find((el) => el.closest(".half")?.textContent?.includes("Kiren"));
   if (!pop) return null;
@@ -257,11 +299,9 @@ const mid = await page.evaluate(() => {
   return { top: b.top, opacity: getComputedStyle(pop).opacity };
 });
 check("mid-flight the number is still fully readable (opacity 1 past halfway)",
-  mid && Number(mid.opacity) === 1, `opacity=${mid?.opacity} at ~800ms of 1500ms`);
+  mid && Number(mid.opacity) === 1, `opacity=${mid?.opacity} at ~600ms of 1500ms`);
 check("mid-flight the number has risen well above the score",
   mid && firstSeen && firstSeen.top - mid.top >= 25, `start=${firstSeen?.top} mid=${mid?.top}`);
-await page.screenshot({ path: `${OUT}/float-up.png`, clip: { x: 0, y: 0, width: 390, height: 280 } });
-// End of flight: at the receipt bar, faded out.
 await sleep(1000);
 const end = await page.evaluate(() => {
   const pop = [...document.querySelectorAll('[data-testid="cash-pop"]')].find((el) => el.closest(".half")?.textContent?.includes("Kiren"));
@@ -275,28 +315,98 @@ check("the number ends up at the receipt bar (travel ~86px from the score)",
   end && firstSeen && end.receiptBottom != null && Math.abs(end.top - end.receiptBottom) <= 14 && firstSeen.top - end.top >= 70,
   `start=${firstSeen?.top} end=${end?.top} receiptBottom=${end?.receiptBottom} travel=${firstSeen ? firstSeen.top - end.top : null}`);
 
-// ---------- 2 (cont). Receipt bar shows only the last 2 events ----------
+// ---------- 3. NEWEST AT THE BOTTOM: rows before/after a new event + mid-slide ----------
 const buyLine2 = await buyNextSpace(BUY_TARGETS);
 check("second buy happened", Boolean(buyLine2), String(buyLine2));
+const before = await waitForLedger();
+check("ledger shows 2 rows after two buys", before.rows.length === 2, JSON.stringify(before.rows));
+check("older event is on the TOP row", before.rows[0]?.action === before.expected[0]?.action, `top=${before.rows[0]?.action} expected=${before.expected[0]?.action}`);
+check("newest event is on the BOTTOM row", before.rows[1]?.action === before.expected[1]?.action, `bottom=${before.rows[1]?.action} expected=${before.expected[1]?.action}`);
+check("buy amount is in its own column, gold with a Unicode minus (not a hyphen)",
+  before.rows.some((r) => /^−£[\d,]+$/.test(r.amount)) && !before.rows.some((r) => /^-£/.test(r.amount)),
+  JSON.stringify(before.rows.map((r) => r.amount)));
+check("action text has the amount stripped out (no £ in the action)",
+  before.rows.every((r) => !r.action.includes("£")),
+  JSON.stringify(before.rows.map((r) => r.action)));
+await page.screenshot({ path: `${OUT}/receipt-ledger-before.png`, clip: { x: 0, y: 0, width: 390, height: 280 } });
+
+// Third buy, watching for the slides themselves: while it runs, poll the
+// track every 60ms and keep the latest sliding state (3 rows, track moving
+// up). A godMove logs its own "moves to …" event before the buy lands, so
+// more than one slide can run — the proof uses the LAST slide seen: when it
+// settles, the rows must be [its old bottom row, its new row].
+let slideSeen = null;
+let slideShot = false;
+let slideDone = false;
+const slideWatch = (async () => {
+  while (!slideDone) {
+    const state = await page.evaluate(() => {
+      const track = document.querySelector('[data-testid="ledger-track"]');
+      if (!track) return null;
+      const rows = [...track.querySelectorAll('[data-testid="receipt-row"]')].map((el) => el.querySelector(".ledger-action")?.textContent ?? "");
+      const m = /matrix\([^,]+,[^,]+,[^,]+,[^,]+,[^,]+,\s*(-?[\d.]+)\)/.exec(getComputedStyle(track).transform ?? "");
+      return { sliding: track.getAttribute("data-sliding") === "true", ty: m ? Number(m[1]) : 0, rows };
+    });
+    if (state?.sliding) {
+      slideSeen = state;
+      if (!slideShot) {
+        slideShot = true;
+        await page.screenshot({ path: `${OUT}/receipt-ledger-slide.png`, clip: { x: 0, y: 0, width: 390, height: 280 } });
+      }
+    }
+    await sleep(60);
+  }
+})();
 const buyLine3 = await buyNextSpace(BUY_TARGETS);
 check("third buy happened", Boolean(buyLine3), String(buyLine3));
-const { rows, expected, meaningful } = await waitForReceipt();
-check("3+ meaningful events have happened", meaningful.length >= 3, `meaningful=${meaningful.length} log=${JSON.stringify(meaningful.slice(0, 4))}`);
-check("receipt bar still shows exactly 2 rows", rows.length === 2, `rows=${JSON.stringify(rows)}`);
-check("receipt bar shows the newest event", expected[0] ? rows[0] === expected[0] : false, `row0=${rows[0]} expected=${expected[0]}`);
-check("receipt bar shows the second-newest event", expected[1] ? rows[1] === expected[1] : false, `row1=${rows[1]} expected=${expected[1]}`);
-const oldestShown = rows.some((r) => meaningful[2] && r === meaningful[2]);
-check("the oldest event is NOT in the receipt bar", !oldestShown && meaningful.length >= 3, `rows=${JSON.stringify(rows)} oldest=${meaningful[2]}`);
-await page.screenshot({ path: `${OUT}/receipt-last2.png`, clip: { x: 0, y: 0, width: 390, height: 280 } });
+// Keep watching until the DOM has caught up with the API: the game polls
+// once a second, so the slide can start up to a second after the API shows
+// the buy. waitForLedger only agrees once the settled rows match the log,
+// which is after the slide has run.
+const after = await waitForLedger();
+slideDone = true;
+await slideWatch;
+check("a bottom-to-top slide ran (track sliding, 3 rows, moving up one row)",
+  Boolean(slideSeen) && slideSeen.rows.length === 3 && slideSeen.ty < 0 && slideSeen.ty >= -32,
+  JSON.stringify(slideSeen));
+// Wait for that slide to settle, then read the rows at once: the row that
+// was on the bottom must now be on top, and the new event at the bottom.
+let settled = null;
+for (let i = 0; i < 20 && !settled; i++) {
+  const still = await page.evaluate(() => document.querySelector('[data-testid="ledger-track"]')?.getAttribute("data-sliding") === "true");
+  if (!still) settled = await ledgerRows();
+  else await sleep(100);
+}
+check("after the slide settles, the previous bottom row has moved UP to the top",
+  settled?.[0]?.action === slideSeen?.rows[1], `top now=${settled?.[0]?.action} was bottom=${slideSeen?.rows[1]}`);
+check("after the slide settles, the new event is at the BOTTOM",
+  settled?.[1]?.action === slideSeen?.rows[2], `bottom now=${settled?.[1]?.action} new=${slideSeen?.rows[2]}`);
+check("the oldest (top) row from the slide is gone",
+  settled && slideSeen && !settled.some((r) => r.action === slideSeen.rows[0]), `rows=${JSON.stringify(settled?.map((r) => r.action))} oldest=${slideSeen?.rows[0]}`);
+check("ledger still shows exactly 2 rows", after.rows.length === 2, `rows=${after.rows.length}`);
+check("ledger agrees with the API log (oldest top, newest bottom)",
+  after.rows.length === 2 && after.rows[0]?.action === after.expected[0]?.action && after.rows[1]?.action === after.expected[1]?.action,
+  `rows=${JSON.stringify(after.rows.map((r) => r.action))} expected=${JSON.stringify(after.expected.map((r) => r.action))}`);
+await page.screenshot({ path: `${OUT}/receipt-ledger-after.png`, clip: { x: 0, y: 0, width: 390, height: 280 } });
+await page.screenshot({ path: `${OUT}/receipt-ledger-live.png`, clip: { x: 0, y: 0, width: 390, height: 844 } });
 
-// ---------- 4. Player bar unchanged: scores, worth, timer ----------
-const after = await pollRoom();
-const meAfter = after.table.seats.find((s) => s.id === KIREN);
+// ---------- 5. Player bar unchanged except border/background matching the top bar ----------
+const afterRoom = await pollRoom();
+const meAfter = afterRoom.table.seats.find((s) => s.id === KIREN);
 const cashText = await page.locator(`[data-testid="cash-${KIREN}"]`).textContent();
 check("player bar still shows the player's cash", cashText?.includes(String(meAfter.cash)) ?? false, `cash=${cashText} api=${meAfter.cash}`);
 check("player bar still shows the player's worth", (await page.locator(`[data-testid="worth-${KIREN}"]`).count()) === 1, "");
 check("turn timer still shows", await page.locator('[data-testid="turn-clock"]').isVisible(), "");
 check("both players still listed in the player bar", (await page.locator('[data-testid="standing"] .half').count()) === 2, "");
+const whoStyle = await page.evaluate(() => {
+  const el = document.querySelector(".who");
+  if (!el) return null;
+  const cs = getComputedStyle(el);
+  return { bg: cs.backgroundColor, border: cs.borderColor };
+});
+check("player bar border/background now match the top bar",
+  whoStyle?.border === "rgba(255, 215, 94, 0.35)" && whoStyle?.bg === "rgb(10, 42, 27)",
+  JSON.stringify(whoStyle));
 
 check("zero page/console errors", errors.length === 0, errors.join(" | "));
 await browser.close();

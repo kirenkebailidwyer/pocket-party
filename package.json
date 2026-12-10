@@ -16,6 +16,7 @@
     "check": "node --experimental-strip-types scripts/check-mazes.ts"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/lilita-one": "^5.2.8",
     "@fontsource/marcellus": "^5.3.1",
     "@fontsource/nunito": "^5.2.7",

@@ -1932,7 +1932,13 @@ function botActor(table: Table): Seat | null {
     return table.seats.find((seat) => seat.bot && !seat.out && !table.chest?.ready.includes(seat.id)) ?? null;
   }
   if (table.phase === "auction" && table.auction) {
-    const id = table.auction.step === "partner" ? table.auction.partnerId : table.auction.landerId;
+    const a = table.auction;
+    // Forced auction: the lander picks the partner's property, so the
+    // lander — not the (still unset) partner — acts at the partner step.
+    // TV Mode: the partner decides the swap at the accept step.
+    const id = a.step === "partner" ? (a.forced === true ? a.landerId : a.partnerId)
+      : a.step === "accept" ? (a.acceptBy === "partner" ? a.partnerId : a.landerId)
+      : a.landerId;
     const seat = id ? byId(table, id) : null;
     return seat?.bot ? seat : null;
   }
@@ -1949,6 +1955,13 @@ function botActor(table: Table): Seat | null {
 
 function ownedSpace(table: Table, id: string): number | null {
   const index = table.lots.findIndex((lot) => lot.owner === id);
+  return index >= 0 ? index : null;
+}
+
+// First city/public lot owned by anyone other than `id` — the property a
+// bot lander picks at the partner step of a forced auction.
+function rivalSpace(table: Table, id: string): number | null {
+  const index = table.lots.findIndex((lot, i) => lot.owner != null && lot.owner !== id && (SPACES[i]?.kind === "city" || SPACES[i]?.kind === "public"));
   return index >= 0 ? index : null;
 }
 
@@ -1996,7 +2009,17 @@ function botCommand(table: Table, seat: Seat, rng: Rng): Command | null {
       }
       return { type: "auctionConfirm" };
     }
-    if (auction.step === "accept" && seat.id === auction.landerId) return { type: "auctionConfirm" };
+    // Forced auction: the lander picks the partner's property at the
+    // partner step — a rival's property, not their own.
+    if (auction.step === "partner" && auction.forced === true && seat.id === auction.landerId) {
+      if (auction.pick == null) {
+        const space = rivalSpace(table, seat.id);
+        return space == null ? { type: "auctionPass" } : { type: "auctionSelect", space };
+      }
+      return { type: "auctionConfirm" };
+    }
+    // TV Mode: the partner decides the swap at the accept step.
+    if (auction.step === "accept" && seat.id === (auction.acceptBy === "partner" ? auction.partnerId : auction.landerId)) return { type: "auctionConfirm" };
   }
   if (table.phase === "debt" && table.dues[0]?.from === seat.id && table.settings.sellToSurvive) {
     const space = ownedSpace(table, seat.id);

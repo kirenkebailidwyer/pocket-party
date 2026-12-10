@@ -1135,7 +1135,11 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 }
 .space-bubble .bubble { background: transparent; border: none; box-shadow: none; padding: 0; line-height: 1.25; }
 @keyframes space-bubble-in { from { opacity: 0; scale: 0.92; } to { opacity: 1; scale: 1; } }
-.announce, .announce * { color: #141414 !important; }
+.announce, .announce * { color: #141414; }
+/* No !important here: colorNames() in Table.tsx colours player names with
+   their seat hue via an inline style, and an !important would beat it —
+   picture announcements would show every name in #141414. The .bubble
+   base colour is already #141414, so plain text is unchanged. */
 /* All announcements — the text-only dome bubbles and the picture
    BankBubbles — use San Francisco (SF Pro), the iOS system font.
    Only the announcement font changes; every other font is untouched. */

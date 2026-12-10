@@ -179,6 +179,10 @@ export type Table = {
   turnStartedAt: number;
   dues: Due[];
   log: string[];
+  /** Wall-clock ms when log[0] was written (pushLog stamps it). runBots
+   *  measures the announcement hold from here, not from the turn start,
+   *  so a line written mid-turn still gets its full display time. */
+  logAt: number;
   winnerId: string | null;
   endNote: string;
   auction: Auction | null;
@@ -334,6 +338,7 @@ export function emptyTable(hostId: string, name: string, now: number, tv = false
     turnStartedAt: now,
     dues: [],
     log: ["Waiting for players."],
+    logAt: now,
     winnerId: null,
     endNote: "",
     auction: null,
@@ -551,11 +556,11 @@ export function awardChest(table: Table, scores: ChestScore[], now: number): voi
       seat.cash += prize;
       seat.chestWins = (seat.chestWins ?? 0) + 1;
       names.push(seat.name);
-      checkGoal(table, seat);
+      checkGoal(table, seat, now);
     }
     result = `${names.join(" and ")} won the Party Chest and ${money(prize)}`;
-    pushLog(table, result);
-  } else pushLog(table, result);
+    pushLog(table, result, now);
+  } else pushLog(table, result, now);
   if (!table.winnerId) table.phase = "chest-done";
   table.chest.doneAt = now;
   table.chest.result = result;
@@ -698,7 +703,7 @@ function freshMatch(table: Table, now: number): void {
   table.endNote = "";
   table.reacts = [];
   table.chat = [];
-  pushLog(table, `${order[0]?.name ?? "Player"} goes first.`);
+  pushLog(table, `${order[0]?.name ?? "Player"} goes first.`, now);
   snapshotWorth(table);
 }
 
@@ -766,13 +771,13 @@ function forfeit(table: Table, playerId: string, now: number): void {
     left.forEach((item, index) => {
       const amount = share + (index === 0 ? remainder : 0);
       item.cash += amount;
-      pushLog(table, `${item.name} received ${money(amount)} from ${seat.name}'s resign.`);
+      pushLog(table, `${item.name} received ${money(amount)} from ${seat.name}'s resign.`, now);
     });
-    pushLog(table, `${seat.name} resigns and splits ${money(seat.cash)} between the players left.`);
+    pushLog(table, `${seat.name} resigns and splits ${money(seat.cash)} between the players left.`, now);
   } else {
-    pushLog(table, `${seat.name} resigns.`);
+    pushLog(table, `${seat.name} resigns.`, now);
   }
-  eliminate(table, seat);
+  eliminate(table, seat, now);
   if (table.phase === "over") return;
   if (current(table).id === playerId || table.dues[0]?.from === playerId) {
     table.dues = table.dues.filter((due) => due.from !== playerId);
@@ -785,7 +790,7 @@ function forfeit(table: Table, playerId: string, now: number): void {
 function sellOrBuild(table: Table, seat: Seat, command: Command, now: number): void {
   if (table.phase !== "turn") throw new BoardError("You can't trade right now.");
   if (seat.jail > 0) throw new BoardError("Settle walkies before you buy a property.");
-  if (command.type === "build") build(table, seat, command.space);
+  if (command.type === "build") build(table, seat, command.space, now);
   else sell(table, seat, command, now);
 }
 
@@ -796,7 +801,7 @@ function jailOrRoll(table: Table, seat: Seat, command: Command, now: number, rng
     seat.justJailed = false;
     seat.jail = 3;
     seat.missed = 0;
-    pushLog(table, `${seat.name} takes Arlo for a walk.`);
+    pushLog(table, `${seat.name} takes Arlo for a walk.`, now);
     nextPlayer(table, now);
     return;
   }
@@ -824,7 +829,7 @@ function jailOrRoll(table: Table, seat: Seat, command: Command, now: number, rng
     table.locked = false;
     table.held = false;
     table.turnStartedAt = now;
-    pushLog(table, `${seat.name} pays for a dog walker.`);
+    pushLog(table, `${seat.name} pays for a dog walker.`, now);
     return;
   }
   if (seat.jail > 0) throw new BoardError("Pay for a dog walker or take Arlo for a walk.");
@@ -862,7 +867,7 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
     const b = roll();
     table.die = a;
     table.die2 = b;
-    pushLog(table, `${seat.name} rolled ${a} + ${b}.`);
+    pushLog(table, `${seat.name} rolled ${a} + ${b}.`, now);
     if (a === b) {
       seat.doubles = (seat.doubles ?? 0) + 1;
       if (seat.doubles >= 3) {
@@ -883,11 +888,11 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
         table.locked = false;
         table.turnStartedAt = now;
         table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: 0, from: prev, to: jailIndex, dice: [a, b] as [number, number] }].slice(-16);
-        pushLog(table, `${seat.name} rolled three doubles in a row — off to Walkies!`);
+        pushLog(table, `${seat.name} rolled three doubles in a row — off to Walkies!`, now);
         return;
       }
       table.held = true;
-      pushLog(table, `${seat.name} rolled a double — ${seat.name} goes again.`);
+      pushLog(table, `${seat.name} rolled a double — ${seat.name} goes again.`, now);
     } else {
       seat.doubles = 0;
       table.held = false;
@@ -901,15 +906,15 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
     total = pip;
     seat.doubles = 0;
     table.held = pip === 6;
-    pushLog(table, `${seat.name} rolled ${pip}.`);
+    pushLog(table, `${seat.name} rolled ${pip}.`, now);
   }
   const prev = seat.pos;
   seat.pos = (prev + total) % SPACES.length;
   table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: total, from: prev, to: seat.pos, flick: tidyFlick(flick, rng), dice }].slice(-16);
   if (seat.pos < prev) {
     seat.cash += START_SALARY;
-    pushLog(table, `${seat.name} received ${money(START_SALARY)}.`);
-    checkGoal(table, seat);
+    pushLog(table, `${seat.name} received ${money(START_SALARY)}.`, now);
+    checkGoal(table, seat, now);
   }
   if (table.phase === "over") return;
   resolve(table, seat, now, rng);
@@ -934,7 +939,7 @@ function godMove(table: Table, command: { type: "godMove"; space: number }, now:
   table.fortune = null;
   table.held = false;
   target.pos = command.space;
-  pushLog(table, `${target.name} moves to ${space.name}.`);
+  pushLog(table, `${target.name} moves to ${space.name}.`, now);
   resolve(table, target, now, rng);
   finishLanding(table, now);
 }
@@ -949,15 +954,15 @@ function decideBuy(table: Table, seat: Seat, take: boolean, now: number): void {
     seat.cash -= space.price;
     lot.owner = seat.id;
     lot.buildings = 0;
-    pushLog(table, `${seat.name} bought ${space.name} for ${money(space.price)}.`);
-    checkGoal(table, seat);
+    pushLog(table, `${seat.name} bought ${space.name} for ${money(space.price)}.`, now);
+    checkGoal(table, seat, now);
   }
   if (table.winnerId) return;
   table.phase = "turn";
   finishLanding(table, now);
 }
 
-function build(table: Table, seat: Seat, index: number): void {
+function build(table: Table, seat: Seat, index: number, now: number): void {
   const space = SPACES[index];
   const lot = table.lots[index];
   if (!space || space.kind !== "city" || !lot || lot.owner !== seat.id) throw new BoardError("You don't own that city.");
@@ -966,7 +971,7 @@ function build(table: Table, seat: Seat, index: number): void {
   if (seat.cash < space.build) throw new BoardError("Not enough cash.");
   seat.cash -= space.build;
   lot.buildings += 1;
-  pushLog(table, `${seat.name} built a house on ${space.name} — ${money(space.build)}.`);
+  pushLog(table, `${seat.name} built a house on ${space.name} — ${money(space.build)}.`, now);
 }
 
 function sell(table: Table, seat: Seat, command: Command, now: number): void {
@@ -986,9 +991,9 @@ function sell(table: Table, seat: Seat, command: Command, now: number): void {
     lot.buildings = 0;
     lot.annex = 0;
     lot.summer = false;
-    pushLog(table, `${seat.name} sells ${space.name} for ${money(paid)}.`);
+    pushLog(table, `${seat.name} sells ${space.name} for ${money(paid)}.`, now);
   }
-  checkGoal(table, seat);
+  checkGoal(table, seat, now);
   if (table.phase === "debt") settle(table, now);
 }
 
@@ -1001,7 +1006,7 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
     // only the lander can pass there.)
     const involved = seat.id === auction.landerId || seat.id === auction.partnerId;
     if (!involved) throw new BoardError("You aren't in this auction.");
-    pushLog(table, `${seat.name} passes. The auction ends.`);
+    pushLog(table, `${seat.name} passes. The auction ends.`, now);
     table.auction = null;
     table.phase = "turn";
     finishLanding(table, now);
@@ -1013,7 +1018,7 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
     if (!partner || partner.out || partner.id === seat.id) throw new BoardError("Choose another player.");
     if (partner.jail > 0) throw new BoardError("They're on walkies.");
     if (propertyCount(table, partner.id) === 0) {
-      pushLog(table, `${partner.name} has nothing to trade.`);
+      pushLog(table, `${partner.name} has nothing to trade.`, now);
       table.auction = null;
       table.phase = "turn";
       finishLanding(table, now);
@@ -1045,7 +1050,7 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
     // TV Mode: the partner (Player B) decides the swap, not the lander.
     const acceptBy = auction.acceptBy === "partner" ? auction.partnerId : auction.landerId;
     if (auction.step === "accept" && seat.id === acceptBy && auction.landerSpace != null && auction.partnerSpace != null && auction.partnerId) {
-      trade(table, auction.landerId, auction.landerSpace, auction.partnerId, auction.partnerSpace);
+      trade(table, auction.landerId, auction.landerSpace, auction.partnerId, auction.partnerSpace, now);
       table.auction = null;
       table.phase = "turn";
       finishLanding(table, now);
@@ -1064,14 +1069,14 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
       auction.step = "accept";
       const offered = SPACES[auction.partnerSpace]?.name ?? "a property";
       const mine = SPACES[auction.landerSpace]?.name ?? "a property";
-      pushLog(table, `${seat.name} offers ${offered} for ${mine}.`);
+      pushLog(table, `${seat.name} offers ${offered} for ${mine}.`, now);
       return;
     }
     throw new BoardError("You can't confirm that.");
   }
 }
 
-function trade(table: Table, leftId: string, leftSpace: number, rightId: string, rightSpace: number): void {
+function trade(table: Table, leftId: string, leftSpace: number, rightId: string, rightSpace: number, now: number): void {
   const left = byId(table, leftId);
   const right = byId(table, rightId);
   const leftLot = table.lots[leftSpace];
@@ -1081,9 +1086,9 @@ function trade(table: Table, leftId: string, leftSpace: number, rightId: string,
   rightLot.owner = leftId;
   left.cash += TRADE_BONUS;
   right.cash += TRADE_BONUS;
-  pushLog(table, `${left.name} and ${right.name} trade and each collect ${money(TRADE_BONUS)}.`);
-  checkGoal(table, left);
-  checkGoal(table, right);
+  pushLog(table, `${left.name} and ${right.name} trade and each collect ${money(TRADE_BONUS)}.`, now);
+  checkGoal(table, left, now);
+  checkGoal(table, right, now);
 }
 
 function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
@@ -1098,11 +1103,11 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
     table.held = false;
     return;
   }
-  if (space.kind === "tax") return payTax(table, seat);
+  if (space.kind === "tax") return payTax(table, seat, now);
   if (space.kind === "chest") {
     if (table.settings.partyChest === false) {
       const instead = table.settings.chestInstead ?? "fortune";
-      if (instead === "tax") return payTax(table, seat);
+      if (instead === "tax") return payTax(table, seat, now);
       if (instead === "gone") return;
       return drawFortune(table, seat, now, rng);
     }
@@ -1116,18 +1121,18 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
     if (seat.cash >= space.price) {
       table.phase = "buy";
       table.turnStartedAt = now;
-    } else pushLog(table, `${seat.name} is too poor for ${space.name}.`);
+    } else pushLog(table, `${seat.name} is too poor for ${space.name}.`, now);
     return;
   }
   if (lot.owner === seat.id) return;
   const due = rentAmount(table, seat.pos);
   const owner = byId(table, lot.owner);
   if (due <= 0 || !owner) {
-    pushLog(table, `No rent on ${space.name}.`);
+    pushLog(table, `No rent on ${space.name}.`, now);
     return;
   }
-  pay(table, seat.id, due, owner.id);
-  if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} rent on ${space.name}.`);
+  pay(table, seat.id, due, owner.id, now);
+  if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} rent on ${space.name}.`, now);
 }
 
 export function pickChestGame(pool: readonly GameId[], recent: readonly GameId[], rng: Rng): GameId {
@@ -1159,7 +1164,7 @@ function beginChest(table: Table, now: number, rng: Rng): void {
   table.chest = { id: table.chestSeq, game, seed: Math.floor(rng() * 1_000_000_000) || 1, startedAt: now, doneAt: null, result: "", ready: [], playAt: null, prize };
   table.phase = "chest";
   table.chestScores = [];
-  pushLog(table, `Party Chest: ${GAMES[game].name}.`);
+  pushLog(table, `Party Chest: ${GAMES[game].name}.`, now);
 }
 
 const FORTUNE_AMOUNTS = [25, 50, 100, 150, 200];
@@ -1179,11 +1184,11 @@ function markReady(table: Table, playerId: string, now: number, rng: Rng): void 
   }
 }
 
-function payTax(table: Table, seat: Seat): void {
+function payTax(table: Table, seat: Seat, now: number): void {
   const due = table.tax;
-  pay(table, seat.id, due, "bank");
+  pay(table, seat.id, due, "bank", now);
   table.tax += 25;
-  if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} tax`);
+  if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} tax`, now);
 }
 
 const CARD_KINDS = ["cash", "shop", "heist", "repo", "swap", "annex", "summer", "travel"] as const;
@@ -1198,32 +1203,32 @@ const TRAVEL_ANNOUNCE_MS = 1500;
 
 function drawFortune(table: Table, seat: Seat, now: number, rng: Rng): void {
   const kind = CARD_KINDS[Math.floor(rng() * CARD_KINDS.length)] ?? "cash";
-  if (kind === "cash") return cashFortune(table, seat, rng);
-  if (kind === "repo") return repossess(table, seat, rng);
+  if (kind === "cash") return cashFortune(table, seat, rng, now);
+  if (kind === "repo") return repossess(table, seat, rng, now);
   if (kind === "travel") return travelTo(table, seat, now, rng);
   const title = cardTitle(kind);
   // A Forced Auction uses the auction window, not the card popup: the
   // lander picks both sides (theirs, then a rival's) in the two boxes.
   if (kind === "swap") {
     if (openForcedAuction(table, seat, now)) {
-      pushLog(table, `${seat.name} draws ${title}.`);
+      pushLog(table, `${seat.name} draws ${title}.`, now);
       return;
     }
     const text = `${seat.name} draws ${title}, but there is nothing to choose.`;
     table.fortune = { text };
-    pushLog(table, text);
+    pushLog(table, text, now);
     return;
   }
   if (cardChoices(table, seat, kind, "pick").length === 0) {
     const text = `${seat.name} draws ${title}, but there is nothing to choose.`;
     table.fortune = { text };
-    pushLog(table, text);
+    pushLog(table, text, now);
     return;
   }
   table.phase = "card";
   table.turnStartedAt = now;
   table.fortune = { text: title, kind, step: "pick", pick: null, mine: null };
-  pushLog(table, `${seat.name} draws ${title}.`);
+  pushLog(table, `${seat.name} draws ${title}.`, now);
 }
 
 function cardTitle(kind: CardKind): string {
@@ -1234,37 +1239,37 @@ function cardTitle(kind: CardKind): string {
   return "Summer house";
 }
 
-function cashFortune(table: Table, seat: Seat, rng: Rng): void {
+function cashFortune(table: Table, seat: Seat, rng: Rng, now: number): void {
   const amount = FORTUNE_AMOUNTS[Math.floor(rng() * FORTUNE_AMOUNTS.length)] ?? 25;
   const gain = rng() < 0.5;
   let text = `${seat.name} found ${money(amount)}`;
   if (gain) {
     seat.cash += amount;
-    checkGoal(table, seat);
+    checkGoal(table, seat, now);
   } else {
     const others = living(table).filter((other) => other.id !== seat.id);
     const giveToPlayer = rng() < 0.5 && others.length > 0;
     if (giveToPlayer) {
       const other = others[Math.floor(rng() * others.length)] ?? others[0];
       if (other) {
-        pay(table, seat.id, amount, other.id);
+        pay(table, seat.id, amount, other.id, now);
         text = `Unlucky! ${seat.name} paid ${money(amount)} to ${other.name}.`;
       }
     } else {
-      pay(table, seat.id, amount, "bank");
+      pay(table, seat.id, amount, "bank", now);
       text = `Unlucky! ${seat.name} paid ${money(amount)} to the bank.`;
     }
   }
   table.fortune = { text };
-  pushLog(table, text);
+  pushLog(table, text, now);
 }
 
-function repossess(table: Table, seat: Seat, rng: Rng): void {
+function repossess(table: Table, seat: Seat, rng: Rng, now: number): void {
   const owned = SPACES.flatMap((space, index) => (space.kind === "city" && table.lots[index]?.owner === seat.id && (table.lots[index]?.buildings ?? 0) > 0 ? [index] : []));
   if (owned.length === 0) {
     const text = `${seat.name} is in luck, has no buildings to give.`;
     table.fortune = { text };
-    pushLog(table, text);
+    pushLog(table, text, now);
     return;
   }
   const index = owned[Math.floor(rng() * owned.length)] ?? owned[0];
@@ -1273,7 +1278,7 @@ function repossess(table: Table, seat: Seat, rng: Rng): void {
   lot.buildings -= 1;
   const text = `Unlucky! ${seat.name}'s property on ${SPACES[index]?.name ?? "a city"} goes back to the bank.`;
   table.fortune = { text };
-  pushLog(table, text);
+  pushLog(table, text, now);
 }
 
 function travelTo(table: Table, seat: Seat, now: number, rng: Rng): void {
@@ -1288,7 +1293,7 @@ function travelTo(table: Table, seat: Seat, now: number, rng: Rng): void {
   const text = `${seat.name} travels to ${SPACES[index]?.name ?? "a space"}.`;
   table.fortune = { text };
   table.pendingTravel = { seatId: seat.id, to: index, at: now };
-  pushLog(table, text);
+  pushLog(table, text, now);
 }
 
 // The fly has had its announcement beat: move the token to the destination
@@ -1306,8 +1311,8 @@ function resolveTravel(table: Table, now: number, rng: Rng): void {
   table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: dist, from: prev, to: index, travel: true }].slice(-16);
   if (dist > 0 && seat.pos < prev) {
     seat.cash += START_SALARY;
-    pushLog(table, `${seat.name} received ${money(START_SALARY)}.`);
-    checkGoal(table, seat);
+    pushLog(table, `${seat.name} received ${money(START_SALARY)}.`, now);
+    checkGoal(table, seat, now);
   }
   table.pendingTravel = null;
   resolve(table, seat, now, rng);
@@ -1380,7 +1385,7 @@ function runCard(table: Table, seat: Seat, command: Command, now: number): void 
   if (table.seats[table.turn]?.id !== seat.id) throw new BoardError("It's not your turn.");
   const play = table.fortune;
   if (command.type === "cardPass") {
-    pushLog(table, `${seat.name} passes.`);
+    pushLog(table, `${seat.name} passes.`, now);
     table.fortune = null;
     table.phase = "turn";
     finishLanding(table, now);
@@ -1401,36 +1406,36 @@ function runCard(table: Table, seat: Seat, command: Command, now: number): void 
     seat.cash -= space.price;
     lot.owner = seat.id;
     lot.buildings = 0;
-    pushLog(table, `${seat.name} bought ${space.name} for ${money(space.price)}.`);
-    checkGoal(table, seat);
+    pushLog(table, `${seat.name} bought ${space.name} for ${money(space.price)}.`, now);
+    checkGoal(table, seat, now);
   } else if (play.kind === "heist") {
     const victim = byId(table, lot.owner ?? "");
     if (!lot.owner || lot.owner === seat.id || !victim) throw new BoardError("Choose an opponent's property.");
     lot.owner = seat.id;
-    pushLog(table, `${seat.name} steals ${space.name} from ${victim.name}.`);
+    pushLog(table, `${seat.name} steals ${space.name} from ${victim.name}.`, now);
   } else if (play.kind === "annex") {
     if (lot.owner !== seat.id || lot.summer) throw new BoardError("Choose one of your properties.");
     lot.annex = (lot.annex ?? 0) + 1;
-    pushLog(table, `${seat.name} adds an Annex on ${space.name}.`);
+    pushLog(table, `${seat.name} adds an Annex on ${space.name}.`, now);
   } else if (play.kind === "summer") {
     if (lot.owner !== seat.id || lot.summer || (lot.annex ?? 0) > 0) throw new BoardError("That property already has an extra.");
     lot.summer = true;
-    pushLog(table, `${seat.name} adds a Summer house on ${space.name}.`);
+    pushLog(table, `${seat.name} adds a Summer house on ${space.name}.`, now);
   } else if (play.step === "pick") {
     play.mine = index;
     play.pick = null;
     play.step = "theirs";
     if (cardChoices(table, seat, "swap", "theirs").length === 0) {
-      pushLog(table, "Nobody else has a property to swap.");
+      pushLog(table, "Nobody else has a property to swap.", now);
       table.fortune = null;
       table.phase = "turn";
       finishLanding(table, now);
       return;
     }
-    pushLog(table, `${seat.name} offers ${space.name}.`);
+    pushLog(table, `${seat.name} offers ${space.name}.`, now);
     return;
   } else if (play.mine != null) {
-    trade(table, seat.id, play.mine, lot.owner ?? "", index);
+    trade(table, seat.id, play.mine, lot.owner ?? "", index, now);
   }
   if (table.winnerId) return;
   table.fortune = null;
@@ -1469,7 +1474,7 @@ function openAuction(table: Table, seat: Seat, now: number): void {
       return;
     }
     if (propertyCount(table, seat.id) === 0) {
-      pushLog(table, `${seat.name} has nothing to auction.`);
+      pushLog(table, `${seat.name} has nothing to auction.`, now);
       return;
     }
     // No free rival owns a property, so a forced trade is impossible — but
@@ -1491,7 +1496,7 @@ function openAuction(table: Table, seat: Seat, now: number): void {
   const free = rivals.filter((other) => other.jail <= 0);
   const traders = free.filter((other) => propertyCount(table, other.id) > 0);
   if (propertyCount(table, seat.id) === 0) {
-    pushLog(table, `${seat.name} has nothing to auction.`);
+    pushLog(table, `${seat.name} has nothing to auction.`, now);
     return;
   }
   // No free rival owns a property, so no trade is possible — but never pass
@@ -1513,25 +1518,25 @@ function openAuction(table: Table, seat: Seat, now: number): void {
   // auction desk, with no announcement bubble first.
 }
 
-function pay(table: Table, fromId: string, amount: number, to: string | "bank"): void {
+function pay(table: Table, fromId: string, amount: number, to: string | "bank", now: number): void {
   if (amount <= 0) return;
   const from = byId(table, fromId);
   if (!from || from.out) return;
   if (from.cash - amount >= cashFloor(table)) {
     from.cash -= amount;
-    give(table, to, amount);
-    if (netWorth(table, from) <= 0) eliminate(table, from);
+    give(table, to, amount, now);
+    if (netWorth(table, from) <= 0) eliminate(table, from, now);
     return;
   }
   if (!table.settings.sellToSurvive || !hasAsset(table, from.id)) {
-    if (from.cash > 0) give(table, to, from.cash);
+    if (from.cash > 0) give(table, to, from.cash, now);
     from.cash = 0;
-    eliminate(table, from);
+    eliminate(table, from, now);
     return;
   }
   table.dues.push({ from: fromId, amount, to });
   table.phase = "debt";
-  pushLog(table, `${from.name} must sell to pay ${money(amount)}.`);
+  pushLog(table, `${from.name} must sell to pay ${money(amount)}.`, now);
 }
 
 function settle(table: Table, now: number): void {
@@ -1546,15 +1551,15 @@ function settle(table: Table, now: number): void {
     if (from.cash - due.amount >= cashFloor(table)) {
       table.dues.shift();
       from.cash -= due.amount;
-      give(table, due.to, due.amount);
-      if (netWorth(table, from) <= 0) eliminate(table, from);
+      give(table, due.to, due.amount, now);
+      if (netWorth(table, from) <= 0) eliminate(table, from, now);
       continue;
     }
     if (!table.settings.sellToSurvive || !hasAsset(table, from.id)) {
       table.dues.shift();
-      if (from.cash > 0) give(table, due.to, from.cash);
+      if (from.cash > 0) give(table, due.to, from.cash, now);
       from.cash = 0;
-      eliminate(table, from);
+      eliminate(table, from, now);
       continue;
     }
     table.phase = "debt";
@@ -1601,7 +1606,7 @@ function finishLanding(table: Table, now: number): void {
     // announcement the players need to see, and the Roll button already
     // says "Roll again".
     const isResolution = / steals |adds an Annex|adds a Summer house|bought .* for /.test(resolved);
-    if (!((card && resolved === card) || isResolution)) pushLog(table, `${seat.name} rolls again.`);
+    if (!((card && resolved === card) || isResolution)) pushLog(table, `${seat.name} rolls again.`, now);
     return;
   }
   seat.missed = 0;
@@ -1611,7 +1616,7 @@ function finishLanding(table: Table, now: number): void {
 function nextPlayer(table: Table, now: number): void {
   if (table.phase === "over") return;
   if (living(table).length <= 1) {
-    crownLast(table);
+    crownLast(table, now);
     return;
   }
   const count = table.seats.length;
@@ -1627,7 +1632,7 @@ function nextPlayer(table: Table, now: number): void {
   }
   if (wrapped) table.lap += 1;
   if (table.settings.rounds > 0 && table.lap >= table.settings.rounds) {
-    endByWorth(table);
+    endByWorth(table, now);
     return;
   }
   if (wrapped) snapshotWorth(table);
@@ -1649,7 +1654,7 @@ function skipJail(table: Table, now: number, depth = 0): void {
   seat.jail -= 1;
   if (seat.jail === 0) seat.doubles = 0;
   seat.missed = 0;
-  pushLog(table, `${seat.name} is on walkies (${left} turn${left === 1 ? "" : "s"} left)`);
+  pushLog(table, `${seat.name} is on walkies (${left} turn${left === 1 ? "" : "s"} left)`, now);
   nextPlayer(table, now);
 }
 
@@ -1658,7 +1663,7 @@ function expire(table: Table, now: number, roll: () => number): void {
     const due = table.dues[0];
     table.dues.shift();
     const debtor = due ? byId(table, due.from) : null;
-    if (debtor) eliminate(table, debtor);
+    if (debtor) eliminate(table, debtor, now);
     if (table.winnerId) return;
     table.phase = "turn";
     settle(table, now);
@@ -1674,7 +1679,7 @@ function expire(table: Table, now: number, roll: () => number): void {
     const seat = current(table);
     table.fortune = null;
     table.phase = "turn";
-    pushLog(table, `${seat.name} passes.`);
+    pushLog(table, `${seat.name} passes.`, now);
     finishLanding(table, now);
     return;
   }
@@ -1682,7 +1687,7 @@ function expire(table: Table, now: number, roll: () => number): void {
     const seat = byId(table, table.auction?.landerId ?? "") ?? current(table);
     table.auction = null;
     table.phase = "turn";
-    pushLog(table, `${seat.name} passes. The auction ends.`);
+    pushLog(table, `${seat.name} passes. The auction ends.`, now);
     finishLanding(table, now);
     return;
   }
@@ -1701,10 +1706,10 @@ function expire(table: Table, now: number, roll: () => number): void {
   seat.missed += 1;
   table.held = false;
   table.auction = null;
-  pushLog(table, `${seat.name} missed a turn.`);
+  pushLog(table, `${seat.name} missed a turn.`, now);
   if (seat.missed >= 3) {
-    pushLog(table, `${seat.name} forfeits.`);
-    eliminate(table, seat);
+    pushLog(table, `${seat.name} forfeits.`, now);
+    eliminate(table, seat, now);
     if (table.phase === "over") return;
   }
   nextPlayer(table, now);
@@ -1718,7 +1723,7 @@ function chestNext(table: Table, playerId: string, now: number): void {
   finishLanding(table, now);
 }
 
-function eliminate(table: Table, seat: Seat): void {
+function eliminate(table: Table, seat: Seat, now: number): void {
   if (seat.out) return;
   seat.out = true;
   seat.cash = 0;
@@ -1731,41 +1736,41 @@ function eliminate(table: Table, seat: Seat): void {
       lot.summer = false;
     }
   });
-  pushLog(table, `${seat.name} is out. Properties return to the bank.`);
-  crownLast(table);
+  pushLog(table, `${seat.name} is out. Properties return to the bank.`, now);
+  crownLast(table, now);
 }
 
-function crownLast(table: Table): void {
+function crownLast(table: Table, now: number): void {
   const left = living(table);
-  if (left.length === 1 && left[0]) end(table, left[0], `${left[0].name} is the last player standing.`);
+  if (left.length === 1 && left[0]) end(table, left[0], `${left[0].name} is the last player standing.`, now);
 }
 
-function endByWorth(table: Table): void {
+function endByWorth(table: Table, now: number): void {
   const ranked = living(table).sort((a, b) => netWorth(table, b) - netWorth(table, a) || b.cash - a.cash || propertyCount(table, b.id) - propertyCount(table, a.id));
   const winner = ranked[0];
-  if (winner) end(table, winner, `${winner.name} has the highest net worth.`);
+  if (winner) end(table, winner, `${winner.name} has the highest net worth.`, now);
 }
 
-function end(table: Table, seat: Seat, note: string): void {
+function end(table: Table, seat: Seat, note: string, now: number): void {
   snapshotWorth(table);
   table.phase = "over";
   table.winnerId = seat.id;
   table.endNote = note;
   table.held = false;
-  pushLog(table, note);
+  pushLog(table, note, now);
 }
 
-function checkGoal(table: Table, seat: Seat): void {
+function checkGoal(table: Table, seat: Seat, now: number): void {
   if (table.phase === "over" || seat.out) return;
-  if (netWorth(table, seat) >= table.settings.goal) end(table, seat, `${seat.name} reaches ${money(table.settings.goal)}.`);
+  if (netWorth(table, seat) >= table.settings.goal) end(table, seat, `${seat.name} reaches ${money(table.settings.goal)}.`, now);
 }
 
-function give(table: Table, to: string | "bank", amount: number): void {
+function give(table: Table, to: string | "bank", amount: number, now: number): void {
   if (to === "bank" || amount <= 0) return;
   const seat = byId(table, to);
   if (!seat || seat.out) return;
   seat.cash += amount;
-  checkGoal(table, seat);
+  checkGoal(table, seat, now);
 }
 
 function fillBotScores(table: Table, scores: ChestScore[], now: number): ChestScore[] {
@@ -1943,13 +1948,18 @@ function botCommand(table: Table, seat: Seat, rng: Rng): Command | null {
 
 // How long the announcement bubble shows a log line for, mirroring the
 // announcer art in Table.tsx: 3500ms when the line has an announcer image,
-// 0 when it is suppressed or is not an announcement. Bots act on the server,
-// so they are not held back by the bubble the way a human's Roll button is;
-// runBots uses this so a bot does not overwrite an announcement before
-// anyone has seen it. Tax ("paid ... tax", art 03) was the gap: the next
-// bot could act after ~1s and wipe the tax announcement.
+// 2500ms for a text-only (dome) line, 0 when it is suppressed and never
+// shows in either bubble. Bots act on the server, so they are not held back
+// by the bubble the way a human's Roll button is; runBots uses this so a bot
+// does not overwrite an announcement before anyone has seen it. Tax
+// ("paid ... tax", art 03) was the gap: the next bot could act after ~1s
+// and wipe the tax announcement. The dome lines were the same gap: they
+// returned 0, so a bot overwrote them after ~1.1s and the 1s poll cadence
+// could swallow them entirely. Dice-roll lines stay 0 — both bubbles
+// suppress them, so holding for one would only slow the bots down.
 function announcementHoldMs(line: string): number {
   if (!line || /goes first|Waiting for players|opens the auction|chooses someone to trade with/.test(line)) return 0;
+  if (/^.+ rolled [\d +]+\.$/.test(line) || /rolls again\.$/.test(line) || /rolled a double/.test(line)) return 0;
   if (
     line.includes("built a house on ") || line.includes("received £") || line.includes("received $") ||
     line.includes("bought ") || line.includes("dog walker") || line.includes("walkies") || line.includes("Arlo") ||
@@ -1961,16 +1971,22 @@ function announcementHoldMs(line: string): number {
     line.includes("Summer house") || line.includes(" travels to ") || line.includes("won the Party Chest") ||
     line.includes("is in luck")
   ) return 3500;
-  return 0;
+  return 2500;
 }
 
 function runBots(table: Table, now: number, rng: Rng, roll: () => number): boolean {
   const seat = botActor(table);
   if (!seat) return false;
   const started = table.phase === "chest" && table.chest ? table.chest.startedAt : table.turnStartedAt;
-  let wait = table.phase === "turn" && table.held ? 1600 : table.phase === "chest" ? 700 : 1100;
-  wait = Math.max(wait, announcementHoldMs(table.log[0] ?? ""));
+  const wait = table.phase === "turn" && table.held ? 1600 : table.phase === "chest" ? 700 : 1100;
   if (now - started < wait) return false;
+  // The announcement hold is measured from when the line was written
+  // (logAt), not from the turn start: a dome line written mid-turn — after
+  // the roll, the landing, the card — still gets its full display time
+  // before the next bot overwrites it. (Tables saved before logAt existed
+  // fall back to the turn start.)
+  const hold = announcementHoldMs(table.log[0] ?? "");
+  if (hold > 0 && now - (table.logAt ?? started) < hold) return false;
   const command = botCommand(table, seat, rng);
   if (!command) return false;
   try {
@@ -2030,6 +2046,7 @@ function makeSeat(id: string, name: string, now: number, index: number): Seat {
   return { id, name, joinedAt: now, lastSeen: now, cash: 0, pos: 0, jail: 0, doubles: 0, justJailed: false, freeCard: false, missed: 0, out: false, hue: HUES[index] ?? HUES[0], chestWins: 0, worthLog: [], worthNote: [] };
 }
 
-function pushLog(table: Table, text: string): void {
+function pushLog(table: Table, text: string, now: number): void {
   table.log = [text, ...table.log].slice(0, 8);
+  table.logAt = now;
 }

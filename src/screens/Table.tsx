@@ -1612,7 +1612,10 @@ function colorNames(line: string, seats: Seat[]) {
     parts.push({ text: hit.seat.name, hue: hit.seat.hue });
     rest = rest.slice(hit.at + hit.seat.name.length);
   }
-  return parts.map((part, index) => part.hue ? <span key={index} style={{ color: part.hue }}>{part.text}</span> : <span key={index}><CashLine text={part.text} /></span>);
+  // Names render in the player's own colour, bold so they read as names.
+  // Yellow (#f5c400) is near-invisible on the near-white bubble, so it is
+  // darkened to a gold that keeps the yellow identity but stays readable.
+  return parts.map((part, index) => part.hue ? <span key={index} style={{ color: part.hue === "#f5c400" ? "#b8860b" : part.hue, fontWeight: 700 }}>{part.text}</span> : <span key={index}><CashLine text={part.text} /></span>);
 }
 
 function FloatCard({

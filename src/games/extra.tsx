@@ -4,7 +4,7 @@ import {
   billPlan,
   bugPoints,
   bugTune,
-  CHANGE_DENOM_WORDS,
+  CHANGE_COIN_SIZE,
   CHANGE_LABELS,
   changeLayouts,
   changeNative,
@@ -1098,7 +1098,6 @@ export function ChangeCounter({ seed, onComplete }: GameProps) {
   const [seen, setSeen] = useState(0);
   const [handed, setHanded] = useState(false);
   const layout = layouts[round] ?? layouts[0];
-  const rails = [0, 1, 2, 3];
 
   // 3-2-1 before each round.
   useEffect(() => {
@@ -1192,32 +1191,29 @@ export function ChangeCounter({ seed, onComplete }: GameProps) {
         <span className="pill">COUNT THE CHANGE</span>
       </div>
       {phase === "count" ? <p className="big-score">{n}</p> : null}
-      <div className="change-rails" data-testid="change-rails">
-        {rails.map((rail) => (
-          <div key={rail} className="change-rail">
-            {phase === "show" || phase === "tally"
-              ? (layout?.coins ?? []).map((coin, index) =>
-                  coin.rail === rail ? (
-                    <span key={index}>
-                      <b
-                        className={phase === "tally" && index < seen ? "change-coin is-counted" : "change-coin"}
-                        data-testid="change-coin"
-                        data-value={coin.value}
-                        data-rail={coin.rail}
-                        style={{ left: `${coin.x}%` }}
-                      >
-                        {CHANGE_LABELS[coin.value] ?? `${coin.value}p`}
-                      </b>
-                      <span className="change-denom" style={{ left: `${coin.x}%` }}>
-                        {CHANGE_DENOM_WORDS[coin.value] ?? ""}
-                      </span>
-                    </span>
-                  ) : null,
-                )
-              : null}
-          </div>
-        ))}
-        <div className={phase === "ask" ? "change-shutter is-shut" : "change-shutter"} aria-hidden="true" />
+      <div className="change-table" data-testid="change-table">
+        {(layout?.coins ?? []).map((coin, index) => {
+          const size = CHANGE_COIN_SIZE[coin.value] ?? 28;
+          const coinClass = phase === "count" ? "change-coin is-entering" : phase === "tally" ? "change-coin is-leaving" : "change-coin";
+          return (
+            <b
+              key={index}
+              className={coinClass}
+              data-testid="change-coin"
+              data-value={coin.value}
+              style={{
+                left: `${coin.x}%`,
+                top: `${coin.y}%`,
+                width: `${size}px`,
+                height: `${size}px`,
+                fontSize: `${Math.max(10, Math.round(size * 0.32))}px`,
+                animationDelay: `${phase === "count" ? index * 160 : phase === "tally" ? index * 80 : 0}ms`,
+              }}
+            >
+              {CHANGE_LABELS[coin.value] ?? `${coin.value}p`}
+            </b>
+          );
+        })}
       </div>
       {phase === "show" ? <p className="sub-line">Add up the coins</p> : null}
       {phase === "ask" ? (

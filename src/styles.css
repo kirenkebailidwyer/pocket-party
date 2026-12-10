@@ -1550,22 +1550,18 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .vault-readout { min-width: 80px; text-align: center; background: #0a0f0c; border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 10px; padding: 10px; font-family: var(--bk-mono); font-size: 22px; letter-spacing: 0.3em; color: #f3d97b; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9); position: relative; z-index: 3; margin: 0 0 10px; }
 .vault-room .numpad { position: relative; z-index: 3; }
 .vault-room .numpad button { height: 44px; font-size: 17px; }
-/* Change Counter (C4) — the Money Count C3 mock-up design, verbatim: four
-   brass counting rails with denominated gold coins, black LED display and
-   the ATM steel keypad (small keys, gold confirm). */
+/* Change Counter (C4) — coins on a table, not rails: a dark green felt
+   counting table with denominated gold coins sized by value (£2 biggest,
+   2p smallest), black LED display and the ATM steel keypad (small keys,
+   gold confirm). Coins animate onto the table during the 3-2-1, stay put
+   while the player counts, and animate off after the count is entered. */
 .change-counter { display: flex; flex-direction: column; align-items: stretch; gap: 4px; color: #f6f1e4; min-height: 320px; }
-.change-rails { position: relative; overflow: hidden; padding: 8px 4px 2px; }
-/* The rails sit 48px apart (the mock-up's 30px) so a denomination label,
-   which hangs below its rail, stays clear of the coins on the rail below. */
-.change-rail { position: relative; height: 13px; border-radius: 8px; margin: 48px 4px; background: linear-gradient(180deg, #e9c766, #8a6410 55%, #5f450a); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
-.change-rail::before, .change-rail::after { content: ""; position: absolute; top: -5px; width: 9px; height: 23px; border-radius: 4px; background: linear-gradient(180deg, #4b5563, #141a22); border: 1px solid rgba(217, 171, 45, 0.5); }
-.change-rail::before { left: -3px; }
-.change-rail::after { right: -3px; }
-.change-coin { position: absolute; top: -14px; transform: translateX(-50%); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-family: var(--bk-mono); font-size: 12.5px; font-weight: 700; color: #5c4303; background: radial-gradient(circle at 34% 30%, #fdf0a6, #eec93f 52%, #b8860b 88%); border: 2px solid #8a6410; box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(122, 92, 14, 0.55); z-index: 2; }
-.change-coin.is-counted { outline: 2px solid #fff; }
-.change-denom { position: absolute; top: 30px; transform: translateX(-50%); font-size: 10.5px; letter-spacing: 0.12em; color: var(--bk-cream-dim); font-weight: 700; white-space: nowrap; }
-.change-shutter { position: absolute; inset: 0; z-index: 3; background: #1c242b; border-radius: 12px; transform: translateX(-105%); }
-.change-shutter.is-shut { transform: none; transition: transform 0.45s ease-in; }
+.change-table { position: relative; aspect-ratio: 340 / 230; margin: 6px 2px; border-radius: 14px; background: radial-gradient(ellipse at 50% 28%, #26543c, #173324 58%, #10231a); border: 2px solid rgba(217, 171, 45, 0.55); box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.35); overflow: hidden; }
+.change-coin { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; font-family: var(--bk-mono); font-weight: 700; color: #5c4303; background: radial-gradient(circle at 34% 30%, #fdf0a6, #eec93f 52%, #b8860b 88%); border: 2px solid #8a6410; box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(122, 92, 14, 0.55); z-index: 2; }
+.change-coin.is-entering { animation: change-coin-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+@keyframes change-coin-in { from { transform: translate(-50%, calc(-50% - 48px)) scale(0.5); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.change-coin.is-leaving { animation: change-coin-off 0.45s ease-in both; }
+@keyframes change-coin-off { to { transform: translate(-50%, calc(-50% + 64px)) scale(0.8); opacity: 0; } }
 .change-counter .numpad button { height: 44px; font-size: 17px; }
 .numpad button.gold { background: linear-gradient(180deg, #fbe98a, #c99b1d); color: #241a02; border-color: var(--bk-gold-deep); box-shadow: 0 3px 0 #6d4f0a, inset 0 1px 0 rgba(255, 255, 255, 0.8); }
 .numpad button.gold:active { transform: translateY(2px); box-shadow: 0 1px 0 #6d4f0a, inset 0 1px 0 rgba(255, 255, 255, 0.8); }

@@ -86,7 +86,7 @@ export const GAMES: Record<GameId, GameMeta> = {
   fast: { id: "fast", code: "C1", name: "Cash Count Frenzy", blurb: "10 seconds of cash", how: "One finger. Every tap throws a bill or a coin. You have 10 seconds. Most cash wins.", durationMs: D(12000, 12000, 12000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   numbers: { id: "numbers", code: "C2", name: "Rent Count", blurb: "Correct answers in 30s", how: "Work out the two receipts. A wrong answer costs 1 point. You have 30 seconds.", durationMs: D(NUMBER_MS, NUMBER_MS, NUMBER_MS), needsMotion: false, hue: "green", parked: false, better: "higher" },
   count: { id: "count", code: "C3", name: "Money Count", blurb: "Closest coin count", how: "The vault light shows the coins, then the door shuts. Enter how many. Closest guess wins the round. Most rounds out of 3 wins.", durationMs: D(70000, 60000, 40000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
-  change: { id: "change", code: "C4", name: "Change Counter", blurb: "Add up the change", how: "Coins are laid out on the rails. Add up the total and enter it on the keypad, press ✓. Three rounds that get harder. Most correct rounds wins — ties go to the fastest total time.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
+  change: { id: "change", code: "C4", name: "Change Counter", blurb: "Add up the change", how: "Coins are laid out on the table. Add up the total and enter it on the keypad, press ✓. Three rounds that get harder. Most correct rounds wins — ties go to the fastest total time.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   prompt: { id: "prompt", code: "D1", name: "Number Prompt", blurb: "Most codes correct wins", how: "Memorise the 4-digit code, then enter it. Three rounds. Most codes correct wins — ties go to the fastest total time.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   pattern: { id: "pattern", code: "D2", name: "Code Buster", blurb: "Repeat the lights", how: "Watch the vault lights, then tap them in order. Patterns of 3, 5, then 7. Most patterns completed wins.", durationMs: D(50000, 50000, 50000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   holdtime: { id: "holdtime", code: "D3", name: "Time Hold", blurb: "Match the glow", how: "Watch how long the dial glows, then hold the button for that long. Three rounds. Lowest average difference wins.", durationMs: D(40000, 40000, 40000), needsMotion: false, hue: "gold", parked: false, better: "lower" },
@@ -448,18 +448,21 @@ export function encodeGuesses(guesses: number[]): number {
 /** Change Counter denominations in pence, largest first. */
 export const CHANGE_DENOMS = [200, 100, 50, 20, 10, 5, 2] as const;
 export const CHANGE_LABELS: Record<number, string> = { 200: "£2", 100: "£1", 50: "50p", 20: "20p", 10: "10p", 5: "5p", 2: "2p" };
-export const CHANGE_DENOM_WORDS: Record<number, string> = { 200: "TWO POUNDS", 100: "ONE POUND", 50: "FIFTY", 20: "TWENTY", 10: "TEN", 5: "FIVE", 2: "TWO PENCE" };
+/**
+ * Change Counter coin sizes in px, biggest for the highest value down to the
+ * smallest for 2p — like real coins on a table. The table is 340x230px in
+ * the UI (aspect-ratio locked), so coin positions are stored as % of the
+ * table width/height.
+ */
+export const CHANGE_COIN_SIZE: Record<number, number> = { 200: 52, 100: 48, 50: 44, 20: 40, 10: 36, 5: 32, 2: 28 };
+export const CHANGE_TABLE_W = 340;
+export const CHANGE_TABLE_H = 230;
 
-/** Denomination label width as % of a ~340px rail: mono 10.5px with 0.12em tracking, roughly 8px per character. */
-export function changeLabelWidth(value: number): number {
-  return ((CHANGE_DENOM_WORDS[value] ?? "").length * 8) / 340 * 100;
-}
-
-export type ChangeCoin = { rail: number; x: number; value: number };
+export type ChangeCoin = { x: number; y: number; value: number };
 export type ChangeLayout = { coins: ChangeCoin[]; total: number; showMs: number };
 
 /**
- * Change Counter rounds: coins on four brass rails, add up the total.
+ * Change Counter rounds: coins scattered on the table, add up the total.
  * All seven denominations can appear in any round, but round 1 has fewer
  * coins and a higher chance of higher-value coins; later rounds have more
  * coins and more small denominations.
@@ -482,28 +485,44 @@ export function changeLayouts(seed: number): ChangeLayout[] {
       }
       return 2;
     };
-    // Deal the coins across the four rails in a shuffled order so no rail is
-    // crowded, and keep each coin's denomination label clear of its
-    // neighbours on the same rail: the label is mono 10.5px with 0.12em
-    // tracking, roughly 8px per character on a ~340px rail, so two long
-    // labels ("TWO POUNDS") need about 25% between their centres. (The
-    // labels hang below their rail, so the rail spacing in the CSS keeps
-    // them clear of the coins on the rail below.)
-    const railOrder = [0, 1, 2, 3].sort(() => rand() - 0.5);
-    const coins: ChangeCoin[] = [];
-    let guard = 0;
-    while (coins.length < count && guard < 1000) {
-      guard += 1;
-      const rail = railOrder[coins.length % 4] ?? 0;
-      const value = pick();
-      const x = 10 + Math.floor(rand() * 76);
-      const clear = coins.every((coin) => {
-        if (coin.rail !== rail) return true;
-        const need = Math.max(14, (changeLabelWidth(value) + changeLabelWidth(coin.value)) / 2 + 2);
-        return Math.abs(coin.x - x) >= need;
+    // Scatter the coins on the table so none overlap: sample a centre in px,
+    // keep it a radius + a 3px margin inside the table and a radius + 2px
+    // clear of every coin already placed. If random sampling stalls, scan a
+    // coarse grid for the first spot that fits, so a round never comes up
+    // short.
+    const placed: { px: number; py: number; value: number }[] = [];
+    const fits = (px: number, py: number, value: number) => {
+      const r = (CHANGE_COIN_SIZE[value] ?? 28) / 2;
+      if (px < r + 3 || px > CHANGE_TABLE_W - r - 3) return false;
+      if (py < r + 3 || py > CHANGE_TABLE_H - r - 3) return false;
+      return placed.every((coin) => {
+        const other = (CHANGE_COIN_SIZE[coin.value] ?? 28) / 2;
+        const dx = px - coin.px;
+        const dy = py - coin.py;
+        return dx * dx + dy * dy >= (r + other + 2) * (r + other + 2);
       });
-      if (!clear) continue;
-      coins.push({ rail, x, value });
+    };
+    const coins: ChangeCoin[] = [];
+    while (coins.length < count) {
+      const value = pick();
+      let spot: { px: number; py: number } | null = null;
+      let guard = 0;
+      while (!spot && guard < 2000) {
+        guard += 1;
+        const px = 6 + rand() * (CHANGE_TABLE_W - 12);
+        const py = 6 + rand() * (CHANGE_TABLE_H - 12);
+        if (fits(px, py, value)) spot = { px, py };
+      }
+      if (!spot) {
+        outer: for (let gy = 12; gy <= CHANGE_TABLE_H - 12; gy += 10) {
+          for (let gx = 12; gx <= CHANGE_TABLE_W - 12; gx += 10) {
+            if (fits(gx, gy, value)) { spot = { px: gx, py: gy }; break outer; }
+          }
+        }
+      }
+      if (!spot) break; // table full — cannot happen at these counts/sizes
+      placed.push({ px: spot.px, py: spot.py, value });
+      coins.push({ x: (spot.px / CHANGE_TABLE_W) * 100, y: (spot.py / CHANGE_TABLE_H) * 100, value });
     }
     const total = coins.reduce((sum, coin) => sum + coin.value, 0);
     return { coins, total, showMs: spec.showMs };

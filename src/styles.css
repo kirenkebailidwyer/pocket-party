@@ -159,6 +159,50 @@ body[data-mode="board"] .screen {
 .ledger-row.is-empty { color: rgba(220, 235, 210, 0.5); }
 .board-slot { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
 .board-slot .track { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); max-width: 100%; max-height: 100%; align-self: flex-start; }
+/* SHORT PHONES — Kiren's call (2026-12-10): the board is the one thing
+   that NEVER changes size (exactly 378x378). On a real iPhone in Safari
+   the address bar + toolbar shrink the visible height to ~680px, and the
+   uncompressed bars add up to 826px tall — so the board used to shrink
+   to whatever slot was left (236px at 390x684, 212px at 390x660). The
+   fix is NOT to scroll: the UI around the board gets smaller instead.
+   Below 830px viewport height (where the full bars no longer fit) the
+   phone board screen compresses — the TV (.tv-board) is untouched, and
+   at 844px and above nothing here applies, so the full layout is
+   pixel-identical there. What shrinks, and only here:
+   - stage padding 10/18px -> 2px (frees 24px)
+   - HUD drops its settings line (goal/rounds/overdraft hidden while
+     short — the controls stay) and its buttons go 34px -> 26px, so the
+     HUD goes 64px -> 30px (frees 34px)
+   - the reactions bar hides entirely (frees 28px)
+   - .fit gaps 3px -> 0, ledger margin 6px -> 0 (frees 24px)
+   - player-bar margin above it 33px -> 2px (frees 31px)
+   - Roll button 48px -> 28px, chat bar 44px -> 28px (frees 36px)
+   Total freed: 177px. Compressed non-board total is 267px, so the
+   whole screen is 378 + 267 = 645px + 4px stage padding = 649px and
+   fits at 390x660 with 11px to spare — no scroll, board still 378.
+   NEVER touched here: the board (378), the 77px receipt bar, the
+   fixed 104px player bar, the translucent gold-bordered boxes.
+   The float-up +/- is retuned below the same breakpoint (see
+   float-up-short): in the compressed layout the receipt bar sits
+   almost directly above the first player row, so the flight is only
+   a few px — but it still ends on the receipt bar. */
+@media (max-height: 830px) {
+  body[data-mode="board"] .stage:not(:has(.tv-screen)) {
+    padding: calc(2px + env(safe-area-inset-top)) 6px calc(2px + env(safe-area-inset-bottom));
+  }
+  body[data-mode="board"] .fit:not(.tv-board) { gap: 0; }
+  body[data-mode="board"] .fit:not(.tv-board) > .hud { padding: 2px 10px; min-height: 0; }
+  body[data-mode="board"] .fit:not(.tv-board) .hud-settings { display: none; }
+  body[data-mode="board"] .fit:not(.tv-board) .hud-controls button { min-height: 26px; }
+  body[data-mode="board"] .fit:not(.tv-board) .ledger { margin-top: 0; }
+  body[data-mode="board"] .fit:not(.tv-board) .reacts { display: none; }
+  body[data-mode="board"] .fit:not(.tv-board) .who-stack { margin-top: 2px; }
+  body[data-mode="board"] .fit:not(.tv-board) .roll-dock .primary { min-height: 28px; font-size: 17px; }
+  body[data-mode="board"] .fit:not(.tv-board) .auction-dock-duo .primary,
+  body[data-mode="board"] .fit:not(.tv-board) .auction-dock-duo .btn-pass { min-height: 28px; }
+  body[data-mode="board"] .fit:not(.tv-board) .chat-bar { min-height: 28px; }
+  body[data-mode="board"] .fit:not(.tv-board) .pop { animation: float-up-short 1.5s ease-out forwards; }
+}
 
 .screen { display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
 .top-row { display: flex; justify-content: space-between; align-items: center; min-height: 42px; position: relative; z-index: 2; }
@@ -863,6 +907,11 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .roll-again { width: 100%; min-height: 68px; font-family: var(--display); font-size: 28px; }
 .primary.is-pulse { animation: roll-pulse 1.2s ease-in-out infinite; }
 @keyframes float-up { 0% { opacity: 1; transform: translateY(6px); } 65% { opacity: 1; transform: translateY(-50px); } 100% { opacity: 0; transform: translateY(-80px); } }
+/* Short-height twin of float-up (see the max-height: 830px block above):
+   compressed layout puts the receipt bar ~3px above the +/- start, so
+   the flight is -8px instead of -80px — it still ends on the receipt
+   bar's bottom edge, which is the binding constraint. */
+@keyframes float-up-short { 0% { opacity: 1; transform: translateY(6px); } 65% { opacity: 1; transform: translateY(-2px); } 100% { opacity: 0; transform: translateY(-8px); } }
 @keyframes say { 0% { opacity: 0; transform: translateY(4px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes roll-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 71, 0); } 50% { box-shadow: 0 0 0 5px rgba(255, 194, 71, 0.5); } }
 @keyframes confetti-fall { to { transform: translateY(460px) rotate(200deg); opacity: 0.15; } }

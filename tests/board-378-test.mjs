@@ -16,6 +16,11 @@
 //     structure the phone's fixed 104px height is sized for. The TV
 //     player bar itself is untouched by the fix (still 116px at 6p).
 //  4. every name, cash and worth stays readable at 2 and 5 players.
+//  5. REAL-IPHONE HEIGHTS (390x684 and 390x660, Safari's bars showing):
+//     the board is STILL exactly 378x378 at 2 and 5 players — the UI
+//     around it shrinks instead, and the screen still fits with no
+//     scrolling. This is the regression Kiren caught live (board ~285px
+//     on his phone while this suite said 378 at 390x844).
 // Screenshots: board-378-2p.png, board-378-5p.png, board-378-6p.png.
 import { chromium } from "playwright";
 
@@ -71,6 +76,7 @@ async function measure(page) {
         worth: el.querySelector(".worth")?.textContent ?? "",
       })),
       boardSlot: r(".board-slot"),
+      ledger: r('[data-testid="receipt-bar"]'),
       slack: null,
     };
   });
@@ -123,6 +129,46 @@ async function measure(page) {
   check("5 players: board still has slack below it", m.boardSlot && m.boardSlot.h - 378 >= 10, `slotH=${m.boardSlot?.h} slack=${m.boardSlot ? m.boardSlot.h - 378 : null}`);
   await page.screenshot({ path: `${OUT}/board-378-5p.png` });
   await page.close();
+}
+
+// ---------- 2b. Real-iPhone heights: the board must NEVER shrink ----------
+// Kiren's iPhone in Safari shows the board at ~285px live, while this
+// suite measured 378x378 — because it only ever ran at a clean 390x844
+// viewport with no browser UI. Safari's address bar + toolbar shrink
+// the visible height to ~680px, and the board used to size itself to
+// the leftover slot (236px at 390x684, 212px at 390x660). Kiren's fix
+// direction (2026-12-10): the OTHER UI gets smaller, never the board,
+// and the page must NOT scroll to solve it. So at 390x684 and 390x660,
+// at 2 and 5 players, the board is still exactly 378x378, the receipt
+// bar is still 77px, the player bar is still the fixed 104px, and the
+// whole screen still fits without scrolling (stage scrollHeight does
+// not exceed the viewport). Screenshots: board-378-2p-684.png,
+// board-378-5p-684.png, board-378-2p-660.png, board-378-5p-660.png.
+for (const height of [684, 660]) {
+  for (const players of [2, 5]) {
+    const host = crypto.randomUUID();
+    const created = await api({ action: "create", playerId: host, name: "Kiren", ...(players === 5 ? { bots: 4 } : {}) });
+    const code = created.room.code;
+    if (players === 2) await api({ action: "join", code, name: "Rita", playerId: crypto.randomUUID() });
+    await api({ action: "act", code, playerId: host, command: { type: "settings", ...SETTINGS } });
+    await api({ action: "act", code, playerId: host, command: { type: "start" } });
+    const page = await browser.newPage({ viewport: { width: 390, height } });
+    page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+    page.on("console", (msg) => { if (msg.type() === "error" && !msg.text().includes("navigator.vibrate")) errors.push(`console: ${msg.text()}`); });
+    await openRoom(page, { playerId: host, name: "Kiren", code });
+    const m = await measure(page);
+    const noScroll = await page.evaluate(() => {
+      const stage = document.querySelector(".stage");
+      return stage ? stage.scrollHeight <= stage.clientHeight + 1 : null;
+    });
+    console.log(`${players}p @390x${height}:`, JSON.stringify(m), `noScroll=${noScroll}`);
+    check(`${players} players @390x${height}: board is exactly 378x378 (never shrinks)`, m.board?.w === 378 && m.board?.h === 378, JSON.stringify(m.board));
+    check(`${players} players @390x${height}: receipt bar still 77px`, m.ledger?.h === 77, `ledgerH=${m.ledger?.h}`);
+    check(`${players} players @390x${height}: player bar still the fixed 104px`, m.standing?.h === 104, `stackH=${m.standing?.h}`);
+    check(`${players} players @390x${height}: whole screen fits, no scrolling needed`, noScroll === true, `noScroll=${noScroll}`);
+    await page.screenshot({ path: `${OUT}/board-378-${players}p-${height}.png` });
+    await page.close();
+  }
 }
 
 // ---------- 3. Six players (TV screen: the only place 6 seats render) ----------

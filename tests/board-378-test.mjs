@@ -1,0 +1,168 @@
+// Board stays exactly 378x378 at every player count — Playwright, 390px.
+// Run: PORT=3000 npm start, then node tests/board-378-test.mjs
+// The player bar (.who-stack) is a FIXED 104px — three compact rows of
+// two players — so it never grows with the player count and the board
+// never shrinks. Proves at iPhone width (390px):
+//  1. 2 players (API room): board exactly 378x378, 1 player-bar row.
+//  2. 5 players (host + 4 bots, the most the phone board ever holds):
+//     board exactly 378x378, 3 rows, and the player bar is the SAME
+//     height as at 2 players — the bar does not grow.
+//  3. 6 players: a 6-player phone board cannot exist in production —
+//     the server caps non-TV rooms at 4 joins (5 with bots) and a TV
+//     room shows the phone controller, not the board (verified: the 5th
+//     join to a non-TV room is rejected with "This table is full
+//     (4 players)."). So the 6-seat stacking is verified where 6 seats
+//     can render — the TV screen: 6 names in 3 rows of pairs, the row
+//     structure the phone's fixed 104px height is sized for. The TV
+//     player bar itself is untouched by the fix (still 116px at 6p).
+//  4. every name, cash and worth stays readable at 2 and 5 players.
+// Screenshots: board-378-2p.png, board-378-5p.png, board-378-6p.png.
+import { chromium } from "playwright";
+
+const BASE = "http://127.0.0.1:3000";
+const OUT = "/home/hatch/workspace/goals/monoparty-cash-register-tap-game/files";
+let passed = 0;
+let failed = 0;
+function check(name, ok, detail = "") {
+  if (ok) { passed++; console.log("PASS", name); }
+  else { failed++; console.log("FAIL", name, detail); }
+}
+async function api(body) {
+  const res = await fetch(`${BASE}/api/rooms`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`api ${body.action} ${res.status}: ${JSON.stringify(data)}`);
+  return data;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SETTINGS = { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: false, chestInstead: "fortune", chestGames: [], chat: true };
+
+const browser = await chromium.launch();
+const errors = [];
+async function openRoom(page, { playerId, name, code, tv = false }) {
+  await page.addInitScript(({ id, roomCode, playerName, isTv }) => {
+    sessionStorage.setItem("pp-player", id);
+    sessionStorage.setItem(`pp-room-${roomCode}`, playerName);
+    if (isTv) sessionStorage.setItem(`pp-tv-${roomCode}`, "1");
+  }, { id: playerId, roomCode: code, playerName: name, isTv: tv });
+  await page.goto(`${BASE}?room=${code}`, { waitUntil: "networkidle" });
+  await page.locator('[data-testid="board"]').waitFor({ timeout: 15000 });
+  await sleep(500);
+}
+async function measure(page) {
+  return await page.evaluate(() => {
+    const r = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { top: Math.round(b.top * 10) / 10, bottom: Math.round(b.bottom * 10) / 10, h: Math.round(b.height * 10) / 10 };
+    };
+    const board = document.querySelector('[data-testid="board"]')?.getBoundingClientRect();
+    return {
+      board: board ? { w: Math.round(board.width * 10) / 10, h: Math.round(board.height * 10) / 10 } : null,
+      standing: r('[data-testid="standing"]'),
+      whoRows: document.querySelectorAll(".who").length,
+      halves: [...document.querySelectorAll('[data-testid="standing"] .half')].map((el) => ({
+        name: el.querySelector("strong")?.textContent ?? "",
+        cash: el.querySelector(".money")?.textContent ?? "",
+        worth: el.querySelector(".worth")?.textContent ?? "",
+      })),
+      boardSlot: r(".board-slot"),
+      slack: null,
+    };
+  });
+}
+
+// ---------- 1. Two players (API room) ----------
+{
+  const host = crypto.randomUUID();
+  const created = await api({ action: "create", playerId: host, name: "Kiren" });
+  const code = created.room.code;
+  await api({ action: "join", code, name: "Kiren", playerId: host });
+  await api({ action: "join", code, name: "Rita", playerId: crypto.randomUUID() });
+  await api({ action: "act", code, playerId: host, command: { type: "settings", ...SETTINGS } });
+  await api({ action: "act", code, playerId: host, command: { type: "start" } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+  page.on("console", (msg) => { if (msg.type() === "error" && !msg.text().includes("navigator.vibrate")) errors.push(`console: ${msg.text()}`); });
+  await openRoom(page, { playerId: host, name: "Kiren", code });
+  const m = await measure(page);
+  console.log("2p:", JSON.stringify(m));
+  check("2 players: board is exactly 378x378", m.board?.w === 378 && m.board?.h === 378, JSON.stringify(m.board));
+  check("2 players: player bar is one row", m.whoRows === 1, `rows=${m.whoRows}`);
+  check("2 players: both names, cash and worth shown", m.halves.length === 2 && m.halves.every((h) => h.name && /£[\d,]+/.test(h.cash) && /£[\d,]+/.test(h.worth)), JSON.stringify(m.halves));
+  check("2 players: board has slack below it (slot taller than 378)", m.boardSlot && m.boardSlot.h > 378, `slotH=${m.boardSlot?.h}`);
+  await page.screenshot({ path: `${OUT}/board-378-2p.png` });
+  var stackH2 = m.standing?.h ?? 0;
+  await page.close();
+}
+
+// ---------- 2. Five players (host + 4 bots: the phone board's max) ----------
+{
+  const host = crypto.randomUUID();
+  const created = await api({ action: "create", playerId: host, name: "Kiren", bots: 4 });
+  const code = created.room.code;
+  await api({ action: "act", code, playerId: host, command: { type: "settings", ...SETTINGS } });
+  await api({ action: "act", code, playerId: host, command: { type: "start" } });
+  const seats = (await api({ action: "poll", code, playerId: host })).room.table.seats;
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+  page.on("console", (msg) => { if (msg.type() === "error" && !msg.text().includes("navigator.vibrate")) errors.push(`console: ${msg.text()}`); });
+  await openRoom(page, { playerId: host, name: "Kiren", code });
+  const m = await measure(page);
+  console.log("5p:", JSON.stringify(m));
+  check("5 players: board is exactly 378x378", m.board?.w === 378 && m.board?.h === 378, JSON.stringify(m.board));
+  check("5 players: player bar stacks into 3 rows", m.whoRows === 3, `rows=${m.whoRows}`);
+  check("5 players: all five names, cash and worth shown", m.halves.length === 5 && m.halves.every((h) => h.name && /£[\d,]+/.test(h.cash) && /£[\d,]+/.test(h.worth)), JSON.stringify(m.halves));
+  check("5 players: all five seats are in the bar", seats.length === 5 && m.halves.map((h) => h.name).sort().join(",") === seats.map((s) => s.name).sort().join(","), `seats=${seats.map((s) => s.name)} halves=${m.halves.map((h) => h.name)}`);
+  check("player bar height is FIXED: same at 5 players as at 2", m.standing?.h === stackH2, `2p=${stackH2} 5p=${m.standing?.h}`);
+  check("player bar is the fixed 104px (three compact rows)", m.standing?.h === 104, `stackH=${m.standing?.h}`);
+  check("5 players: board still has slack below it", m.boardSlot && m.boardSlot.h - 378 >= 10, `slotH=${m.boardSlot?.h} slack=${m.boardSlot ? m.boardSlot.h - 378 : null}`);
+  await page.screenshot({ path: `${OUT}/board-378-5p.png` });
+  await page.close();
+}
+
+// ---------- 3. Six players (TV screen: the only place 6 seats render) ----------
+// A 6-player phone board cannot exist: non-TV rooms cap at 4 joins
+// (5 with bots) and TV-room phones get the controller, not the board.
+// So this case proves the 6 seats stack as 3 rows of pairs — the row
+// structure the phone's fixed 104px bar is sized for — and that the TV
+// bar itself is untouched (still 116px, roomy rows).
+{
+  const NAMES = ["Kiren", "Rita", "Omar", "Nia", "Leo", "Maya"];
+  const screenId = crypto.randomUUID();
+  const created = await api({ action: "create", playerId: screenId, tv: true });
+  const code = created.room.code;
+  for (let i = 0; i < 6; i++) await api({ action: "join", code, name: NAMES[i], playerId: crypto.randomUUID() });
+  await api({ action: "act", code, playerId: screenId, command: { type: "settings", ...SETTINGS } });
+  await api({ action: "act", code, playerId: screenId, command: { type: "start" } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+  page.on("console", (msg) => { if (msg.type() === "error" && !msg.text().includes("navigator.vibrate")) errors.push(`console: ${msg.text()}`); });
+  await openRoom(page, { playerId: screenId, name: "TV", code, tv: true });
+  const m = await measure(page);
+  console.log("6p (TV):", JSON.stringify(m));
+  check("6 players: all six names stack in the bar", m.halves.length === 6, `halves=${m.halves.length}`);
+  check("6 players: six seats stack as 3 rows of pairs", m.whoRows === 3, `rows=${m.whoRows}`);
+  check("6 players: TV player bar untouched (still 116px, roomy rows)", m.standing?.h === 116, `stackH=${m.standing?.h}`);
+  await page.close();
+  // Screenshot at TV width: the TV layout is built for a wide screen, so
+  // at 390px its top row overlaps — the 390px measurements above are the
+  // proof there; the screenshot shows the same 6-player stacking neatly
+  // at the width the TV layout is actually used at.
+  const tvPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  tvPage.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+  tvPage.on("console", (msg) => { if (msg.type() === "error" && !msg.text().includes("navigator.vibrate")) errors.push(`console: ${msg.text()}`); });
+  await openRoom(tvPage, { playerId: screenId, name: "TV", code, tv: true });
+  await tvPage.screenshot({ path: `${OUT}/board-378-6p.png` });
+  await tvPage.close();
+}
+
+check("zero page/console errors", errors.length === 0, errors.join(" | "));
+await browser.close();
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

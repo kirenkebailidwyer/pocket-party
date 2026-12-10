@@ -762,13 +762,26 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 /* Main screen only: the player bar box is translucent (not solid #0a2a1b)
    so the board shows through behind it — Kiren's call, the whole box.
    Scoped to .fit so the TV's player bar keeps its solid background.
-   Padding is tightened here too (4px/6px) so the board keeps its full
-   378px even with 5 players; the TV keeps the roomier padding. */
+   The rows are compacted here too (see below) so the board keeps its
+   full 378px at every player count; the TV keeps the roomier padding. */
 .fit .who { background: rgba(10, 42, 27, 0.5); padding: 4px 10px 6px; }
 /* Main screen only: less breathing room above the player bar, so the
    board keeps its full 378px even with 5 players. (The TV overrides
    this margin to 0 in .tv-top .who-stack, so it is untouched.) */
 .fit .who-stack { margin-top: 33px; }
+/* Main screen only: the player bar is a FIXED height — three compact
+   rows of two players — so the board stays exactly 378px at 2, 5 AND 6
+   players. The stack never grows with the player count: at 2 players
+   the single row sits at the top of the same 104px box. Rows stay
+   top-anchored (never centred): the float-up +/- starts from the first
+   row and must land on the receipt bar, and that flight is tuned to the
+   first row's position. Compact rows: 22px disc + 3px/5px padding =
+   32px a row, 3 rows + 2 x 4px gaps = 104px, leaving 18px of slack
+   above the board at 6 players (was 6px at 5). Scoped away from
+   .tv-board so the TV's player bar is untouched. */
+.fit:not(.tv-board) .who-stack { height: 104px; }
+.fit:not(.tv-board) .who { padding: 3px 10px 5px; }
+.fit:not(.tv-board) .who i { width: 22px; height: 22px; }
 .who .half { position: relative; min-width: 0; flex: 1 1 auto; display: flex; align-items: center; gap: 5px; }
 .who .vdiv { flex: none; width: 1px; height: 18px; align-self: center; background: rgba(255, 246, 232, 0.4); }
 .who .half-right { flex-direction: row-reverse; justify-content: flex-end; }

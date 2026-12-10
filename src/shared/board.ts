@@ -1,4 +1,4 @@
-import { ACTIVE_IDS, GAMES, decodeGuesses, encodeGuesses, isActiveId, moneyLayouts, roundDuration, type GameId } from "./party.ts";
+import { ACTIVE_IDS, GAMES, changeNative, decodeGuesses, encodeGuesses, isActiveId, moneyLayouts, roundDuration, type GameId } from "./party.ts";
 import type { QuizQuestion } from "./quiz.ts";
 
 export const TURN_MS = 45000;
@@ -1783,6 +1783,13 @@ export function botChestScore(game: GameId, playerId: string, rng: Rng): ChestSc
   if (game === "count") {
     const guesses = [spread(4, 11), spread(5, 14), spread(6, 16)];
     return { playerId, native: encodeGuesses(guesses), text: guesses.join(" ") };
+  }
+  if (game === "change") {
+    // Same count-first encoding as Number Prompt: most correct rounds wins,
+    // ties go to the lowest total time of the correct rounds.
+    const done = spread(0, 3);
+    const total = done ? spread(500 * done, 3000 * done) : 0;
+    return { playerId, native: changeNative(done, total), text: `${done}/3 · ${(total / 1000).toFixed(2)}s` };
   }
   if (game === "memgrid") {
     const rounds = [0, 1, 2].map(() => ({ acc: spread(45, 100), ds: spread(40, 140) }));

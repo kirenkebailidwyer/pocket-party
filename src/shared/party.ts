@@ -18,6 +18,7 @@ export const GAME_IDS = [
   "fast",
   "numbers",
   "count",
+  "change",
   "prompt",
   "pattern",
   "holdtime",
@@ -85,6 +86,7 @@ export const GAMES: Record<GameId, GameMeta> = {
   fast: { id: "fast", code: "C1", name: "Cash Count Frenzy", blurb: "10 seconds of cash", how: "One finger. Every tap throws a bill or a coin. You have 10 seconds. Most cash wins.", durationMs: D(12000, 12000, 12000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   numbers: { id: "numbers", code: "C2", name: "Rent Count", blurb: "Correct answers in 30s", how: "Work out the two receipts. A wrong answer costs 1 point. You have 30 seconds.", durationMs: D(NUMBER_MS, NUMBER_MS, NUMBER_MS), needsMotion: false, hue: "green", parked: false, better: "higher" },
   count: { id: "count", code: "C3", name: "Money Count", blurb: "Closest coin count", how: "The vault light shows the coins, then the door shuts. Enter how many. Closest guess wins the round. Most rounds out of 3 wins.", durationMs: D(70000, 60000, 40000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
+  change: { id: "change", code: "C4", name: "Change Counter", blurb: "Add up the change", how: "Coins are laid out on the rails. Add up the total and enter it on the keypad, press ✓. Three rounds that get harder. Most correct rounds wins — ties go to the fastest total time.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   prompt: { id: "prompt", code: "D1", name: "Number Prompt", blurb: "Most codes correct wins", how: "Memorise the 4-digit code, then enter it. Three rounds. Most codes correct wins — ties go to the fastest total time.", durationMs: D(45000, 45000, 45000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   pattern: { id: "pattern", code: "D2", name: "Code Buster", blurb: "Repeat the lights", how: "Watch the vault lights, then tap them in order. Patterns of 3, 5, then 7. Most patterns completed wins.", durationMs: D(50000, 50000, 50000), needsMotion: false, hue: "gold", parked: false, better: "higher" },
   holdtime: { id: "holdtime", code: "D3", name: "Time Hold", blurb: "Match the glow", how: "Watch how long the dial glows, then hold the button for that long. Three rounds. Lowest average difference wins.", durationMs: D(40000, 40000, 40000), needsMotion: false, hue: "gold", parked: false, better: "lower" },
@@ -441,6 +443,86 @@ export function moneyLayouts(seed: number): { count: number; lightMs: number; co
 export function encodeGuesses(guesses: number[]): number {
   const pack = (value: number) => Math.max(0, Math.min(999, Math.round(value)));
   return pack(guesses[0] ?? 0) * 1_000_000 + pack(guesses[1] ?? 0) * 1000 + pack(guesses[2] ?? 0);
+}
+
+/** Change Counter denominations in pence, largest first. */
+export const CHANGE_DENOMS = [200, 100, 50, 20, 10, 5, 2] as const;
+export const CHANGE_LABELS: Record<number, string> = { 200: "£2", 100: "£1", 50: "50p", 20: "20p", 10: "10p", 5: "5p", 2: "2p" };
+export const CHANGE_DENOM_WORDS: Record<number, string> = { 200: "TWO POUNDS", 100: "ONE POUND", 50: "FIFTY", 20: "TWENTY", 10: "TEN", 5: "FIVE", 2: "TWO PENCE" };
+
+/** Denomination label width as % of a ~340px rail: mono 10.5px with 0.12em tracking, roughly 8px per character. */
+export function changeLabelWidth(value: number): number {
+  return ((CHANGE_DENOM_WORDS[value] ?? "").length * 8) / 340 * 100;
+}
+
+export type ChangeCoin = { rail: number; x: number; value: number };
+export type ChangeLayout = { coins: ChangeCoin[]; total: number; showMs: number };
+
+/**
+ * Change Counter rounds: coins on four brass rails, add up the total.
+ * All seven denominations can appear in any round, but round 1 has fewer
+ * coins and a higher chance of higher-value coins; later rounds have more
+ * coins and more small denominations.
+ */
+export function changeLayouts(seed: number): ChangeLayout[] {
+  const rand = mulberry32(seed || 1);
+  const specs = [
+    { min: 4, max: 5, showMs: 5500, weights: [30, 25, 15, 10, 8, 7, 5] },
+    { min: 5, max: 7, showMs: 7000, weights: [18, 20, 16, 14, 12, 10, 10] },
+    { min: 7, max: 9, showMs: 8500, weights: [8, 12, 14, 16, 18, 16, 16] },
+  ];
+  return specs.map((spec) => {
+    const count = spec.min + Math.floor(rand() * (spec.max - spec.min + 1));
+    const totalWeight = spec.weights.reduce((sum, weight) => sum + weight, 0);
+    const pick = () => {
+      let roll = rand() * totalWeight;
+      for (let i = 0; i < spec.weights.length; i += 1) {
+        roll -= spec.weights[i] ?? 0;
+        if (roll <= 0) return CHANGE_DENOMS[i] ?? 2;
+      }
+      return 2;
+    };
+    // Deal the coins across the four rails in a shuffled order so no rail is
+    // crowded, and keep each coin's denomination label clear of its
+    // neighbours on the same rail: the label is mono 10.5px with 0.12em
+    // tracking, roughly 8px per character on a ~340px rail, so two long
+    // labels ("TWO POUNDS") need about 25% between their centres. (The
+    // labels hang below their rail, so the rail spacing in the CSS keeps
+    // them clear of the coins on the rail below.)
+    const railOrder = [0, 1, 2, 3].sort(() => rand() - 0.5);
+    const coins: ChangeCoin[] = [];
+    let guard = 0;
+    while (coins.length < count && guard < 1000) {
+      guard += 1;
+      const rail = railOrder[coins.length % 4] ?? 0;
+      const value = pick();
+      const x = 10 + Math.floor(rand() * 76);
+      const clear = coins.every((coin) => {
+        if (coin.rail !== rail) return true;
+        const need = Math.max(14, (changeLabelWidth(value) + changeLabelWidth(coin.value)) / 2 + 2);
+        return Math.abs(coin.x - x) >= need;
+      });
+      if (!clear) continue;
+      coins.push({ rail, x, value });
+    }
+    const total = coins.reduce((sum, coin) => sum + coin.value, 0);
+    return { coins, total, showMs: spec.showMs };
+  });
+}
+
+/**
+ * Change Counter scoring, same count-first encoding as Number Prompt:
+ * most correct rounds wins; ties go to the lowest total time of the
+ * correct rounds. Wrong rounds add nothing.
+ */
+export function changeNative(correct: number, totalCorrectMs: number): number {
+  return Math.max(0, Math.round(correct)) * 1_000_000 + Math.max(0, 180000 - Math.round(totalCorrectMs));
+}
+
+/** Pence to a till-style display: 380 -> "£3.80", null -> the empty LED "£ – – . – –". */
+export function formatPence(pence: number | null): string {
+  if (pence == null) return "£ – – . – –";
+  return `£${(Math.max(0, pence) / 100).toFixed(2)}`;
 }
 
 export function decodeGuesses(native: number): number[] {

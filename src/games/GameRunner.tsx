@@ -1,7 +1,7 @@
 import type { GameId } from "../shared/party.ts";
 import { GAMES } from "../shared/party.ts";
 import { Balance } from "./Balance.tsx";
-import { BugTap, CrazyCutters, FastTap, FrogHop, MemoryMatch, NumberDash, QuickCount, SimonSays, StackGame } from "./extra.tsx";
+import { BugTap, ChangeCounter, CrazyCutters, FastTap, FrogHop, MemoryMatch, NumberDash, QuickCount, SimonSays, StackGame } from "./extra.tsx";
 import { MarbleTilt } from "./MarbleTilt.tsx";
 import { QuickDraw } from "./QuickDraw.tsx";
 import { ShakeOff } from "./ShakeOff.tsx";
@@ -31,7 +31,7 @@ export function GameRunner({ game, questions, wrapped, players, meId, ...props }
     );
   }
   return (
-    <section className={game === "draw" || game === "bugs" || game === "numbers" || game === "swipe" || game === "count" ? "play bank-play is-full" : "play bank-play"} data-testid="play" data-game={game}>
+    <section className={game === "draw" || game === "bugs" || game === "numbers" || game === "swipe" || game === "count" || game === "change" ? "play bank-play is-full" : "play bank-play"} data-testid="play" data-game={game}>
       <p className="play-label">
         <b>{GAMES[game].code}</b> {GAMES[game].name}
       </p>
@@ -48,6 +48,7 @@ export function GameRunner({ game, questions, wrapped, players, meId, ...props }
       {game === "fast" ? <FastTap {...props} /> : null}
       {game === "numbers" ? <NumberDash {...props} /> : null}
       {game === "count" ? <QuickCount {...props} /> : null}
+      {game === "change" ? <ChangeCounter {...props} /> : null}
       {game === "prompt" ? <NumberPrompt {...props} /> : null}
       {game === "pattern" ? <PatternTap {...props} /> : null}
       {game === "holdtime" ? <TimeHold {...props} /> : null}

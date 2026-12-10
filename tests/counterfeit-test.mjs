@@ -17,7 +17,7 @@ check("swipe is parked", GAMES.swipe.parked === true);
 check("ACTIVE_IDS excludes swipe", !ACTIVE_IDS.includes("swipe"));
 check("ACTIVE_LIST excludes swipe", !ACTIVE_LIST.some((g) => g.id === "swipe"));
 check("isActiveId('swipe') is false", isActiveId("swipe") === false);
-check("12 games remain active", ACTIVE_IDS.length === 12, `got ${ACTIVE_IDS.length}`);
+check("13 games remain active (12 + Change Counter C4)", ACTIVE_IDS.length === 13, `got ${ACTIVE_IDS.length}`);
 
 // ---------- Server: Counterfeit Drop rules ----------
 check("bugs how text describes the new values", GAMES.bugs.how.includes("£20") && GAMES.bugs.how.includes("£10") && GAMES.bugs.how.includes("£5"));

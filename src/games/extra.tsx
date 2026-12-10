@@ -4,8 +4,14 @@ import {
   billPlan,
   bugPoints,
   bugTune,
+  CHANGE_DENOM_WORDS,
+  CHANGE_LABELS,
+  changeLayouts,
+  changeNative,
+  clampScore,
   cutTolerance,
   encodeGuesses,
+  formatPence,
   moneyLayouts,
   fastPoints,
   fastTune,
@@ -1010,6 +1016,192 @@ export function QuickCount({ seed, onComplete }: GameProps) {
       ) : null}
       {phase === "tally" && seen >= (pack?.coins.length ?? 0) ? (
         <button type="button" className="primary" data-testid="count-next" onClick={() => { if (round >= 2) finishGuesses(); else { setTyped(""); setSeen(0); setRound(round + 1); setPhase("count"); } }}>Next</button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Change Counter (C4): the Money Count C3 mock-up design, verbatim — four
+ * brass rails with denominated gold coins, black LED display, ATM steel
+ * keypad. Coins are laid out on the rails; add up the total, enter it on
+ * the keypad and press ✓. Three rounds that get harder. Most correct rounds
+ * wins; ties go to the lowest total time of the correct rounds.
+ */
+export function ChangeCounter({ seed, onComplete }: GameProps) {
+  const finish = useFinish(onComplete);
+  const layouts = useRef(changeLayouts(seed)).current;
+  const results = useRef<{ correct: boolean; ms: number; entered: number; total: number }[]>([]);
+  const started = useRef(0);
+  const [round, setRound] = useState(0);
+  const [phase, setPhase] = useState<"count" | "show" | "ask" | "tally">("count");
+  const [n, setN] = useState(3);
+  const [typed, setTyped] = useState("");
+  const [seen, setSeen] = useState(0);
+  const [handed, setHanded] = useState(false);
+  const layout = layouts[round] ?? layouts[0];
+  const rails = [0, 1, 2, 3];
+
+  // 3-2-1 before each round.
+  useEffect(() => {
+    if (phase !== "count") return;
+    setN(3);
+    let left = 3;
+    const timer = window.setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        window.clearInterval(timer);
+        setPhase("show");
+        return;
+      }
+      setN(left);
+    }, 700);
+    return () => window.clearInterval(timer);
+  }, [phase, round]);
+
+  // Show the coins for the round's show time, then the shutter slides over
+  // the rails and the keypad appears.
+  useEffect(() => {
+    if (phase !== "show" || !layout) return;
+    const timer = window.setTimeout(() => {
+      started.current = performance.now();
+      setTyped("");
+      setPhase("ask");
+    }, layout.showMs);
+    return () => window.clearTimeout(timer);
+  }, [layout, phase, round]);
+
+  // Tally: reveal the coins one by one, counting the total up in the LED.
+  useEffect(() => {
+    if (phase !== "tally" || !layout) return;
+    setSeen(0);
+    const timer = window.setInterval(() => {
+      setSeen((value) => (value >= layout.coins.length ? value : value + 1));
+    }, 280);
+    return () => window.clearInterval(timer);
+  }, [layout, phase]);
+
+  const tallyTotal = layout ? layout.coins.slice(0, seen).reduce((sum, coin) => sum + coin.value, 0) : 0;
+  const last = results.current[round];
+
+  function finishRounds(all: { correct: boolean; ms: number; entered: number; total: number }[]) {
+    if (handed) return;
+    setHanded(true);
+    const correctCount = all.filter((item) => item.correct).length;
+    const totalCorrectMs = all.filter((item) => item.correct).reduce((sum, item) => sum + item.ms, 0);
+    finish({
+      native: changeNative(correctCount, totalCorrectMs),
+      text: `${correctCount}/3 · ${(totalCorrectMs / 1000).toFixed(2)}s`,
+      better: "higher",
+      lines: [
+        ...all.map((item, index) => ({
+          label: `Round ${index + 1}`,
+          text: item.correct ? formatPence(item.total) : `You said ${formatPence(item.entered)} · was ${formatPence(item.total)}`,
+        })),
+        { label: "Correct", text: `${correctCount}/3` },
+        { label: "Total time", text: `${(totalCorrectMs / 1000).toFixed(2)}s` },
+      ],
+      points: clampScore((100 * correctCount) / 3),
+    });
+  }
+
+  function pressKey(key: string) {
+    if (phase !== "ask" || !layout) return;
+    if (key === "⌫") {
+      setTyped((current) => current.slice(0, -1));
+      return;
+    }
+    if (key === "✓") {
+      if (!typed) return;
+      const entered = Number(typed);
+      const ms = performance.now() - started.current;
+      const all = [...results.current, { correct: entered === layout.total, ms, entered, total: layout.total }];
+      results.current = all;
+      setSeen(0);
+      setPhase("tally");
+      return;
+    }
+    // Typed digits are pence: 3, 8, 0 becomes £3.80.
+    setTyped((current) => (current + key).slice(0, 4));
+  }
+
+  if (handed) return <p className="note" data-testid="change-done">Scores locked in.</p>;
+
+  return (
+    <div className="change-counter" data-testid="change-game" data-phase={phase}>
+      <div className="hud">
+        <span className="pill">ROUND {round + 1} OF 3</span>
+        <span className="pill">COUNT THE CHANGE</span>
+      </div>
+      {phase === "count" ? <p className="big-score">{n}</p> : null}
+      <div className="change-rails" data-testid="change-rails">
+        {rails.map((rail) => (
+          <div key={rail} className="change-rail">
+            {phase === "show" || phase === "tally"
+              ? (layout?.coins ?? []).map((coin, index) =>
+                  coin.rail === rail ? (
+                    <span key={index}>
+                      <b
+                        className={phase === "tally" && index < seen ? "change-coin is-counted" : "change-coin"}
+                        data-testid="change-coin"
+                        data-value={coin.value}
+                        data-rail={coin.rail}
+                        style={{ left: `${coin.x}%` }}
+                      >
+                        {CHANGE_LABELS[coin.value] ?? `${coin.value}p`}
+                      </b>
+                      <span className="change-denom" style={{ left: `${coin.x}%` }}>
+                        {CHANGE_DENOM_WORDS[coin.value] ?? ""}
+                      </span>
+                    </span>
+                  ) : null,
+                )
+              : null}
+          </div>
+        ))}
+        <div className={phase === "ask" ? "change-shutter is-shut" : "change-shutter"} aria-hidden="true" />
+      </div>
+      {phase === "show" ? <p className="sub-line">Add up the coins</p> : null}
+      {phase === "ask" ? (
+        <>
+          <div className="key-display" data-testid="change-typed">{typed ? formatPence(Number(typed)) : formatPence(null)}</div>
+          <div className="numpad">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"].map((key) => (
+              <button key={key} type="button" className={key === "✓" ? "gold" : undefined} data-testid={`change-key-${key}`} onPointerDown={(event) => { event.preventDefault(); pressKey(key); }}>
+                {key}
+              </button>
+            ))}
+          </div>
+          <p className="sub-line">Add them up, then press ✓</p>
+        </>
+      ) : null}
+      {phase === "tally" && layout ? (
+        <>
+          <div className="key-display" data-testid="change-tally">{formatPence(tallyTotal)}</div>
+          {seen >= layout.coins.length ? (
+            <>
+              <p className="change-result" data-testid="change-result">
+                {last?.correct ? "Correct!" : `The total was ${formatPence(layout.total)}`}
+              </p>
+              <button
+                type="button"
+                className="primary"
+                data-testid="change-next"
+                onClick={() => {
+                  if (round >= 2) finishRounds(results.current);
+                  else {
+                    setTyped("");
+                    setSeen(0);
+                    setRound(round + 1);
+                    setPhase("count");
+                  }
+                }}
+              >
+                Next
+              </button>
+            </>
+          ) : null}
+        </>
       ) : null}
     </div>
   );

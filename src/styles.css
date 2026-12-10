@@ -120,7 +120,7 @@ body[data-mode="board"] .screen {
   overflow: hidden;
   gap: 6px;
 }
-.fit { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.fit { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
 .hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--cream); min-height: 36px; font-size: 13px; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 4px 8px; }
 .hud-btns { display: flex; gap: 6px; align-items: center; }
 .hud span { text-align: center; }
@@ -128,22 +128,28 @@ body[data-mode="board"] .screen {
    exactly 2 lines in the one box. Line 1: the controls (Resign left,
    Music/Sound right). Line 2: the game settings, centred. The box matches
    the Receipt Bar Options mock-up: deep green, gold border, values bold
-   gold. */
-.fit > .hud { flex-direction: column; align-items: stretch; gap: 2px; margin: 0; background: #0a2a1b; border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 12px; padding: 8px 10px; }
+   gold. The box background is translucent (not solid #0a2a1b) so the board
+   shows through behind it — Kiren's call, whole box, not just the
+   buttons. */
+.fit > .hud { flex-direction: column; align-items: stretch; gap: 2px; margin: 0; background: rgba(10, 42, 27, 0.5); border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 12px; padding: 4px 10px; }
 .hud-line { display: flex; align-items: center; gap: 8px; }
 .hud-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.hud-controls button { min-height: 34px; padding: 0 6px; border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 8px; background: rgba(255, 215, 94, 0.08); color: var(--cream); font-size: 12px; box-shadow: none; }
+.hud-controls button { min-height: 34px; padding: 0 6px; border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 8px; background: rgba(18, 60, 38, 0.35); color: var(--cream); font-size: 12px; box-shadow: none; }
 .hud-controls button.is-muted { opacity: 0.55; }
 .hud-settings { justify-content: center; }
 .hud-settings .hud-val { color: #ffd75e; font-weight: 700; }
 /* Ledger receipt bar — option C from the Receipt Bar Options mock-up,
    verbatim: deep green till, gold border, RECEIPT / AMOUNT header, two
-   32px rows, newest at the bottom (see ReceiptBar in Table.tsx). */
-.ledger { margin-top: 10px; background: #0b2e1d; border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 6px; padding: 8px 12px 9px; font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.ledger-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 2.5px; color: #c9a83c; border-bottom: 3px double rgba(255, 215, 94, 0.45); padding-bottom: 5px; }
-.ledger-feed { height: 64px; overflow: hidden; }
+   24px rows, newest at the bottom (see ReceiptBar in Table.tsx). Slimmed
+   down so the board keeps its full 378px: rows 32px -> 24px, feed
+   64px -> 48px, tighter padding. Background translucent (not solid
+   #0b2e1d) so the board shows through behind it — Kiren's call, the
+   whole box. */
+.ledger { margin-top: 6px; background: rgba(11, 46, 29, 0.5); border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 6px; padding: 4px 12px 4px; font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.ledger-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 2.5px; color: #c9a83c; border-bottom: 3px double rgba(255, 215, 94, 0.45); padding-bottom: 3px; }
+.ledger-feed { height: 48px; overflow: hidden; }
 .ledger-track { transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
-.ledger-row { display: grid; grid-template-columns: 22px minmax(0, auto) minmax(0, 1fr) auto; gap: 7px; align-items: center; height: 32px; margin: 0; font-size: 12.5px; color: #dcebd2; border-bottom: 1px solid rgba(255, 215, 94, 0.16); white-space: nowrap; }
+.ledger-row { display: grid; grid-template-columns: 22px minmax(0, auto) minmax(0, 1fr) auto; gap: 7px; align-items: center; height: 24px; margin: 0; font-size: 12.5px; color: #dcebd2; border-bottom: 1px solid rgba(255, 215, 94, 0.16); white-space: nowrap; }
 .ledger-row i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--body); font-size: 10.5px; font-weight: 800; font-style: normal; }
 .ledger-name { font-weight: 700; color: #fff; white-space: nowrap; }
 .ledger-action { color: #c4d8b6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -753,6 +759,16 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .dash h2 { color: var(--cream); text-align: center; font-size: 40px; }
 .who-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 37px; margin-bottom: -2px; }
 .who { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; color: var(--cream); border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 12px; background: #0a2a1b; padding: 5px 10px 8px; }
+/* Main screen only: the player bar box is translucent (not solid #0a2a1b)
+   so the board shows through behind it — Kiren's call, the whole box.
+   Scoped to .fit so the TV's player bar keeps its solid background.
+   Padding is tightened here too (4px/6px) so the board keeps its full
+   378px even with 5 players; the TV keeps the roomier padding. */
+.fit .who { background: rgba(10, 42, 27, 0.5); padding: 4px 10px 6px; }
+/* Main screen only: less breathing room above the player bar, so the
+   board keeps its full 378px even with 5 players. (The TV overrides
+   this margin to 0 in .tv-top .who-stack, so it is untouched.) */
+.fit .who-stack { margin-top: 33px; }
 .who .half { position: relative; min-width: 0; flex: 1 1 auto; display: flex; align-items: center; gap: 5px; }
 .who .vdiv { flex: none; width: 1px; height: 18px; align-self: center; background: rgba(255, 246, 232, 0.4); }
 .who .half-right { flex-direction: row-reverse; justify-content: flex-end; }
@@ -1853,10 +1869,12 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
 /* ---------- Winning screen flow: sticker + Game Hub ---------- */
 /* Copied from the "Winning Screen Mock-up" space. The board stays visible
    as a frame/border around the page: the live board sits fixed behind the
-   hub panel, which is narrower than the viewport. */
+   hub panel, which is narrower than the viewport. The board is NOT zoomed
+   in here — it stays at its normal main-screen size (378px at a 390px
+   viewport), same width as in play, centred behind the panel. */
 .endgame { position: relative; }
 .endgame-board { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.endgame-board .track { position: absolute; left: 50%; top: 50%; width: max(100vw, 100dvh); aspect-ratio: 1 / 1; transform: translate(-50%, -50%); filter: brightness(0.82); }
+.endgame-board .track { position: absolute; left: 50%; top: 50%; width: calc(100vw - 12px); aspect-ratio: 1 / 1; transform: translate(-50%, -50%); filter: brightness(0.82); }
 .hub {
   position: relative; z-index: 1;
   width: min(430px, calc(100vw - 32px)); margin: 0 auto;
@@ -1974,20 +1992,20 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
 /* ---------- Game Hub, phone redesign (Job 4) ---------- */
 /* iPhone only — the TV keeps the old full-bleed panel, white sticker
    frame and graph-first order (see .hub-tv / the tv branches in
-   GameHub.tsx). The panel gets the receipt bar's gold border
-   (1px solid rgba(255,215,94,.35)) and rounded corners, inset 16px on
-   every side so the board shows around it: the sides come from the
-   stage's 16px padding, the top from the screen's 14px gap + 2px margin,
-   the bottom from the stage's 18px bottom padding. min-height fills the
-   viewport exactly once the chrome above it is counted (stage top
-   padding 10 + top row 42 + gap 14 + margin 2 + stage bottom padding
-   18 = 86, plus the safe-area insets), so the panel ends 16–18px above
-   the bottom edge instead of running past it. The full-time stage can
-   still grow past min-height and scrolls in the stage, as before. */
+   GameHub.tsx). The panel gets the receipt bar's gold border, thickened
+   to 3px (was 1px), and rounded corners, inset 16px on every side so the
+   board shows around it: the sides come from the stage's 16px padding,
+   the top from the screen's 14px gap + 2px margin, the bottom from the
+   stage's 18px bottom padding. min-height fills the viewport exactly
+   once the chrome above it is counted (stage top padding 10 + top row
+   42 + gap 14 + margin 2 + stage bottom padding 18 = 86, plus the
+   safe-area insets), so the panel ends 16–18px above the bottom edge
+   instead of running past it. The full-time stage can still grow past
+   min-height and scrolls in the stage, as before. */
 .hub-phone {
   margin: 2px auto 0;
   min-height: calc(100dvh - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  border: 1px solid rgba(255, 215, 94, 0.35);
+  border: 3px solid rgba(255, 215, 94, 0.35);
   border-radius: 20px;
 }
 /* Confetti falls on top of everything: board at the bottom, sticker on

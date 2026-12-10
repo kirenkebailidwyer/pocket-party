@@ -602,7 +602,7 @@ function ReceiptBar({ table }: { table: SavedRoom["table"] }) {
   }, [table.log, stepTick]);
   // Two slots always: with one event it sits on the bottom row, the way a
   // till receipt prints upward; while sliding there are three rows and the
-  // feed (64px) shows the bottom two as the track moves up.
+  // feed (48px) shows the bottom two as the track moves up.
   const slots: (LedgerEntry | null)[] = sliding
     ? rows
     : [...Array<null>(Math.max(0, 2 - rows.length)).fill(null), ...rows];
@@ -614,7 +614,7 @@ function ReceiptBar({ table }: { table: SavedRoom["table"] }) {
           className="ledger-track"
           data-testid="ledger-track"
           data-sliding={sliding ? "true" : "false"}
-          style={sliding ? { transform: "translateY(-32px)" } : undefined}
+          style={sliding ? { transform: "translateY(-24px)" } : undefined}
         >
           {slots.map((entry, i) => {
             if (!entry) {

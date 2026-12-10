@@ -4,8 +4,8 @@
 // Proves at iPhone width (390px), with zero page/console errors:
 //  A. Winner's screen: WINNER sticker cut out onto the board over the
 //     bank (no white frame, confetti on top), then Game Hub AWARDS first
-//     (rounded panel, receipt-bar gold border, 16px insets, board visible
-//     around it), then the graph (real worthLog lines), 3 awards dealt at
+//     (rounded panel, 3px receipt-bar gold border, 16px insets, board visible
+//     around it at its normal 378px size — never zoomed), then the graph (real worthLog lines), 3 awards dealt at
 //     random with stamp + swish, full-time screen (banner + graph +
 //     awards + standings + 8 stat tiles), Play again works.
 //  B. Loser's screen: LOOSER sticker naming the REAL winner, Home works.
@@ -336,9 +336,11 @@ const browser = await chromium.launch();
       left: r.left, right: r.right, top: r.top, bottom: r.bottom,
       borderWidth: cs.borderWidth, borderColor: cs.borderColor,
       borderRadius: cs.borderRadius, boardVisible: Boolean(board && board.width > 0 && board.height > 0),
+      boardWidth: board ? Math.round(board.width) : 0, boardHeight: board ? Math.round(board.height) : 0,
     };
   });
-  check("panel has the receipt-bar gold border", Boolean(panel && panel.borderWidth === "1px" && panel.borderColor === "rgba(255, 215, 94, 0.35)"), JSON.stringify(panel));
+  check("panel has the receipt-bar gold border, thickened to 3px", Boolean(panel && panel.borderWidth === "3px" && panel.borderColor === "rgba(255, 215, 94, 0.35)"), JSON.stringify(panel));
+  check("board behind the Hub stays at normal size (378px wide, not zoomed)", Boolean(panel && panel.boardWidth === 378 && panel.boardHeight === 378), JSON.stringify(panel));
   check("panel corners are rounded", Boolean(panel && parseFloat(panel.borderRadius) >= 20), JSON.stringify(panel));
   check("panel is inset ~16px on the left and right (board visible)", Boolean(panel && Math.abs(panel.left - 16) <= 2 && Math.abs(390 - panel.right - 16) <= 2), JSON.stringify(panel));
   check("panel top sits ~16px below the top row", Boolean(panel && Math.abs(panel.top - 68) <= 3), JSON.stringify(panel));

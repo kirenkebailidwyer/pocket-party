@@ -3,13 +3,16 @@
 // Proves at iPhone width (390px):
 //  1. the top bar is exactly 2 lines in one box: line 1 three equal buttons
 //     (Resign / Music ON / Sound ON), line 2 the game settings with the
-//     values in bold gold, box deep green #0a2a1b with the gold border
+//     values in bold gold, box translucent deep green with the gold border.
+//     The buttons and the whole box are translucent so the board shows
+//     through behind them (Kiren's call, whole box, not just the buttons).
 //  2. the ledger sits between the top bar and the player bar, header
-//     RECEIPT / AMOUNT (no "receipt:" label), feed exactly 64px / two 32px
+//     RECEIPT / AMOUNT (no "receipt:" label), feed exactly 48px / two 24px
 //     rows, disc 20px with a white initial, amount in its own right-hand
-//     column (negatives gold with a Unicode minus, positives green)
+//     column (negatives gold with a Unicode minus, positives green).
+//     The ledger box is translucent too, same as the top bar.
 //  3. NEWEST AT THE BOTTOM: a new event is appended at the bottom, the
-//     track translates up one row (data-sliding, -32px, 3 rows visible
+//     track translates up one row (data-sliding, -24px, 3 rows visible
 //     mid-slide), then the oldest (top) row is removed — proved by driving
 //     three buys and comparing the rows before/after, plus a mid-slide
 //     screenshot
@@ -17,7 +20,11 @@
 //     player's score toward the receipt bar (computed 1.5s, opacity still 1
 //     past halfway, ends at the receipt bar)
 //  5. the player bar (scores, worth, timer) is unchanged in function and
-//     look except its border/background now match the top bar
+//     look except its border/background now match the top bar — translucent
+//     deep green, gold border
+//  6. the board stays exactly 378x378 at the 390px viewport: the bars fit
+//     around it without shrinking it (2 players here; the 4- and 5-player
+//     cases are measured separately — the spacing was cut until those fit too)
 import { chromium } from "playwright";
 import { SPACES } from "../src/shared/board.ts";
 
@@ -74,7 +81,7 @@ const hud = await page.evaluate(() => {
   };
   const btns = [...document.querySelectorAll('[data-testid="hud-line-1"] button')].map((el) => {
     const b = el.getBoundingClientRect();
-    return { text: el.textContent ?? "", width: Math.round(b.width) };
+    return { text: el.textContent ?? "", width: Math.round(b.width), bg: getComputedStyle(el).backgroundColor };
   });
   const vals = [...document.querySelectorAll('[data-testid="hud-line-2"] .hud-val')].map((el) => {
     const cs = getComputedStyle(el);
@@ -83,9 +90,12 @@ const hud = await page.evaluate(() => {
   return { hud: box('[data-testid="hud"]'), l1: box('[data-testid="hud-line-1"]'), l2: box('[data-testid="hud-line-2"]'), btns, vals };
 });
 check("top bar renders as one box", Boolean(hud.hud), JSON.stringify(hud.hud));
-check("top bar matches the mock-up box (deep green, gold border, radius 12)",
-  hud.hud.bg === "rgb(10, 42, 27)" && hud.hud.border === "rgba(255, 215, 94, 0.35)" && hud.hud.radius === "12px",
+check("top bar matches the mock-up box (translucent deep green, gold border, radius 12)",
+  hud.hud.bg === "rgba(10, 42, 27, 0.5)" && hud.hud.border === "rgba(255, 215, 94, 0.35)" && hud.hud.radius === "12px",
   `bg=${hud.hud.bg} border=${hud.hud.border} radius=${hud.hud.radius}`);
+check("top-bar buttons are translucent (whole box, not just the buttons)",
+  hud.btns.length === 3 && hud.btns.every((b) => b.bg === "rgba(18, 60, 38, 0.35)"),
+  JSON.stringify(hud.btns));
 check("line 1 is three equal buttons (Resign / Music ON / Sound ON)",
   hud.btns.length === 3 && hud.btns.map((b) => b.text).join("|") === "Resign|Music ON|Sound ON" &&
   Math.max(...hud.btns.map((b) => b.width)) - Math.min(...hud.btns.map((b) => b.width)) <= 2,
@@ -121,16 +131,16 @@ const ledgerStyle = await page.evaluate(() => {
 });
 check("ledger header reads RECEIPT / AMOUNT", ledgerStyle.headText === "RECEIPTAMOUNT", JSON.stringify(ledgerStyle.headText));
 check("no old 'receipt:' label anywhere in the ledger", !/receipt:/i.test(ledgerStyle.ledgerText), ledgerStyle.ledgerText.slice(0, 80));
-check("ledger box matches the mock-up (deep green, gold border, radius 6, IBM Plex Mono)",
-  ledgerStyle.ledger.bg === "rgb(11, 46, 29)" && ledgerStyle.ledger.border === "rgba(255, 215, 94, 0.35)" &&
+check("ledger box matches the mock-up (translucent deep green, gold border, radius 6, IBM Plex Mono)",
+  ledgerStyle.ledger.bg === "rgba(11, 46, 29, 0.5)" && ledgerStyle.ledger.border === "rgba(255, 215, 94, 0.35)" &&
   ledgerStyle.ledger.radius === "6px" && /IBM Plex Mono/.test(ledgerStyle.ledger.font),
   `bg=${ledgerStyle.ledger.bg} border=${ledgerStyle.ledger.border} radius=${ledgerStyle.ledger.radius} font=${ledgerStyle.ledger.font}`);
 check("ledger header is dim gold, 10px, letterspaced, double rule",
   ledgerStyle.head.color === "rgb(201, 168, 60)" && ledgerStyle.head.fontSize === "10px" &&
   ledgerStyle.head.letterSpacing === "2.5px" && /3px double/.test(ledgerStyle.head.borderBottom),
   `color=${ledgerStyle.head.color} size=${ledgerStyle.head.fontSize} ls=${ledgerStyle.head.letterSpacing} bb=${ledgerStyle.head.borderBottom}`);
-check("ledger feed is exactly 64px (two 32px rows)", ledgerStyle.feed.height === 64, `feed=${ledgerStyle.feed.height}`);
-check("ledger rows are 32px", ledgerStyle.row.height === 32, `row=${ledgerStyle.row.height}`);
+check("ledger feed is exactly 48px (two 24px rows)", ledgerStyle.feed.height === 48, `feed=${ledgerStyle.feed.height}`);
+check("ledger rows are 24px", ledgerStyle.row.height === 24, `row=${ledgerStyle.row.height}`);
 check("ledger disc is 20px with a white initial",
   ledgerStyle.disc.height === 20 && ledgerStyle.disc.width === 20 && ledgerStyle.disc.color === "rgb(255, 255, 255)",
   `disc=${ledgerStyle.disc.width}x${ledgerStyle.disc.height} color=${ledgerStyle.disc.color}`);
@@ -140,8 +150,8 @@ check("amount column is right-aligned, min-width 62px",
 check("ledger sits between the top bar and the player bar",
   ledgerStyle.hudBottom < ledgerStyle.ledger.top && ledgerStyle.ledger.bottom < ledgerStyle.standingTop,
   `hud ${ledgerStyle.hudBottom} ledger ${ledgerStyle.ledger.top}-${ledgerStyle.ledger.bottom} standing ${ledgerStyle.standingTop}`);
-check("small gap between top bar and ledger (10px margin + 6px stack gap)",
-  ledgerStyle.ledger.top - ledgerStyle.hudBottom === 16,
+check("small gap between top bar and ledger (6px margin + 3px stack gap)",
+  ledgerStyle.ledger.top - ledgerStyle.hudBottom === 9,
   `gap=${ledgerStyle.ledger.top - ledgerStyle.hudBottom}px`);
 
 // ---------- Driver: keep Kiren's turns moving (bots act themselves) ----------
@@ -367,7 +377,7 @@ const after = await waitForLedger();
 slideDone = true;
 await slideWatch;
 check("a bottom-to-top slide ran (track sliding, 3 rows, moving up one row)",
-  Boolean(slideSeen) && slideSeen.rows.length === 3 && slideSeen.ty < 0 && slideSeen.ty >= -32,
+  Boolean(slideSeen) && slideSeen.rows.length === 3 && slideSeen.ty < 0 && slideSeen.ty >= -24,
   JSON.stringify(slideSeen));
 // Wait for that slide to settle, then read the rows at once: the row that
 // was on the bottom must now be on top, and the new event at the bottom.
@@ -404,9 +414,17 @@ const whoStyle = await page.evaluate(() => {
   const cs = getComputedStyle(el);
   return { bg: cs.backgroundColor, border: cs.borderColor };
 });
-check("player bar border/background now match the top bar",
-  whoStyle?.border === "rgba(255, 215, 94, 0.35)" && whoStyle?.bg === "rgb(10, 42, 27)",
+check("player bar border/background now match the top bar (translucent deep green)",
+  whoStyle?.border === "rgba(255, 215, 94, 0.35)" && whoStyle?.bg === "rgba(10, 42, 27, 0.5)",
   JSON.stringify(whoStyle));
+
+// ---------- 6. Board stays exactly 378x378 (2 players here) ----------
+const boardSize = await page.evaluate(() => {
+  const b = document.querySelector('[data-testid="board"]')?.getBoundingClientRect();
+  return b ? { w: Math.round(b.width), h: Math.round(b.height) } : null;
+});
+check("board is exactly 378x378 at the 390px viewport (bars fit around it, no shrink)",
+  boardSize?.w === 378 && boardSize?.h === 378, JSON.stringify(boardSize));
 
 check("zero page/console errors", errors.length === 0, errors.join(" | "));
 await browser.close();

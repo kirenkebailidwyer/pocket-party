@@ -96,6 +96,10 @@ if (chestSeen) {
   check("TV shows no mini-game on the board", (await tv.locator('[data-testid="board"]').isVisible()) && (await tv.locator('[data-testid="chest-ready"]').count()) === 0);
   await tv.screenshot({ path: `${OUT}/tv-board-chest.png` });
   await phone.locator('[data-testid="controller"]').waitFor({ timeout: 8000 });
+  // The controller waits for the token move to play out on the TV before
+  // it updates (overnight item 9a), so the chest screen appears a few
+  // seconds after the TV note — wait for it instead of counting at once.
+  await phone.locator('[data-testid="chest-ready"], [data-testid="chest-wait"]').first().waitFor({ timeout: 10000 });
   const chestReady = await phone.locator('[data-testid="chest-ready"]').count();
   const chestWait = await phone.locator('[data-testid="chest-wait"]').count();
   check("phone controller shows the Party Chest game (ready/waiting)", chestReady + chestWait >= 1, `ready=${chestReady} wait=${chestWait}`);

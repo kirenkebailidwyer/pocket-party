@@ -7,6 +7,7 @@ import {
   apply,
   CHEST_COUNT_MS,
   CHEST_PRIZE_HOLD_MS,
+  CHEST_READY_TIMEOUT_MS,
   CHEST_SPIN_MS,
   buildChoices,
   addBots,
@@ -207,6 +208,19 @@ assert.equal(chestReel(0, 200).value, 100);
 assert.equal(chestReel(CHEST_SPIN_MS, 100).value, 100);
 assert.equal(chestReel(CHEST_SPIN_MS, 150).value, 150);
 assert.equal(chestReel(CHEST_SPIN_MS, 200).value, 200);
+
+// Ready phase timeout: if a player never taps Ready, playAt stays null and
+// the game would sit in phase "chest" forever. After the timeout the game
+// starts anyway, so it can never stall here.
+const readyStall = table();
+readyStall.phase = "chest";
+readyStall.chest = { id: 4, game: "quiz", seed: 1, startedAt: now, doneAt: null, result: "", ready: ["b"], playAt: null, prize: null };
+tick(readyStall, now, []);
+assert.equal(readyStall.chest?.playAt, null);
+tick(readyStall, now + CHEST_READY_TIMEOUT_MS + 1000, []);
+assert.notEqual(readyStall.chest?.playAt, null);
+assert.notEqual(readyStall.chest?.prize, null);
+assert.equal(readyStall.chest?.playAt, now + CHEST_READY_TIMEOUT_MS + 1000 + CHEST_SPIN_MS + CHEST_PRIZE_HOLD_MS + CHEST_COUNT_MS);
 
 const goal = table();
 goal.settings.goal = 3000;
@@ -434,11 +448,20 @@ jailedAuction.lots[3]!.owner = "b";
 jailedAuction.seats[1]!.jail = 3;
 jailedAuction.seats[0]!.pos = 23;
 apply(jailedAuction, "a", { type: "roll" }, now, () => 0);
-assert.notEqual(jailedAuction.phase, "auction");
-assert.equal(jailedAuction.auction, null);
+// The only rival is on Walkies, so no trade is possible — but the auction
+// still opens and the lander explicitly passes, instead of the server
+// passing for them on landing.
+assert.equal(jailedAuction.phase, "auction");
+assert.notEqual(jailedAuction.auction, null);
+assert.equal(jailedAuction.auction?.step, "who");
+assert.equal(jailedAuction.auction?.landerId, "a");
 assert.equal(jailedAuction.lots[1]?.owner, "a");
 assert.equal(jailedAuction.lots[3]?.owner, "b");
-assert.match(jailedAuction.log.join(" "), /passes the auction/);
+assert.equal(jailedAuction.log.some((line) => line.includes("passes the auction")), false);
+apply(jailedAuction, "a", { type: "auctionPass" }, now, () => 0);
+assert.equal(jailedAuction.phase, "turn");
+assert.equal(jailedAuction.auction, null);
+assert.match(jailedAuction.log.join(" "), /passes\. The auction ends/);
 
 const bots = emptyTable("a", "Ada", now);
 addSeat(bots, "b", "Bea", now);

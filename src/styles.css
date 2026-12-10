@@ -1088,9 +1088,9 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   animation: announcer-pop 280ms ease-out;
 }
 .announce.is-text { width: 46.3%; height: 27.2%; }
-/* Text-only announcements pop up as a speech bubble from the landed-on
-   space, then disappear. The bubble sits above the tile (tail down), or
-   below it (tail up) when the tile is near the top of the board. */
+/* Text-only announcements pop up as a speech bubble from the dome of the
+   bank in the middle of the board, like a voice from within. The bubble
+   sits above the dome (tail down). */
 .space-bubble {
   position: absolute;
   z-index: 6;
@@ -1130,6 +1130,13 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .space-bubble .bubble { background: transparent; border: none; box-shadow: none; padding: 0; }
 @keyframes space-bubble-in { from { opacity: 0; scale: 0.92; } to { opacity: 1; scale: 1; } }
 .announce, .announce * { color: #141414 !important; }
+/* All announcements — the text-only dome bubbles and the picture
+   BankBubbles — use San Francisco (SF Pro), the iOS system font.
+   Only the announcement font changes; every other font is untouched. */
+.announce, .announce *,
+.space-bubble, .space-bubble * {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro", "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+}
 .announcer-wrap { position: relative; height: 100%; width: auto; max-width: 46%; flex: none; display: flex; align-items: center; }
 .announcer {
   display: block;
@@ -1300,7 +1307,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .log { color: var(--cream); min-height: 1.2em; }
 .deeds { display: flex; flex-direction: column; gap: 8px; }
 .deed { display: flex; justify-content: space-between; gap: 8px; align-items: center; color: var(--cream); }
-.deed .ghost, .stack .ghost { min-height: 42px; padding: 0 12px; }
+.deed .ghost, .stack .ghost { min-height: 42px; padding: 0 12px; color: var(--ink); }
 .turn-gate { display: none; }
 @media (orientation: landscape) and (max-height: 500px) {
   .turn-gate {
@@ -1659,8 +1666,8 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
   --tv-oswald: "Oswald", "Arial Narrow", sans-serif;
   --tv-outfit: "Outfit", "Trebuchet MS", sans-serif;
   background:
-    radial-gradient(120% 55% at 50% 0%, rgba(201, 164, 92, 0.22), transparent 60%),
-    linear-gradient(#1d2a24, #14201b 55%, #0e1712);
+    radial-gradient(ellipse 420px 240px at 50% -60px, rgba(232, 200, 119, 0.13), transparent 70%),
+    linear-gradient(178deg, #1d2a24 0%, #14201b 46%, #0e1712 100%);
   color: var(--tv-cream);
   font-family: var(--tv-outfit);
   padding: 10px 18px 0;
@@ -1668,41 +1675,64 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
   overflow: hidden;
   border-radius: 18px;
 }
+/* Dotted felt speckle, exactly as mocked: 9px white-dot grid at .045. */
+.tv-ctrl::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1.4px);
+  background-size: 9px 9px;
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+.tv-ctrl > * { position: relative; z-index: 1; }
 .tv-ctrl .note { color: var(--tv-cream); }
-.ctrl-head { display: flex; align-items: center; gap: 10px; min-height: 34px; }
-.ctrl-me { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.ctrl-me i { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--tv-oswald); font-size: 14px; font-weight: 600; }
-.ctrl-me b { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ctrl-money { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
-.ctrl-money b { font-family: var(--tv-oswald); font-size: 19px; font-weight: 600; letter-spacing: 0.02em; }
-.ctrl-money small { font-size: 11px; color: rgba(243, 234, 214, 0.65); }
+.ctrl-top-btns { display: flex; justify-content: space-between; flex: none; }
+.ctrl-head-card { display: flex; align-items: center; gap: 11px; background: rgba(10, 14, 12, 0.55); border: 1px solid rgba(201, 164, 92, 0.35); border-radius: 16px; padding: 11px 13px; flex: none; box-shadow: inset 0 1px 0 rgba(232, 200, 119, 0.12); }
+.ctrl-me { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+.ctrl-me i { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--tv-oswald); font-size: 17px; font-weight: 800; box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.18); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.ctrl-me-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.ctrl-me-text b { font-size: 16px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctrl-me-text small { font-size: 12px; color: rgba(243, 234, 214, 0.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctrl-money { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.ctrl-money b { font-family: var(--tv-oswald); font-size: 22px; font-weight: 600; letter-spacing: 0.02em; color: var(--tv-gold-bright); }
+.ctrl-money small { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(243, 234, 214, 0.55); }
 .ctrl-head-btns { display: flex; gap: 6px; flex: none; }
-.ctrl-chat-btn, .ctrl-leave { font-family: var(--tv-outfit); font-size: 13px; font-weight: 700; color: var(--tv-gold-bright); background: transparent; border: 1.5px solid rgba(201, 164, 92, 0.6); border-radius: 9px; padding: 6px 10px; box-shadow: none; }
-.ctrl-standings { display: flex; flex-direction: column; gap: 2px; }
-.ctrl-player { display: flex; align-items: center; gap: 7px; font-size: 13px; padding: 3px 8px; border-radius: 8px; }
-.ctrl-player i { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--tv-oswald); font-size: 12px; font-weight: 600; }
-.ctrl-player b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.ctrl-player .ctrl-cash { font-family: var(--tv-oswald); font-weight: 500; font-size: 15px; }
-.ctrl-player .ctrl-worth { font-size: 12px; color: rgba(243, 234, 214, 0.6); }
-.ctrl-player.is-turn { background: rgba(201, 164, 92, 0.14); }
-.ctrl-player.is-turn b { color: var(--tv-gold-bright); }
-.ctrl-player.is-out { opacity: 0.5; }
+.ctrl-chat-btn, .ctrl-leave { font-family: var(--tv-outfit); font-size: 13px; font-weight: 700; color: var(--tv-gold-bright); background: transparent; border: 1px solid rgba(243, 234, 214, 0.28); border-radius: 14px; padding: 6px 10px; box-shadow: none; }
+.ctrl-standings { display: flex; gap: 7px; flex: none; margin-top: 10px; }
+.ctrl-chip { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 2px 6px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 11px; }
+.ctrl-chip i { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--tv-oswald); font-size: 11px; font-weight: 600; box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.18); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.ctrl-chip b { font-family: var(--tv-oswald); font-size: 12px; font-weight: 700; }
+.ctrl-chip.is-turn { border-color: var(--tv-gold-bright); background: rgba(232, 200, 119, 0.13); }
+.ctrl-chip.is-out { opacity: 0.5; }
 .ctrl-turn { text-align: center; font-family: var(--tv-playfair); font-weight: 700; font-size: 23px; color: var(--tv-gold-bright); margin: 0; }
 .ctrl-turn .ctrl-clock { font-family: var(--tv-oswald); font-weight: 500; font-size: 17px; color: rgba(243, 234, 214, 0.7); margin-left: 10px; }
+
+/* Latest on the board — gold label, rows with the player's initial. */
+.ctrl-feed { flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.ctrl-feed-head { font-family: var(--tv-oswald); font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tv-gold-bright); opacity: 0.85; margin: 8px 0 0; }
+.ctrl-feed-row { display: flex; align-items: center; gap: 9px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 11px; padding: 9px 11px; margin: 0; font-size: 13px; line-height: 1.4; }
+.ctrl-feed-row i { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--tv-oswald); font-size: 11px; font-weight: 600; box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.18); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.ctrl-feed-row b { font-weight: 700; }
 .ctrl-main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }
 .ctrl-note { text-align: center; font-size: 15px; line-height: 1.5; color: var(--tv-cream); margin: auto 0; }
 .ctrl-jail { display: flex; flex-direction: column; gap: 10px; margin: auto 0; }
-.ctrl-roll-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 8px 0; }
+.ctrl-roll-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 8px 0; }
 .ctrl-dice { display: flex; gap: 12px; justify-content: center; min-height: 64px; }
 .ctrl-dice .die { position: static; transform: none; width: 64px; height: 64px; border-radius: 12px; margin: 0; }
 .ctrl-dice .die .pips i { width: 12px; height: 12px; }
-.ctrl-roll { width: 196px; height: 196px; border: none; border-radius: 50%; font-family: var(--tv-playfair); font-weight: 800; font-size: 34px; color: var(--tv-ink); background: radial-gradient(circle at 36% 30%, #f7e3a1, #d9b45f 55%, #a9853f); box-shadow: 0 0 0 9px rgba(201, 164, 92, 0.16), 0 12px 26px rgba(0, 0, 0, 0.45); }
-.ctrl-roll:active { transform: scale(0.97); }
-.ctrl-roll.is-off { filter: grayscale(0.85) brightness(0.62); }
+.ctrl-roll { width: 196px; height: 196px; min-height: 196px; border: none; border-radius: 50%; font-family: var(--tv-playfair); font-weight: 800; font-size: 34px; letter-spacing: 0.1em; color: #2a1d04; background: radial-gradient(circle at 34% 28%, #f7e3a1, #d9b45f 52%, #a9853f 88%); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.7), inset 0 -8px 18px rgba(90, 60, 5, 0.45), 0 0 0 9px rgba(201, 164, 92, 0.16); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.ctrl-roll small { font-family: var(--tv-outfit); font-size: 12px; font-weight: 700; letter-spacing: 0.2em; }
+.ctrl-roll:active { transform: scale(0.95); }
+.ctrl-roll.is-off { filter: grayscale(0.85) brightness(0.62); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), 0 0 0 9px rgba(201, 164, 92, 0.16); }
+/* Turn banner when it is not your go — gold-bordered, name in gold. */
+.ctrl-turn-banner { margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(232, 200, 119, 0.12); border: 1px solid rgba(232, 200, 119, 0.45); font-size: 15px; font-weight: 700; text-align: center; }
+.ctrl-turn-banner b { color: var(--tv-gold-bright); }
 .ctrl-roll-hint { text-align: center; font-size: 14px; color: rgba(243, 234, 214, 0.75); margin: 0; }
-.ctrl-gold-btn, .ctrl-ghost-btn { flex: 1; min-height: 48px; font-family: var(--tv-outfit); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 10px; padding: 12px 14px; }
-.ctrl-gold-btn { background: linear-gradient(#f7e3a1, #d9b45f); color: var(--tv-ink); border: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
-.ctrl-ghost-btn { background: transparent; color: var(--tv-gold-bright); border: 2px solid rgba(201, 164, 92, 0.65); box-shadow: none; }
+.ctrl-gold-btn, .ctrl-ghost-btn { flex: 1; min-height: 48px; font-family: var(--tv-outfit); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 14px; padding: 12px 14px; }
+.ctrl-gold-btn { background: linear-gradient(180deg, #f0d48a, #c9a45c 60%, #a9853f); color: var(--tv-ink); border: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35); }
+.ctrl-ghost-btn { background: transparent; color: var(--tv-gold-bright); border: 1px solid rgba(243, 234, 214, 0.28); box-shadow: none; }
 .ctrl-gold-btn:disabled, .ctrl-ghost-btn:disabled { opacity: 0.45; }
 .ctrl-chest { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ctrl-chest .card { margin: auto 0; }
@@ -1710,13 +1740,22 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
 .ctrl-result h2 { font-family: var(--tv-playfair); font-weight: 700; font-size: 24px; color: var(--tv-gold-bright); margin: 0; }
 .ctrl-result .ctrl-gold-btn { flex: none; }
 
-/* Deeds fanned and tucked along the bottom edge — exactly as mocked:
-   96x128px mini-deeds, 5deg fan steps, bottom -46px. */
-.ctrl-fan { position: relative; height: 82px; flex: none; margin: 0 -18px; }
-.ctrl-mini-deed { position: absolute; bottom: -46px; width: 96px; height: 128px; border: none; padding: 0; background: linear-gradient(#fffdf4, #f6efdb); border-radius: 8px 8px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4); display: flex; flex-direction: column; align-items: stretch; text-align: center; cursor: pointer; overflow: hidden; }
-.ctrl-mini-band { height: 26px; flex: none; }
-.ctrl-mini-name { font-family: var(--tv-oswald); font-weight: 600; font-size: 15px; line-height: 1.1; color: var(--tv-ink); padding: 5px 4px 0; }
-.ctrl-mini-price { font-family: var(--tv-oswald); font-weight: 500; font-size: 13px; color: var(--tv-muted); }
+/* Your properties — gold label, then deeds fanned and tucked along the
+   bottom edge, exactly as mocked: 96x128px mini-deeds, 5deg fan steps,
+   bottom -46px. The band carries TITLE DEED and the name, as mocked. */
+.ctrl-props { flex: none; margin: 0 -18px; padding: 0 18px; }
+.ctrl-props-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 4px 0 8px; }
+.ctrl-props-head span:first-child { font-family: var(--tv-oswald); font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tv-gold-bright); opacity: 0.85; white-space: nowrap; }
+.ctrl-props-head span:last-child { font-size: 12px; color: rgba(243, 234, 214, 0.6); white-space: nowrap; }
+.ctrl-fan { position: relative; height: 82px; flex: none; }
+.ctrl-mini-deed { position: absolute; bottom: -46px; width: 96px; height: 128px; border: none; padding: 0; background: linear-gradient(172deg, #fffdf4, #f3ead2); border-radius: 8px 8px 0 0; box-shadow: inset 0 0 0 1px rgba(60, 45, 15, 0.3), inset 0 0 0 4px #fffdf4, inset 0 0 0 5px rgba(60, 45, 15, 0.25), 0 -4px 16px rgba(0, 0, 0, 0.4); display: flex; flex-direction: column; align-items: stretch; text-align: center; cursor: pointer; overflow: hidden; }
+.ctrl-mini-band { margin: 5px 5px 4px; border-radius: 4px; padding: 5px 2px 6px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #fff; }
+.ctrl-mini-deed-label { font-size: 6.5px; letter-spacing: 0.26em; text-transform: uppercase; font-weight: 700; opacity: 0.92; }
+.ctrl-mini-name { font-family: var(--tv-oswald); font-weight: 600; font-size: 12.5px; line-height: 1.1; color: #fff; text-transform: uppercase; }
+.ctrl-mini-price { font-family: var(--tv-oswald); font-weight: 800; font-size: 11.5px; color: #221a10; padding-top: 2px; }
+.ctrl-mini-houses { display: flex; gap: 2px; justify-content: center; padding-top: 3px; }
+.ctrl-mini-houses i { width: 10px; height: 7px; background: #2e9e5b; border-radius: 1px 1px 0 0; position: relative; }
+.ctrl-mini-houses i::before { content: ""; position: absolute; left: 1px; right: 1px; top: -3px; height: 3px; background: #2e9e5b; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
 .ctrl-mini-builds { font-size: 9px; font-weight: 700; color: var(--tv-gold-deep); letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* Chat opens over the controller (its own screen in the mock-ups). */

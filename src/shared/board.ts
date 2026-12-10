@@ -9,6 +9,11 @@ export const CHEST_PRIZES = [100, 150, 200] as const;
 export const CHEST_SPIN_MS = 2200;
 export const CHEST_PRIZE_HOLD_MS = 800;
 export const CHEST_COUNT_MS = 3000;
+// Ready phase timeout: if not everyone has tapped Ready within this long
+// after the chest opens, start anyway. Without it, a player who never taps
+// Ready leaves playAt unset and the game sits in phase "chest" forever —
+// no game starts, no scores, no award, no winner, no resume.
+export const CHEST_READY_TIMEOUT_MS = 15000;
 export const TRADE_BONUS = 100;
 export const PUBLIC_RENT = 35;
 export type Floor = -250 | -500 | -1000 | null;
@@ -485,6 +490,15 @@ export function tick(table: Table, now: number, scores: ChestScore[] = [], roll:
     const played = fillBotScores(table, scores, now);
     scores = played;
     table.chestScores = scores;
+    // Ready phase timeout: if playAt was never set because someone never
+    // tapped Ready, start anyway so the game can never stall here.
+    if (table.chest && !table.chest.playAt && now - table.chest.startedAt > CHEST_READY_TIMEOUT_MS) {
+      if (table.chest.prize == null) {
+        table.chest.prize = CHEST_PRIZES[Math.floor(Math.random() * CHEST_PRIZES.length)] ?? CHEST_PRIZES[0];
+      }
+      table.chest.playAt = now + CHEST_SPIN_MS + CHEST_PRIZE_HOLD_MS + CHEST_COUNT_MS;
+      return true;
+    }
     if (table.chest?.playAt && chestReady(table, scores, now)) {
       awardChest(table, scores, now);
       return true;
@@ -856,17 +870,24 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
         // Go, no Start salary. Same jail state as landing on Walkies, so
         // the usual way out (pay, free pass, or sit it out) applies, and
         // the turn ends here.
+        // Record the teleport as a move (die 0) so the board view waits
+        // for the counter to reach Walkies instead of jumping there
+        // instantly while the dice are still showing.
+        const prev = seat.pos;
+        const jailIndex = SPACES.findIndex((space) => space.kind === "jail");
         seat.doubles = 0;
-        seat.pos = SPACES.findIndex((space) => space.kind === "jail");
+        seat.pos = jailIndex;
         seat.jail = 3;
         seat.justJailed = true;
         table.held = false;
         table.locked = false;
         table.turnStartedAt = now;
+        table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: 0, from: prev, to: jailIndex, dice: [a, b] as [number, number] }].slice(-16);
         pushLog(table, `${seat.name} rolled three doubles in a row — off to Walkies!`);
         return;
       }
       table.held = true;
+      pushLog(table, `${seat.name} rolled a double — ${seat.name} goes again.`);
     } else {
       seat.doubles = 0;
       table.held = false;
@@ -945,7 +966,7 @@ function build(table: Table, seat: Seat, index: number): void {
   if (seat.cash < space.build) throw new BoardError("Not enough cash.");
   seat.cash -= space.build;
   lot.buildings += 1;
-  pushLog(table, `${seat.name} buys property on ${space.name}.`);
+  pushLog(table, `${seat.name} built a house on ${space.name} — ${money(space.build)}.`);
 }
 
 function sell(table: Table, seat: Seat, command: Command, now: number): void {
@@ -975,7 +996,10 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
   if (table.phase !== "auction" || !table.auction) throw new BoardError("No auction is open.");
   const auction = table.auction;
   if (command.type === "auctionPass") {
-    const involved = seat.id === auction.landerId || seat.id === auction.partnerId || auction.step === "who";
+    // Only the lander or the partner can pass — never any other seat, and
+    // never automatically. (At step "who" the partner is not set yet, so
+    // only the lander can pass there.)
+    const involved = seat.id === auction.landerId || seat.id === auction.partnerId;
     if (!involved) throw new BoardError("You aren't in this auction.");
     pushLog(table, `${seat.name} passes. The auction ends.`);
     table.auction = null;
@@ -1103,7 +1127,7 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
     return;
   }
   pay(table, seat.id, due, owner.id);
-  if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} rent to ${owner.name}.`);
+  if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} rent on ${space.name}.`);
 }
 
 export function pickChestGame(pool: readonly GameId[], recent: readonly GameId[], rng: Rng): GameId {
@@ -1448,8 +1472,19 @@ function openAuction(table: Table, seat: Seat, now: number): void {
       pushLog(table, `${seat.name} has nothing to auction.`);
       return;
     }
-    const needed = living(table).some((other) => other.id !== seat.id && other.jail > 0);
-    pushLog(table, needed ? `${seat.name} passes the auction.` : "Nobody has a property to trade.");
+    // No free rival owns a property, so a forced trade is impossible — but
+    // never pass for the player. Open the auction so they explicitly pass
+    // (or pick a rival, who then has nothing to trade).
+    table.auction = {
+      landerId: seat.id,
+      partnerId: null,
+      step: "who",
+      pick: null,
+      landerSpace: null,
+      partnerSpace: null,
+    };
+    table.phase = "auction";
+    table.turnStartedAt = now;
     return;
   }
   const rivals = living(table).filter((other) => other.id !== seat.id);
@@ -1459,11 +1494,10 @@ function openAuction(table: Table, seat: Seat, now: number): void {
     pushLog(table, `${seat.name} has nothing to auction.`);
     return;
   }
-  if (traders.length === 0) {
-    const needed = rivals.some((other) => other.jail > 0);
-    pushLog(table, needed ? `${seat.name} passes the auction.` : "Nobody has a property to trade.");
-    return;
-  }
+  // No free rival owns a property, so no trade is possible — but never pass
+  // for the player. Open the auction so they explicitly pass (or pick a
+  // rival, who then has nothing to trade). The auction opens with step
+  // "who" and no partner, exactly as when there are several traders.
   const partner = traders.length === 1 ? traders[0] : null;
   table.auction = {
     landerId: seat.id,
@@ -1917,7 +1951,7 @@ function botCommand(table: Table, seat: Seat, rng: Rng): Command | null {
 function announcementHoldMs(line: string): number {
   if (!line || /goes first|Waiting for players|opens the auction|chooses someone to trade with/.test(line)) return 0;
   if (
-    line.includes("buys property on ") || line.includes("received £") || line.includes("received $") ||
+    line.includes("built a house on ") || line.includes("received £") || line.includes("received $") ||
     line.includes("bought ") || line.includes("dog walker") || line.includes("walkies") || line.includes("Arlo") ||
     line.includes("Unlucky!") || (line.includes(" paid ") && (line.includes(" rent") || line.includes(" tax"))) ||
     line.includes("trade and each collect") || line.includes("passes") || line.includes("nothing to trade") ||

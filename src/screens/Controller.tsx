@@ -28,7 +28,7 @@ import {
 } from "../shared/board.ts";
 import { loadQuizSeen, loadSeen } from "../shared/quiz.ts";
 import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
-import { ChatBar, ChestPlay, Die, ScoreReveal, canAct } from "./Table.tsx";
+import { ChatBar, ChestPlay, Die, ScoreReveal, canAct, useBoardView } from "./Table.tsx";
 
 // Deed band colours, exactly as mocked: Monopoly-style colours per
 // property (London and Radlett are dark blue, like Mayfair and Park Lane).
@@ -126,6 +126,13 @@ export function ControllerScreen({
   }, [code, playerId]);
 
   const sending = useRef(false);
+  // Controller timing: the controller must NOT update before the counter
+  // is seen moving on the TV. Run the same delayed board view as the TV
+  // host (silent — the TV plays the roll/hop sounds) and render from the
+  // delayed table, so cash, turn, prompts and the Roll button only change
+  // once the token move has played out on the TV. This hook must run before
+  // the early returns below, so the hook order never changes.
+  const view = useBoardView(room?.table ?? null, true);
   async function send(command: Command) {
     if (sending.current) return;
     sending.current = true;
@@ -157,19 +164,20 @@ export function ControllerScreen({
     );
   }
   if (!room) return <div className="screen tv-ctrl"><p className="note">Opening your controller…</p></div>;
-  const table = room.table;
+  const table = view.table ?? room.table;
   const me = table.seats.find((seat) => seat.id === playerId) ?? null;
   if (!me) return <div className="screen tv-ctrl"><p className="note">You&rsquo;re not at this table.</p></div>;
 
   return (
     <ControllerBody
-      room={room}
+      room={{ ...room, table }}
       me={me}
       playerId={playerId}
       code={code}
       busy={busy}
       error={error}
       offset={offset}
+      animating={view.animating}
       sheet={sheet}
       setSheet={setSheet}
       sellConfirm={sellConfirm}
@@ -195,6 +203,7 @@ function ControllerBody({
   busy,
   error,
   offset,
+  animating,
   sheet,
   setSheet,
   sellConfirm,
@@ -216,6 +225,7 @@ function ControllerBody({
   busy: boolean;
   error: string;
   offset: number;
+  animating: boolean;
   sheet: Sheet;
   setSheet: Dispatch<SetStateAction<Sheet>>;
   sellConfirm: { index: number; kind: "sell" | "sellBuilding" } | null;
@@ -237,7 +247,7 @@ function ControllerBody({
     (item): item is { space: Priced; index: number; lot: Lot } =>
       item.lot?.owner === me.id && (item.space.kind === "city" || item.space.kind === "public"),
   );
-  const canRoll = table.phase === "turn" && myTurn && me.jail === 0 && canAct(table, me.id) && !table.locked && !table.pendingTravel;
+  const canRoll = !animating && table.phase === "turn" && myTurn && me.jail === 0 && canAct(table, me.id) && !table.locked && !table.pendingTravel;
   const jailed = me.justJailed && me.jail > 0 && !table.locked;
   const buyIndex = table.phase === "buy" && myTurn && canAct(table, me.id) ? me.pos : null;
   const due = table.dues[0];
@@ -263,28 +273,30 @@ function ControllerBody({
 
   return (
     <div className="screen tv-ctrl" data-testid="controller">
-      <div className="ctrl-head">
+      <div className="ctrl-top-btns">
+        <button type="button" className="ctrl-chat-btn" data-testid="ctrl-chat-btn" onClick={() => { press(); setChatOpen(!chatOpen); }}>Chat</button>
+        <button type="button" className="ctrl-leave" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Leave</button>
+      </div>
+      <div className="ctrl-head-card">
         <span className="ctrl-me">
           <i style={{ background: me.hue }}>{me.name.slice(0, 1)}</i>
-          <b>{me.name}</b>
+          <span className="ctrl-me-text">
+            <b>{me.name}</b>
+            <small>You&rsquo;re on {SPACES[me.pos]?.name ?? ""} ·</small>
+            <small>Round {table.lap + 1}</small>
+          </span>
         </span>
         <span className="ctrl-money">
           <b><Cash value={me.cash} /></b>
-          <small>worth <Cash value={netWorth(table, me)} /></small>
-        </span>
-        <span className="ctrl-head-btns">
-          <button type="button" className="ctrl-chat-btn" data-testid="ctrl-chat-btn" onClick={() => { press(); setChatOpen(!chatOpen); }}>Chat</button>
-          <button type="button" className="ctrl-leave" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Leave</button>
+          <small>Cash · Worth <Cash value={netWorth(table, me)} /></small>
         </span>
       </div>
 
       <div className="ctrl-standings" data-testid="ctrl-standings">
         {table.seats.map((seat) => (
-          <span key={seat.id} className={`ctrl-player${seat.id === turnSeat?.id ? " is-turn" : ""}${seat.id === me.id ? " is-me" : ""}${seat.out ? " is-out" : ""}`}>
+          <span key={seat.id} className={`ctrl-chip${seat.id === turnSeat?.id ? " is-turn" : ""}${seat.id === me.id ? " is-me" : ""}${seat.out ? " is-out" : ""}`}>
             <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i>
-            <b>{seat.name}{seat.out ? " · out" : ""}</b>
-            <span className="ctrl-cash"><Cash value={seat.cash} /></span>
-            <span className="ctrl-worth"><Cash value={netWorth(table, seat)} /></span>
+            <b><Cash value={netWorth(table, seat)} /></b>
           </span>
         ))}
       </div>
@@ -345,18 +357,19 @@ function ControllerBody({
           </div>
         ) : (
           <div className="ctrl-roll-area" data-testid="roll-area">
-            {table.die != null ? (
-              <div className="ctrl-dice" data-testid="ctrl-dice">
-                {table.settings.twoDice && table.die2 != null ? (
-                  <>
-                    <Die face={table.die} tumbling={false} color={turnSeat?.hue ?? "#be0311"} />
-                    <Die face={table.die2} tumbling={false} color={turnSeat?.hue ?? "#be0311"} testId="die-2" />
-                  </>
-                ) : (
-                  <Die face={table.die} tumbling={false} color={turnSeat?.hue ?? "#be0311"} />
-                )}
-              </div>
+            {!myTurn && turnSeat ? (
+              <p className="ctrl-turn-banner" data-testid="turn-banner"><b>{turnSeat.name}</b> is rolling… watch the TV</p>
             ) : null}
+            <div className="ctrl-dice" data-testid="ctrl-dice">
+              {table.settings.twoDice ? (
+                <>
+                  <Die face={table.die ?? 1} tumbling={false} color={turnSeat?.hue ?? "#be0311"} />
+                  <Die face={table.die2 ?? 1} tumbling={false} color={turnSeat?.hue ?? "#be0311"} testId="die-2" />
+                </>
+              ) : (
+                <Die face={table.die ?? 1} tumbling={false} color={turnSeat?.hue ?? "#be0311"} />
+              )}
+            </div>
             {canRoll ? (
               <button
                 type="button"
@@ -364,21 +377,30 @@ function ControllerBody({
                 data-testid="roll"
                 disabled={busy}
                 onClick={() => { press(); onSend({ type: "roll" }); }}
-              >{table.held ? "Roll again" : "Roll"}</button>
+              >{table.held ? "ROLL AGAIN" : "ROLL"}<small>TAP TO THROW</small></button>
             ) : (
-              <button type="button" className="ctrl-roll is-off" data-testid="roll" disabled aria-hidden="true">
-                {table.phase === "turn" ? "Roll" : "Roll"}
+              <button type="button" className="ctrl-roll is-off" data-testid="roll" disabled>
+                ROLL<small>{myTurn && animating ? "MOVING…" : "NOT YOUR GO"}</small>
               </button>
             )}
             <p className="ctrl-roll-hint">
-              {table.phase === "turn" ? (myTurn ? (table.held ? "You rolled a double — roll again." : "Tap Roll to move.") : `Waiting for ${turnSeat?.name ?? "the next player"}…`) : "Watch the TV."}
+              {table.phase === "turn" ? (myTurn ? (table.held ? "You rolled a double — roll again." : "It's your go — the board's watching on TV.") : `Waiting for ${turnSeat?.name ?? "the next player"}…`) : "Watch the TV."}
             </p>
           </div>
         )}
       </div>
 
+      {/* Latest on the board — the last few log lines, exactly as mocked:
+          the player's coloured initial, their name bold, £ amounts bold. */}
+      <Feed table={table} />
+
       {/* Property deeds, fanned and tucked along the bottom edge. */}
       {owned.length > 0 && (table.phase === "turn" || table.phase === "debt") && !me.out ? (
+        <div className="ctrl-props" data-testid="ctrl-props">
+          <div className="ctrl-props-head">
+            <span>Your properties · {owned.length}</span>
+            <span>{myTurn ? "Tap a card to lift it out" : "Safe while you wait"}</span>
+          </div>
         <div className="ctrl-fan" data-testid="ctrl-fan">
           {owned.map((item, i) => {
             const spread = i - (owned.length - 1) / 2;
@@ -391,13 +413,20 @@ function ControllerBody({
                 style={{ left: `calc(50% + ${spread * 76 - 48}px)`, transform: `rotate(${spread * 5}deg) translateY(${Math.abs(spread) * 5}px)` }}
                 onClick={() => openWallet(item.index)}
               >
-                <span className="ctrl-mini-band" style={{ background: deedBand(item.space) }} />
-                <span className="ctrl-mini-name">{item.space.name}</span>
+                <span className="ctrl-mini-band" style={{ background: deedBand(item.space) }}>
+                  <span className="ctrl-mini-deed-label">TITLE DEED</span>
+                  <span className="ctrl-mini-name">{item.space.name}</span>
+                </span>
                 <span className="ctrl-mini-price"><Cash value={item.space.price} /></span>
-                {item.lot && item.lot.buildings > 0 ? <span className="ctrl-mini-builds">{item.lot.buildings} building{item.lot.buildings === 1 ? "" : "s"}</span> : null}
+                {item.lot && item.lot.buildings > 0 ? (
+                  <span className="ctrl-mini-houses" aria-label={`${item.lot.buildings} building${item.lot.buildings === 1 ? "" : "s"}`}>
+                    {Array.from({ length: Math.min(3, item.lot.buildings) }, (_, h) => <i key={h} />)}
+                  </span>
+                ) : null}
               </button>
             );
           })}
+        </div>
         </div>
       ) : null}
 
@@ -426,6 +455,43 @@ function ControllerBody({
           onClose={() => { press(); setSheet(null); }}
         />
       ) : null}
+    </div>
+  );
+}
+
+// Latest on the board — the last few log lines. The player's coloured
+// initial on the left; their name bold and every £ amount bold, as mocked.
+function Feed({ table }: { table: SavedRoom["table"] }) {
+  // Latest 3 meaningful events, exactly as mocked: every row is a player
+  // action with their coloured initial. System lines ("Waiting for
+  // players.", "Party Chest: …") have no player, so they are left out —
+  // otherwise the row has no avatar. Plain roll lines ("rolled 5.") are
+  // left out too; doubles ("rolled a double — … goes again.") stay.
+  const lines = (table.log ?? []).filter((line) => {
+    const seat = table.seats.find((item) => line.startsWith(item.name));
+    if (!seat) return false;
+    if (/^.+ rolled [\d +]+\.$/.test(line)) return false;
+    return true;
+  }).slice(0, 3);
+  if (lines.length === 0) return null;
+  return (
+    <div className="ctrl-feed" data-testid="ctrl-feed">
+      <p className="ctrl-feed-head">LATEST ON THE BOARD</p>
+      {lines.map((line, i) => {
+        const seat = table.seats.filter((item) => line.startsWith(item.name)).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
+        const name = seat?.name ?? "";
+        const rest = name ? line.slice(name.length) : line;
+        const tokens = rest.split(/(£[\d,]+|\$[\d,]+)/g);
+        return (
+          <p key={`${i}:${line}`} className="ctrl-feed-row">
+            {seat ? <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i> : null}
+            <span>
+              {name ? <b>{name}</b> : null}
+              {tokens.map((token, j) => (token.startsWith("£") || token.startsWith("$") ? <b key={j}>{token.replace("$", "£")}</b> : <span key={j}>{token}</span>))}
+            </span>
+          </p>
+        );
+      })}
     </div>
   );
 }

@@ -96,6 +96,12 @@ export function TableScreen({
   // Revisions only ever go up (a fresh match keeps counting), so unlike
   // the roll guard this one never needs resetting.
   const maxRev = useRef(0);
+  // Pinch to zoom on the board (temporary only): two fingers on the board,
+  // spread them to zoom in and look closer, let go and it eases back to
+  // normal with a soft-close feel. Attached to the board slot once the
+  // room has loaded (see the effect below); the transform is applied to
+  // the board itself.
+  const boardSlotRef = useRef<HTMLDivElement | null>(null);
   const applyRoom = (incoming: SavedRoom | null) => {
     if (!incoming) return;
     const incomingRev = incoming.table.rev ?? 0;
@@ -152,6 +158,73 @@ export function TableScreen({
     ? room.table
     : (view.table ?? room?.table ?? null);
   const chest = table?.chest ?? null;
+  // Pinch to zoom on the board, temporary only. Two fingers on the board:
+  // spread them (fingers start close, then widen) to zoom in and look
+  // closer. The moment you let go it pings back to normal size. The
+  // return is a soft close, not a slingshot — a gentle, damped ease-back
+  // with no snap and no bounce. Single-finger taps are untouched, so
+  // tapping, rolling, buying and building all work exactly as before.
+  // Native listeners (not React props) so the move handler can be
+  // non-passive and stop the browser's own pinch-zoom while pinching.
+  // Deps on table.phase (not []): the board slot only renders once the
+  // room has loaded and the phase is not lobby/over, so an empty-deps
+  // effect runs before the slot exists and never attaches. Re-running on
+  // phase change re-attaches when the board appears; polls do not change
+  // the phase, so a pinch in progress is never interrupted by a poll.
+  useEffect(() => {
+    const slot = boardSlotRef.current;
+    if (!slot) return;
+    let pinch: { d0: number; ox: number; oy: number } | null = null;
+    const dist = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const track = () => slot.querySelector<HTMLElement>('[data-testid="board"]');
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length !== 2) return;
+      const el = track();
+      if (!el) return;
+      const a = e.touches[0];
+      const b = e.touches[1];
+      if (!a || !b) return;
+      const rect = el.getBoundingClientRect();
+      const mx = (a.clientX + b.clientX) / 2;
+      const my = (a.clientY + b.clientY) / 2;
+      pinch = {
+        d0: dist(a, b),
+        ox: ((mx - rect.left) / rect.width) * 100,
+        oy: ((my - rect.top) / rect.height) * 100,
+      };
+      el.style.transition = "none";
+      el.style.transformOrigin = `${pinch.ox}% ${pinch.oy}%`;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || !pinch) return;
+      const el = track();
+      if (!el) return;
+      e.preventDefault();
+      const a = e.touches[0];
+      const b = e.touches[1];
+      if (!a || !b) return;
+      const scale = Math.min(2.5, Math.max(1, dist(a, b) / pinch.d0));
+      el.style.transform = `scale(${scale})`;
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (!pinch || e.touches.length >= 2) return;
+      pinch = null;
+      const el = track();
+      if (!el) return;
+      el.style.transition = "transform 450ms cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.transform = "scale(1)";
+    };
+    slot.addEventListener("touchstart", onStart, { passive: true });
+    slot.addEventListener("touchmove", onMove, { passive: false });
+    slot.addEventListener("touchend", onEnd, { passive: true });
+    slot.addEventListener("touchcancel", onEnd, { passive: true });
+    return () => {
+      slot.removeEventListener("touchstart", onStart);
+      slot.removeEventListener("touchmove", onMove);
+      slot.removeEventListener("touchend", onEnd);
+      slot.removeEventListener("touchcancel", onEnd);
+    };
+  }, [table?.phase]);
   useEffect(() => {
     const mode = table && table.phase !== "lobby" && table.phase !== "over" ? "board" : "";
     document.body.dataset.mode = mode;
@@ -191,7 +264,7 @@ export function TableScreen({
     // Landing on Auction opens the auction desk with no announcement.
     if (/opens the auction|chooses someone to trade with/.test(spoken)) return;
     // No announcement for dice rolls — the die itself shows the number.
-    if (/^.+ rolled [\d +]+\.$/.test(spoken) || /rolls again\.$/.test(spoken)) return;
+    if (/^.+ rolled [\d +]+\.$/.test(spoken) || /rolls again\.$/.test(spoken) || /rolled a double/.test(spoken)) return;
     setSpeakUntil(Date.now() + (room && announcerFor(spoken, room.table) ? 3500 : 2500));
   }, [spoken]);
   // Remember the two properties on offer while the auction is at the
@@ -318,7 +391,7 @@ export function TableScreen({
             pickIds={room.table.phase === "auction" && room.table.auction?.step === "who" ? room.table.seats.filter((seat) => seat.id !== room.table.auction?.landerId && !seat.out && seat.jail <= 0 && propertyCount(room.table, seat.id) > 0).map((seat) => seat.id) : []}
             onPickSeat={(id) => { if (me && room.table.auction?.step === "who" && room.table.auction.landerId === me.id) void send({ type: "auctionWho", playerId: id }); }}
           />
-          <div className="board-slot">
+          <div className="board-slot" ref={boardSlotRef}>
             {!view.animating && table.phase === "chest" && chest ? (
               <ChestPlay
                 room={room}
@@ -361,9 +434,9 @@ export function TableScreen({
                     />
                   </Suspense>
                 ) : null}
-                {view.animating || room.table.phase === "auction" ? null : <BankBubble table={room.table} />}
+                {view.animating || room.table.phase === "auction" ? null : <BankBubble table={table} />}
                 <Tiles
-                  room={room}
+                  room={{ ...room, table }}
                   positions={view.positions}
                   flyingId={view.fly?.seatId ?? null}
                   pulse={new Set(view.animating ? [] : room.table.phase === "card" ? cardTargets(room.table) : room.table.phase === "auction" && room.table.auction ? auctionPulse(room.table) : me ? buildChoices(room.table, me.id) : [])}
@@ -398,7 +471,7 @@ export function TableScreen({
                   }}
                 />
                 {view.fly ? <FlyToken fly={view.fly} /> : null}
-                {view.animating || room.table.phase === "auction" ? null : <SpaceBubble table={room.table} />}
+                {view.animating || room.table.phase === "auction" ? null : <SpaceBubble table={table} />}
                 {view.animating || cardHold || room.table.phase === "auction" ? null : (
                   <FloatCard
                     room={{ ...room, table }}
@@ -672,7 +745,6 @@ function BoardLife() {
 
 export function WorthChart({ seats }: { seats: Seat[] }) {
   const series = seats.map((seat) => (seat.worthLog?.length ? seat.worthLog : [0]));
-  const notes = seats.map((seat) => seat.worthNote ?? []);
   const width = 320;
   const height = 88;
   const pad = 6;
@@ -683,41 +755,16 @@ export function WorthChart({ seats }: { seats: Seat[] }) {
   const span = max - min || 1;
   const x = (index: number) => (len === 1 ? width / 2 : pad + (index / (len - 1)) * (width - pad * 2));
   const y = (value: number) => height - pad - ((value - min) / span) * (height - pad * 2);
-  // Big spikes: a jump of at least £250 between rounds. At most three
-  // bubbles per player, the biggest jumps, so the graph stays readable.
-  // Each bubble carries the note recorded for that round.
-  // The line draws slowly enough to follow (about 0.15s per round,
-  // at least 3s, at most 8s) so you can see what happened across the game.
+  // No speech bubbles on the graph — just the lines. The line draws slowly
+  // enough to follow (about 0.15s per round, at least 3s, at most 8s) so
+  // you can see what happened across the game.
   const drawSeconds = Math.min(8, 3 + len * 0.15);
-  const spikes = series.flatMap((row, seatIndex) => {
-    const jumps = row.map((value, index) => ({ index, jump: index === 0 ? 0 : value - row[index - 1]! })).filter((item) => Math.abs(item.jump) >= 250 && (notes[seatIndex]?.[item.index] ?? "") !== "");
-    jumps.sort((a, b) => Math.abs(b.jump) - Math.abs(a.jump));
-    return jumps.slice(0, 3).map((item) => ({ seatIndex, index: item.index, note: notes[seatIndex]?.[item.index] ?? "" }));
-  });
   return (
     <div className="worth-wrap">
       <svg className="worth-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Net worth each round">
         {series.map((row, index) => (
           <polyline key={seats[index]?.id ?? index} className="worth-line" pathLength={1} fill="none" stroke={seats[index]?.hue ?? "#fff"} strokeWidth="3" strokeLinejoin="round" style={{ animationDuration: `${drawSeconds}s` }} points={row.map((value, point) => `${x(point)},${y(value)}`).join(" ")} />
         ))}
-        {spikes.map((spike) => {
-          const value = series[spike.seatIndex]?.[spike.index] ?? 0;
-          const px = x(spike.index);
-          const py = y(value);
-          const text = spike.note;
-          const bubbleW = Math.min(200, Math.max(60, text.length * 5.2 + 14));
-          const bubbleH = 18;
-          const above = py > 30;
-          const bx = Math.max(4, Math.min(width - bubbleW - 4, px - bubbleW / 2));
-          const by = above ? py - bubbleH - 8 : py + 10;
-          const delay = len <= 1 ? 0 : (spike.index / (len - 1)) * drawSeconds;
-          return (
-            <g key={`${spike.seatIndex}-${spike.index}`} className="worth-spike" style={{ animationDelay: `${delay}s` }}>
-              <rect x={bx} y={by} width={bubbleW} height={bubbleH} rx={8} fill="#ffd9b3" stroke="#e8a06a" strokeWidth="1" />
-              <text x={bx + bubbleW / 2} y={by + 12.5} textAnchor="middle" fontSize="9" fill="#5b3a1e">{text.length > 38 ? `${text.slice(0, 37)}…` : text}</text>
-            </g>
-          );
-        })}
       </svg>
     </div>
   );
@@ -983,10 +1030,10 @@ function Deeds({
     <div className="deeds">
       {confirmItem && confirm ? (
         <div className="deed">
-          <span>Sell {confirmItem.space.name}{confirm.kind === "sellBuilding" ? " property" : ""} for <Cash value={confirmPrice} />?</span>
+          <span>{confirm.kind === "sellBuilding" ? <>Sell a building on {confirmItem.space.name}</> : <>Sell {confirmItem.space.name}</>} for <Cash value={confirmPrice} />?</span>
           <span className="row">
             <button type="button" className="primary" data-testid="sell-confirm" disabled={busy} onClick={() => { press(); onSend({ type: confirm.kind, space: confirm.index }); setConfirm(null); }}>Confirm</button>
-            <button type="button" className="ghost" data-testid="sell-cancel" onClick={() => { press(); setConfirm(null); }}>Cancel</button>
+            <button type="button" className="ghost" data-testid="sell-cancel" onClick={() => { press(); setConfirm(null); }}>Close</button>
           </span>
         </div>
       ) : null}
@@ -998,9 +1045,9 @@ function Deeds({
               <button type="button" className="ghost" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: item.index }); }}>Build</button>
             ) : null}
             {item.space.kind === "city" && (item.lot?.buildings ?? 0) > 0 ? (
-              <button type="button" className="ghost" disabled={busy} onClick={() => { press(); setConfirm({ index: item.index, kind: "sellBuilding" }); }}>Sell property</button>
+              <button type="button" className="ghost" disabled={busy} onClick={() => { press(); setConfirm({ index: item.index, kind: "sellBuilding" }); }}>Sell building</button>
             ) : null}
-            <button type="button" className="ghost" disabled={busy} onClick={() => { press(); setConfirm({ index: item.index, kind: "sell" }); }}>Sell</button>
+            <button type="button" className="ghost" disabled={busy} onClick={() => { press(); setConfirm({ index: item.index, kind: "sell" }); }}>Sell property</button>
           </span>
         </div>
       ))}
@@ -1165,7 +1212,7 @@ function randomFlick(): Flick {
   return { x: Math.cos(angle) * power, y: Math.sin(angle) * power, seed: Math.floor(Math.random() * 1_000_000_000) };
 }
 
-export function useBoardView(server: Table | null): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; dieFace2: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null; fly: { seatId: string; from: number; to: number; p: number; hue: string } | null } {
+export function useBoardView(server: Table | null, silent = false): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; dieFace2: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null; fly: { seatId: string; from: number; to: number; p: number; hue: string } | null } {
   const [table, setTable] = useState<Table | null>(null);
   const [tumbling, setTumbling] = useState(false);
   const [animating, setAnimating] = useState(false);
@@ -1182,6 +1229,22 @@ export function useBoardView(server: Table | null): { table: Table | null; tumbl
 
   useEffect(() => {
     if (!server) return;
+    // Play Again starts a fresh game: the server resets rolls to 0 and
+    // clears the move list, but this hook's seen counter still holds the
+    // old game's last move number. Without a reset, every move in the new
+    // game has n <= seen and is filtered out of pendingMoves, so the token
+    // teleports instead of hopping and the die never shows the roll.
+    // Rolls only ever go backwards on a restart, so that is the signal.
+    if (current.current && server.rolls < seen.current) {
+      current.current = server;
+      seen.current = 0;
+      queue.current = [];
+      setTable(server);
+      setDieFace(server.die);
+      setDieFace2(server.die2 ?? null);
+      setPositions(Object.fromEntries(server.seats.map((seat) => [seat.id, seat.pos])));
+      return;
+    }
     if (!current.current) {
       const last = server.moves?.at(-1);
       if (last && server.phase !== "lobby") {
@@ -1250,14 +1313,14 @@ export function useBoardView(server: Table | null): { table: Table | null; tumbl
             }
             if (DICE_3D && move.flick && move.die >= 1 && move.die <= 6) {
               setToss({ die: move.die, flick: move.flick });
-              sfx("roll");
+              if (!silent) sfx("roll");
               await wait(THROW_MS);
               setToss(null);
               setDieFace(move.die);
               await wait(200);
             } else {
               setTumbling(true);
-              sfx("roll");
+              if (!silent) sfx("roll");
               await wait(1000);
               setTumbling(false);
               // Two dice: the move carries both faces. One die: a real 1-6
@@ -1272,7 +1335,7 @@ export function useBoardView(server: Table | null): { table: Table | null; tumbl
             for (let step = 1; step <= move.die; step += 1) {
               const pos = (move.from + step) % SPACES.length;
               setPositions((map) => ({ ...map, [move.seatId]: pos }));
-              sfx("hop");
+              if (!silent) sfx("hop");
               await wait(250);
             }
             if (((move.from + move.die) % SPACES.length) !== move.to) {
@@ -1311,8 +1374,8 @@ function pendingMoves(prev: Table | null, next: Table, seenN: number): Move[] {
 }
 
 /** Text-only announcements (no picture) pop up as a speech bubble from the
- *  property or space the player landed on, then disappear. Announcements
- *  with a picture stay as the central BankBubble. */
+ *  dome of the bank in the middle of the board, like a voice from within.
+ *  Announcements with a picture stay as the central BankBubble. */
 export function SpaceBubble({ table }: { table: Table }) {
   const [line, setLine] = useState("");
   const seen = useRef("");
@@ -1323,7 +1386,7 @@ export function SpaceBubble({ table }: { table: Table }) {
     // Same suppressions as the BankBubble: no bubble for the auction open,
     // and none for dice rolls.
     if (/opens the auction|chooses someone to trade with/.test(latest)) { setLine(""); return; }
-    if (/^.+ rolled [\d +]+\.$/.test(latest) || /rolls again\.$/.test(latest)) { setLine(""); return; }
+    if (/^.+ rolled [\d +]+\.$/.test(latest) || /rolls again\.$/.test(latest) || /rolled a double/.test(latest)) { setLine(""); return; }
     if (/goes first|Waiting for players/.test(latest)) { setLine(""); return; }
     // Picture announcements stay central — only text-only ones bubble here.
     if (announcerFor(latest, table)) { setLine(""); return; }
@@ -1332,20 +1395,16 @@ export function SpaceBubble({ table }: { table: Table }) {
     return () => window.clearTimeout(timer);
   }, [latest]);
   if (!line) return null;
-  // Anchor to the space the player in the announcement landed on: the
-  // first named player in the line, else the player whose turn it is.
-  const named = table.seats.find((seat) => line.includes(seat.name));
-  const anchor = named ?? table.seats[table.turn] ?? table.seats[0];
-  const pos = anchor ? (anchor.pos ?? 0) : 0;
-  const cell = spotCell(pos);
-  const x = ((cell.column - 0.5) / 9) * 100;
-  const y = ((cell.row - 0.5) / 9) * 100;
-  const left = Math.max(14, Math.min(86, x));
-  // Tiles near the top get the bubble below them (tail pointing up);
-  // everywhere else it sits above the tile (tail pointing down).
-  const below = y < 50;
+  // The bubble pops out of the dome of the bank in the middle of the
+  // board, like a voice from within — left, right or centre in different
+  // places, so it never sits in the same spot twice in a row. The slot is
+  // picked from the announcement itself, so it stays put while the bubble
+  // is showing. The tail points down toward the dome.
+  const slot = [...line].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 3;
+  const left = [28, 50, 72][slot] ?? 50;
+  const top = 38;
   return (
-    <div className={`space-bubble${below ? " is-below" : ""}`} data-testid="space-bubble" style={{ left: `${left}%`, top: `${y}%` }}>
+    <div className="space-bubble" data-testid="space-bubble" style={{ left: `${left}%`, top: `${top}%` }}>
       <FitLine title={fortuneTitle(line)}>{colorNames(line, table.seats)}</FitLine>
     </div>
   );
@@ -1364,7 +1423,7 @@ export function BankBubble({ table }: { table: Table }) {
       return;
     }
     // No announcement for dice rolls — the die itself shows the number.
-    if (/^.+ rolled [\d +]+\.$/.test(latest) || /rolls again\.$/.test(latest)) {
+    if (/^.+ rolled [\d +]+\.$/.test(latest) || /rolls again\.$/.test(latest) || /rolled a double/.test(latest)) {
       setLine("");
       return;
     }
@@ -1437,8 +1496,8 @@ const SOLD_BOX = {
 
 function announcerFor(line: string, table: Table): { src: string; sold?: { color: string; box: { x: number; y: number; w: number; h: number } } } | null {
   const file = (name: string) => `/announcer/${name}.webp`;
-  if (line.includes("buys property on ")) {
-    const name = line.slice(line.indexOf("buys property on ") + "buys property on ".length).replace(/\.$/, "");
+  if (line.includes("built a house on ")) {
+    const name = line.slice(line.indexOf("built a house on ") + "built a house on ".length).split(" — ")[0] ?? "";
     const index = SPACES.findIndex((space) => space.name === name);
     const space = SPACES[index];
     const count = table.lots[index]?.buildings ?? 1;
@@ -1611,6 +1670,11 @@ function Deal({
   const built = space.kind === "city" ? (lot?.buildings ?? 0) * space.build : 0;
   const sell = saleValue(space.price + built);
   const canBuild = mine && room.table.phase === "turn" && space.kind === "city" && (lot?.buildings ?? 0) < 3 && (me?.cash ?? 0) >= space.build;
+  // Selling asks for the price first: tap Sell, see what you will get,
+  // then Close or Confirm. Nothing is sold until Confirm is tapped.
+  const [sellConfirm, setSellConfirm] = useState(false);
+  const hasBuildings = space.kind === "city" && (lot?.buildings ?? 0) > 0;
+  const sellConfirmPrice = hasBuildings ? Math.floor(space.build * 0.8) : sell;
   return (
     <div className="deal" data-testid="space-detail">
       <header style={{ background: space.kind === "city" ? GROUP_INK[space.group] : "#1c1424" }}>{space.name}</header>
@@ -1636,10 +1700,18 @@ function Deal({
             {(me?.cash ?? 0) >= space.price ? <button type="button" className="btn-buy" data-testid="buy" disabled={busy} onClick={() => { press(); onSend({ type: "buy" }); }}>Buy</button> : null}
           </>
         ) : mine && room.table.phase === "turn" ? (
-          <>
-            <button type="button" className="btn-pass" disabled={busy} onClick={() => { press(); onSend(space.kind === "city" && (lot?.buildings ?? 0) > 0 ? { type: "sellBuilding", space: index } : { type: "sell", space: index }); }}>Sell</button>
-            {canBuild ? <button type="button" className="btn-buy" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: index }); }}>Build</button> : <button type="button" className="btn-pass" onClick={() => { press(); onClose(); }}>Close</button>}
-          </>
+          sellConfirm ? (
+            <>
+              <span style={{ gridColumn: "1 / -1", textAlign: "center" }}>{hasBuildings ? <>Sell a building on {space.name}</> : <>Sell {space.name}</>} for <Cash value={sellConfirmPrice} />?</span>
+              <button type="button" className="btn-buy" data-testid="deal-sell-confirm" disabled={busy} onClick={() => { press(); onSend(hasBuildings ? { type: "sellBuilding", space: index } : { type: "sell", space: index }); setSellConfirm(false); }}>Confirm</button>
+              <button type="button" className="btn-pass" data-testid="deal-sell-cancel" onClick={() => { press(); setSellConfirm(false); }}>Close</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="btn-pass" disabled={busy} onClick={() => { press(); setSellConfirm(true); }}>Sell</button>
+              {canBuild ? <button type="button" className="btn-buy" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: index }); }}>Build</button> : <button type="button" className="btn-pass" onClick={() => { press(); onClose(); }}>Close</button>}
+            </>
+          )
         ) : (
           <button type="button" className="btn-pass" onClick={() => { press(); onClose(); }}>Close</button>
         )}

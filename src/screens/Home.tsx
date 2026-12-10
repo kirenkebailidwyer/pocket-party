@@ -193,7 +193,7 @@ export function Home({
             className="menu-btn"
             data-testid={panel === "single" ? "play-bots" : "create-game"}
             disabled={busy !== ""}
-            onClick={() => { press(); void create(panel === "single"); }}
+            onClick={() => { press(); void create(false); }}
           >
             {busy !== "" ? "Opening…" : panel === "single" ? "Play" : "Create game"}
           </button>

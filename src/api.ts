@@ -35,6 +35,26 @@ function post<T>(path: string, body: unknown): Promise<T> {
   });
 }
 
+// Chest score submissions are idempotent server-side (one stored score
+// per room/chest/player, keyed by player), so a failed attempt is safe
+// to retry: a retry after a lost response just overwrites the same
+// score. Up to 3 attempts, ~500ms apart. A 4xx is the server saying no,
+// so it fails straight away, and if every attempt fails the error still
+// surfaces to the caller.
+async function postWithRetry<T>(path: string, body: unknown, attempts = 3): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      return await post<T>(path, body);
+    } catch (error) {
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500) throw error;
+      lastError = error;
+      if (attempt + 1 < attempts) await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+  throw lastError;
+}
+
 export function fetchBoard(board: BoardId, period: "all" | "today"): Promise<BoardResponse> {
   return request(`/api/leaderboard?board=${board}&period=${period}`);
 }
@@ -74,7 +94,7 @@ export function actTable(code: string, playerId: string, command: Command): Prom
 }
 
 export function submitChestScore(code: string, playerId: string, outcome: { native: number; text: string }): Promise<TableResponse> {
-  return post("/api/rooms", { action: "score", code, playerId, native: outcome.native, text: outcome.text });
+  return postWithRetry("/api/rooms", { action: "score", code, playerId, native: outcome.native, text: outcome.text });
 }
 
 export function startRoom(code: string, playerId: string, rounds: RoundCount, pick: PickMode, difficulty: Difficulty): Promise<RoomResponse> {
@@ -95,7 +115,7 @@ export function submitRoomScore(
   round: number,
   outcome: { native: number; text: string; better: "lower" | "higher" },
 ): Promise<RoomResponse> {
-  return post("/api/rooms", {
+  return postWithRetry("/api/rooms", {
     action: "score",
     code,
     playerId,

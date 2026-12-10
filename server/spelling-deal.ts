@@ -17,9 +17,12 @@ export function noteSpellingReport(table: Table, playerId: string, seen: unknown
 export async function ensureSpellingDeck(table: Table): Promise<void> {
   const chest = table.chest;
   if (!chest || chest.game !== "spelling" || chest.questions?.length) return;
-  const humans = table.seats.filter((seat) => !seat.out && !seat.bot);
+  // Deal with whatever reports have arrived: a human who never reported
+  // their seen word IDs is treated as having seen nothing, instead of
+  // stalling the chest for everyone. A missed report only risks
+  // repeating a word for that player — pickQuizDeck already handles
+  // wrapping/repeats.
   const reports = chest.quizReports ?? {};
-  if (humans.some((seat) => !Object.prototype.hasOwnProperty.call(reports, seat.id))) return;
   const seen = new Set<string>(table.spellingSeen ?? []);
   for (const list of Object.values(reports)) for (const id of list) seen.add(id);
   const dealt = pickQuizDeck(words, [...seen], [], QUIZ_DECK, mulberry32(chest.seed || 1));

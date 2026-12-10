@@ -832,6 +832,12 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   border-bottom-color: #07040c;
   box-shadow: 8px 16px 22px rgba(0, 0, 0, 0.42), 0 10px 12px rgba(2, 16, 22, 0.35);
   background: url(/board-centre.webp) center / cover no-repeat;
+  transition: opacity 450ms ease;
+}
+/* Play Again reset: the board fades out while the old game is swapped
+ * for the fresh table, then fades back in — tokens never snap to Start. */
+.track.board-reset {
+  opacity: 0;
 }
 .logo {
   position: absolute;
@@ -1095,13 +1101,13 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   position: absolute;
   z-index: 6;
   transform: translate(-50%, calc(-100% - 10px));
-  width: 52%;
-  max-width: 200px;
+  width: 38%;
+  max-width: 150px;
   box-sizing: border-box;
-  padding: 8px 10px;
+  padding: 5px 7px;
   background: #fffdf6;
   border: 2px solid #1c1424;
-  border-radius: 12px;
+  border-radius: 10px;
   box-shadow: 0 4px 10px rgba(20, 16, 28, 0.25);
   pointer-events: none;
   animation: space-bubble-in 200ms ease;
@@ -1110,9 +1116,9 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -9px;
-  width: 14px;
-  height: 14px;
+  bottom: -7px;
+  width: 11px;
+  height: 11px;
   background: #fffdf6;
   border-right: 2px solid #1c1424;
   border-bottom: 2px solid #1c1424;
@@ -1121,13 +1127,13 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .space-bubble.is-below { transform: translate(-50%, 10px); }
 .space-bubble.is-below::after {
   bottom: auto;
-  top: -9px;
+  top: -7px;
   border-right: none;
   border-bottom: none;
   border-left: 2px solid #1c1424;
   border-top: 2px solid #1c1424;
 }
-.space-bubble .bubble { background: transparent; border: none; box-shadow: none; padding: 0; }
+.space-bubble .bubble { background: transparent; border: none; box-shadow: none; padding: 0; line-height: 1.25; }
 @keyframes space-bubble-in { from { opacity: 0; scale: 0.92; } to { opacity: 1; scale: 1; } }
 .announce, .announce * { color: #141414 !important; }
 /* All announcements — the text-only dome bubbles and the picture

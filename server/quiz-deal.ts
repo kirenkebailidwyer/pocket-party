@@ -17,9 +17,12 @@ export function noteQuizReport(table: Table, playerId: string, seen: unknown): v
 export async function ensureQuizDeck(table: Table): Promise<void> {
   const chest = table.chest;
   if (!chest || chest.game !== "quiz" || chest.questions?.length) return;
-  const humans = table.seats.filter((seat) => !seat.out && !seat.bot);
+  // Deal with whatever reports have arrived: a human who never reported
+  // their seen question IDs is treated as having seen nothing, instead
+  // of stalling the chest for everyone. A missed report only risks
+  // repeating a question for that player — pickQuizDeck already handles
+  // wrapping/repeats.
   const reports = chest.quizReports ?? {};
-  if (humans.some((seat) => !Object.prototype.hasOwnProperty.call(reports, seat.id))) return;
   const seen = new Set<string>(table.quizSeen ?? []);
   for (const list of Object.values(reports)) for (const id of list) seen.add(id);
   const fresh = await loadFreshQuestions();

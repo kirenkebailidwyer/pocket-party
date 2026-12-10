@@ -413,7 +413,7 @@ export function TableScreen({
                 }}
               />
             ) : (
-              <div className="track" data-testid="board">
+              <div className={view.resetting ? "track board-reset" : "track"} data-testid="board">
                 {!view.animating && room.table.phase === "auction" && room.table.auction ? <AuctionWindow room={room} /> : null}
                 {swapAnim ? <SwapAnim left={swapAnim.left} right={swapAnim.right} /> : null}
                 {room.table.phase === "auction" || (DICE_3D && view.toss) ? null : room.table.settings.twoDice ? (
@@ -1198,6 +1198,17 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+// A game that ends WITHOUT a token move — e.g. a Party Chest award pushing
+// a player to the goal, or a resignation — has no move animation to wait
+// for, so the end screen would jump in on the next poll and kill the
+// tension. Hold the pre-end screen for a beat first, so the player sees
+// the chest results (or the resignation) before the finish screen appears.
+// Endings after a move need no hold: the move animation itself is the wait.
+const END_HOLD_MS = 2500;
+
+// Play Again reset fade: half out, swap the table, half back in.
+const RESET_FADE_MS = 450;
+
 function viewKey(table: Table): string {
   const auction = table.auction;
   const auctionKey = auction ? `${auction.step}:${auction.partnerId}:${auction.pick}:${auction.landerSpace}:${auction.partnerSpace}` : "";
@@ -1212,10 +1223,11 @@ function randomFlick(): Flick {
   return { x: Math.cos(angle) * power, y: Math.sin(angle) * power, seed: Math.floor(Math.random() * 1_000_000_000) };
 }
 
-export function useBoardView(server: Table | null, silent = false): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; dieFace2: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null; fly: { seatId: string; from: number; to: number; p: number; hue: string } | null } {
+export function useBoardView(server: Table | null, silent = false): { table: Table | null; tumbling: boolean; animating: boolean; dieFace: number | null; dieFace2: number | null; positions: Record<string, number>; toss: { die: number; flick: Flick } | null; fly: { seatId: string; from: number; to: number; p: number; hue: string } | null; resetting: boolean } {
   const [table, setTable] = useState<Table | null>(null);
   const [tumbling, setTumbling] = useState(false);
   const [animating, setAnimating] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [dieFace, setDieFace] = useState<number | null>(null);
   const [dieFace2, setDieFace2] = useState<number | null>(null);
   const [toss, setToss] = useState<{ die: number; flick: Flick } | null>(null);
@@ -1234,15 +1246,35 @@ export function useBoardView(server: Table | null, silent = false): { table: Tab
     // old game's last move number. Without a reset, every move in the new
     // game has n <= seen and is filtered out of pendingMoves, so the token
     // teleports instead of hopping and the die never shows the roll.
-    // Rolls only ever go backwards on a restart, so that is the signal.
-    if (current.current && server.rolls < seen.current) {
+    // Rolls only ever go backwards on a restart, so that is the signal —
+    // except a game that ends before anyone rolls (a resignation on turn
+    // one): rolls is 0 in both games, so that restart is recognised by
+    // the view still showing "over" while the server is already a fresh
+    // turn game with 0 rolls. That transition only ever happens on
+    // Play Again.
+    const restarted = current.current && (server.rolls < seen.current || (current.current.phase === "over" && server.phase === "turn" && server.rolls === 0));
+    if (restarted) {
       current.current = server;
       seen.current = 0;
       queue.current = [];
-      setTable(server);
-      setDieFace(server.die);
-      setDieFace2(server.die2 ?? null);
-      setPositions(Object.fromEntries(server.seats.map((seat) => [seat.id, seat.pos])));
+      // Play Again: fade the old board out, swap in the fresh table, fade
+      // back in — the tokens glide home instead of snapping to Start.
+      // current/seen are already reset above, so the 1s polls during the
+      // fade see rolls (0) >= seen (0) and never re-trigger this branch.
+      // animating stays on for the whole fade so the bubbles stay hidden
+      // and the player bar holds while the board resets.
+      setAnimating(true);
+      setResetting(true);
+      void (async () => {
+        await wait(RESET_FADE_MS);
+        setTable(server);
+        setDieFace(server.die);
+        setDieFace2(server.die2 ?? null);
+        setPositions(Object.fromEntries(server.seats.map((seat) => [seat.id, seat.pos])));
+        await wait(RESET_FADE_MS);
+        setResetting(false);
+        setAnimating(false);
+      })();
       return;
     }
     if (!current.current) {
@@ -1287,7 +1319,12 @@ export function useBoardView(server: Table | null, silent = false): { table: Tab
           const next = queue.current.shift();
           if (!next) break;
           const moves = pendingMoves(current.current, next, seen.current);
+          // Did a move animation play for this transition? A no-move
+          // ending (chest award, resignation) has none, so it gets the
+          // end hold instead — see END_HOLD_MS.
+          let playedMove = false;
           for (const move of moves) {
+            playedMove = true;
             // A Fortune travel flies straight to the square — no hopping
             // round the board. Straight line, an arc (bigger at the top),
             // fastest in the middle, slowing as it lands, with a shadow
@@ -1344,6 +1381,10 @@ export function useBoardView(server: Table | null, silent = false): { table: Tab
             }
             seen.current = move.n;
           }
+          // Only on the transition INTO "over": while the hold runs, the
+          // 1s polls queue the same "over" table again, and each duplicate
+          // must not add another hold of its own.
+          if (next.phase === "over" && !playedMove && current.current?.phase !== "over") await wait(END_HOLD_MS);
           current.current = next;
           setTable(next);
           setDieFace(next.die);
@@ -1358,7 +1399,7 @@ export function useBoardView(server: Table | null, silent = false): { table: Tab
     }
   }, [key, server]);
 
-  return { table, tumbling, animating, dieFace, dieFace2, positions, toss, fly };
+  return { table, tumbling, animating, dieFace, dieFace2, positions, toss, fly, resetting };
 }
 
 function pendingMoves(prev: Table | null, next: Table, seenN: number): Move[] {
@@ -1380,6 +1421,15 @@ export function SpaceBubble({ table }: { table: Table }) {
   const [line, setLine] = useState("");
   const seen = useRef("");
   const latest = table.log[0] ?? "";
+  // Play Again starts a fresh game: clear any bubble left over from the
+  // old game so its last line can't linger, and the new game's first
+  // announcement shows cleanly.
+  useEffect(() => {
+    if (table.rolls === 0 && table.phase === "turn") {
+      seen.current = "";
+      setLine("");
+    }
+  }, [table.rolls, table.phase]);
   useEffect(() => {
     if (!latest || latest === seen.current) return;
     seen.current = latest;
@@ -1405,7 +1455,7 @@ export function SpaceBubble({ table }: { table: Table }) {
   const top = 38;
   return (
     <div className="space-bubble" data-testid="space-bubble" style={{ left: `${left}%`, top: `${top}%` }}>
-      <FitLine title={fortuneTitle(line)}>{colorNames(line, table.seats)}</FitLine>
+      <FitLine title={fortuneTitle(line)} startSize={16}>{colorNames(line, table.seats)}</FitLine>
     </div>
   );
 }
@@ -1414,6 +1464,15 @@ export function BankBubble({ table }: { table: Table }) {
   const [line, setLine] = useState("");
   const seen = useRef("");
   const latest = table.log[0] ?? "";
+  // Play Again starts a fresh game: clear any bubble left over from the
+  // old game so its last line can't linger, and the new game's first
+  // announcement shows cleanly.
+  useEffect(() => {
+    if (table.rolls === 0 && table.phase === "turn") {
+      seen.current = "";
+      setLine("");
+    }
+  }, [table.rolls, table.phase]);
   useEffect(() => {
     if (!latest || latest === seen.current) return;
     seen.current = latest;
@@ -1457,14 +1516,18 @@ export function BankBubble({ table }: { table: Table }) {
   );
 }
 
-function FitLine({ children, title }: { children: ReactNode; title?: string | null }) {
+function FitLine({ children, title, startSize = 23 }: { children: ReactNode; title?: string | null; startSize?: number }) {
   const box = useRef<HTMLParagraphElement>(null);
   const text = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const frame = box.current;
     const line = text.current;
     if (!frame || !line) return;
-    let size = 23;
+    // Start at startSize and only shrink while the text overflows its
+    // frame. The dome (SpaceBubble) frame is auto-height so it never
+    // shrinks — it must start small (16). The picture BankBubble keeps
+    // the 23 default.
+    let size = startSize;
     line.style.fontSize = `${size}px`;
     while (size > 11 && (line.scrollHeight > frame.clientHeight + 1 || line.scrollWidth > frame.clientWidth + 1)) {
       size -= 1;

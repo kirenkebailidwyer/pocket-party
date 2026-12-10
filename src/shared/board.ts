@@ -440,11 +440,11 @@ export function buildChoices(table: Table, seatId: string): number[] {
 }
 
 export function apply(table: Table, playerId: string, command: Command, now: number, rng: Rng, roll: () => number = () => 1 + Math.floor(rng() * 6)): void {
-  if (command.type === "again") return again(table, playerId, now, rng);
+  if (command.type === "again") return again(table, playerId, now);
   if (table.phase === "over" && command.type !== "forfeit") throw new BoardError("This game is over.");
   if (command.type === "settings") return settings(table, playerId, command);
   if (command.type === "color") return pickColor(table, playerId, command.hue);
-  if (command.type === "start") return start(table, playerId, now, rng);
+  if (command.type === "start") return start(table, playerId, now);
   if (command.type === "react") return reactTo(table, playerId, command.text, now);
   if (command.type === "chat") return chatTo(table, playerId, command.text, now);
   if (command.type === "forfeit") return forfeit(table, playerId, now);
@@ -638,30 +638,27 @@ function cashFloor(table: Table): number {
   return table.settings.floor ?? Number.NEGATIVE_INFINITY;
 }
 
-function start(table: Table, playerId: string, now: number, rng: Rng): void {
+function start(table: Table, playerId: string, now: number): void {
   if (table.phase !== "lobby") throw new BoardError("The game already started.");
   if (playerId !== table.hostId) throw new BoardError("Only the host can start.");
   if (table.seats.length < 2) throw new BoardError("Wait for at least 2 players.");
-  freshMatch(table, now, rng);
+  freshMatch(table, now);
 }
 
-function again(table: Table, playerId: string, now: number, rng: Rng): void {
+function again(table: Table, playerId: string, now: number): void {
   // A TV host screen has no seat, but it may play again from the TV.
   if (!byId(table, playerId) && !(table.tv && playerId === table.hostId)) throw new BoardError("You're not at this table.");
   if (table.phase !== "over") return;
   if (table.seats.length < 2) throw new BoardError("Wait for at least 2 players.");
   table.log = [];
-  freshMatch(table, now, rng);
+  freshMatch(table, now);
 }
 
-function freshMatch(table: Table, now: number, rng: Rng): void {
+function freshMatch(table: Table, now: number): void {
+  // Play Again keeps the same seats in the same order: no shuffle, so
+  // the first player and the turn order stay exactly as they were.
+  // STARTING cash is by seat index, so it still works unchanged.
   const order = [...table.seats];
-  for (let i = order.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rng() * (i + 1));
-    const swap = order[i];
-    order[i] = order[j] ?? order[i];
-    order[j] = swap;
-  }
   order.forEach((seat, index) => {
     seat.cash = STARTING[index] ?? 1000;
     seat.pos = 0;
@@ -682,7 +679,10 @@ function freshMatch(table: Table, now: number, rng: Rng): void {
   table.turnStartedAt = now;
   table.locked = false;
   table.held = false;
-  table.die = null;
+  // A fresh game shows a 1 until the first roll — the die never renders
+  // blank (Die returns null for a null face). Game logic never reads
+  // table.die before a roll, it only displays it. Second die stays null.
+  table.die = 1;
   table.die2 = null;
   table.lots = SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false }));
   table.dues = [];

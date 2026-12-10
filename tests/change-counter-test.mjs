@@ -161,10 +161,13 @@ if (process.argv.includes("--ui")) {
   await page.locator('[data-testid="solo-ready"]').click();
 
   // Round 1 — coins animate onto the table during the 3/2/1 count, then
-  // design checks in the show phase, then answer correctly.
+  // design checks in the show phase, then answer correctly — answered
+  // DURING the show phase, because the keypad is on screen from the
+  // start of the round (no separate ask phase for the keypad).
   check("count phase arrives", await waitPhase("count", 4000));
   check("a table renders, no rails, no shutter", (await page.locator(".change-table").count()) === 1 && (await page.locator(".change-rail").count()) === 0 && (await page.locator(".change-shutter").count()) === 0);
   check("coins animate in during the count", (await page.locator(".change-coin.is-entering").count()) >= 4);
+  check("keypad is already on screen during the 3/2/1", (await page.locator('[data-testid="change-game"] .numpad button').count()) === 12 && (await page.locator('[data-testid="change-typed"]').count()) === 1);
   await page.screenshot({ path: `${OUT}/change-counter-count.png` });
   check("show phase arrives", await waitPhase("show"));
   check("play label shows C4 Change Counter", ((await page.locator(".play-label").textContent()) ?? "").includes("C4") && ((await page.locator(".play-label").textContent()) ?? "").includes("Change Counter"));
@@ -191,13 +194,11 @@ if (process.argv.includes("--ui")) {
     return n > 0;
   })()));
   await page.screenshot({ path: `${OUT}/change-counter-show.png` });
-  check("ask phase arrives after the show", await waitPhase("ask"));
-  check("coins stay on the table in the ask phase", (await page.locator('[data-testid="change-coin"]').count()) === round1.n);
-  check("LED display starts empty", ((await page.locator('[data-testid="change-typed"]').textContent()) ?? "").includes("– –"));
-  check("keypad has 12 keys with a gold confirm", (await page.locator('[data-testid="change-game"] .numpad button').count()) === 12 && (await page.locator('[data-testid="change-key-✓"]').count()) === 1);
-  await page.screenshot({ path: `${OUT}/change-counter-ask.png` });
+  // Answer during the show phase: the keypad has been on screen since
+  // the count, so there is no wait for a separate ask phase.
   await typeDigits(round1.total);
   check("LED shows the typed total before confirm", ((await page.locator('[data-testid="change-typed"]').textContent()) ?? "").replace(/\s/g, "") === formatPence(round1.total).replace(/\s/g, ""), formatPence(round1.total));
+  check("still in the show phase when confirming", (await phase()) === "show", await phase());
   await confirm();
   check("tally phase arrives after confirm", await waitPhase("tally"));
   check("coins animate off in the tally", (await page.locator(".change-coin.is-leaving").count()) === round1.n);
@@ -220,6 +221,10 @@ if (process.argv.includes("--ui")) {
   const round2 = await readTotal();
   check("round 2 shows 5-7 coins", round2.n >= 5 && round2.n <= 7, `coins=${round2.n}`);
   check("round 2 ask phase arrives", await waitPhase("ask"));
+  check("coins stay on the table in the ask phase", (await page.locator('[data-testid="change-coin"]').count()) === round2.n);
+  check("LED display starts empty", ((await page.locator('[data-testid="change-typed"]').textContent()) ?? "").includes("– –"));
+  check("keypad has 12 keys with a gold confirm", (await page.locator('[data-testid="change-game"] .numpad button').count()) === 12 && (await page.locator('[data-testid="change-key-✓"]').count()) === 1);
+  await page.screenshot({ path: `${OUT}/change-counter-ask.png` });
   await typeDigits(round2.total + 1);
   await confirm();
   check("round 2 tally arrives", await waitPhase("tally"));

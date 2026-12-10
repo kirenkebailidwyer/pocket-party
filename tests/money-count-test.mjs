@@ -118,33 +118,127 @@ if (process.argv.includes("--ui")) {
   check("rules screen still describes the door and closest guess", how.includes("door shuts") && how.includes("Closest guess wins"), how.slice(0, 120));
   await page.locator('[data-testid="solo-ready"]').click();
 
-  // Round 1 — door open, plain coins in the vault.
-  check("show phase arrives", await waitPhase("show"));
+  const waitDoorOpen = async (timeout = 8000) => {
+    const start = Date.now();
+    for (;;) {
+      if ((await roomClass()).includes("door-open")) return true;
+      if (Date.now() - start > timeout) return false;
+      await sleep(150);
+    }
+  };
+  const gameBox = async () => (await game.boundingBox()) ?? { height: 0, width: 0 };
+  const lampBox = async () => (await page.locator('[data-testid="door-lamp"]').boundingBox()) ?? null;
+  const doorBox = async () => (await page.locator(".vault-door").boundingBox()) ?? null;
+  const lampColor = async () => await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="door-lamp"]');
+    return el ? getComputedStyle(el).backgroundColor : "";
+  });
+
+  // Round 1 — reveal: the door opens on the coins, keypad visible but locked.
+  check("reveal phase arrives (no 3/2/1)", await waitPhase("reveal"));
+  check("no 3/2/1 countdown is ever shown", (await page.locator(".big-score").count()) === 0);
   check("play label shows C3 Money Count", ((await page.locator(".play-label").textContent()) ?? "").includes("C3") && ((await page.locator(".play-label").textContent()) ?? "").includes("Money Count"));
   check("HUD pills: ROUND 1 OF 3 + COUNT THE COINS", ((await game.locator(".pill").nth(0).textContent()) ?? "").includes("ROUND 1 OF 3") && ((await game.locator(".pill").nth(1).textContent()) ?? "").includes("COUNT THE COINS"));
   check("vault stage renders", (await page.locator(".vault-stage").count()) === 1);
-  check("door is open in show phase", (await roomClass()).includes("door-open"), await roomClass());
+  check("door opens during the reveal", await waitDoorOpen());
   check("door has a spoked wheel", (await page.locator(".vault-wheel").count()) === 1);
   check("door has 6 bolts", (await page.locator(".door-bolt").count()) === 6);
   check("door has 3 locking bolts", (await page.locator(".door-lockbolt").count()) === 3);
   check("stage has 6 frame bolts", (await page.locator(".frame-bolt").count()) === 6);
   check("stage has 2 brass slide tracks", (await page.locator(".slide-track").count()) === 2);
   check("door has a lock lamp and plaque", (await page.locator(".door-lamp").count()) === 1 && ((await page.locator(".door-plaque").textContent()) ?? "").includes("PARK CITY VAULT"));
-  check("status LED says OPEN — COUNT THE COINS", ((await page.locator('[data-testid="count-status"]').textContent()) ?? "").includes("OPEN"));
+  await sleep(2200); // let the door finish sliding open before measuring open positions
+  check("lock lamp is green while the door is open", (await lampColor()).includes("61, 220, 132"), await lampColor());
+  check("lock lamp sits top-left on the door", await (async () => {
+    const lamp = await lampBox(); const door = await doorBox();
+    return !!lamp && !!door && lamp.x - door.x >= 0 && lamp.x - door.x < 40 && lamp.y - door.y >= 0 && lamp.y - door.y < 40;
+  })());
+  check("lock lamp stays on screen while the door is open", await (async () => {
+    const lamp = await lampBox(); const stage = await page.locator(".vault-stage").boundingBox();
+    return !!lamp && !!stage && lamp.x >= stage.x && lamp.x + lamp.width <= stage.x + stage.width && lamp.y >= stage.y && lamp.y + lamp.height <= stage.y + stage.height;
+  })());
+  check("door has 2 clamps, one above and one below", await (async () => {
+    const clamps = page.locator('[data-testid="door-clamp"]');
+    if ((await clamps.count()) !== 2) return false;
+    const door = await doorBox();
+    const top = await clamps.nth(0).boundingBox();
+    const bottom = await clamps.nth(1).boundingBox();
+    if (!door || !top || !bottom) return false;
+    // Each clamp straddles its edge of the door: it starts on one side
+    // of the edge and sticks out past it.
+    const topStraddles = top.y < door.y && top.y + top.height > door.y;
+    const bottomStraddles = bottom.y < door.y + door.height && bottom.y + bottom.height > door.y + door.height;
+    return topStraddles && bottomStraddles;
+  })());
+  check("clamps are children of the door", await page.evaluate(() => {
+    const door = document.querySelector(".vault-door");
+    return !!door && [...door.querySelectorAll('[data-testid="door-clamp"]')].length === 2;
+  }));
+  const openClampX = (await page.locator('[data-testid="door-clamp"]').nth(0).boundingBox())?.x ?? 0;
+  const openDoorX = (await doorBox())?.x ?? 0;
+  check("keypad is visible during the reveal but locked", (await game.locator(".numpad button").count()) === 11 && (await page.locator('[data-testid="count-numpad"]').getAttribute("data-locked")) === "true" && await page.locator('[data-testid="count-1"]').isDisabled());
+  check("tapping a locked key does nothing", await (async () => {
+    await page.evaluate(() => { document.querySelector('[data-testid="count-1"]').click(); });
+    return ((await page.locator('[data-testid="count-typed"]').textContent()) ?? "").includes("·");
+  })());
+  check("status says OPEN — COUNT THE COINS", ((await page.locator('[data-testid="count-status"]').textContent()) ?? "").includes("OPEN"));
   const round1 = await countCoins();
   check("round 1 shows 4-9 plain coins with no values", round1.n >= 4 && round1.n <= 9 && round1.plain, `coins=${round1.n} plain=${round1.plain}`);
+  // Refinement: wall-mounted rails, coins resting on them, all the same size, deep vault.
+  check("4 wall rails render, one per shelf", (await page.locator('[data-testid="count-rail"]').count()) === 4);
+  check("all coins are the same size (32px)", await (async () => {
+    const coins = page.locator('[data-testid="count-coin"]');
+    const boxes = [];
+    for (let i = 0; i < (await coins.count()); i += 1) boxes.push(await coins.nth(i).boundingBox());
+    return boxes.length > 0 && boxes.every((b) => b && Math.abs(b.width - 32) < 1 && Math.abs(b.height - 32) < 1);
+  })());
+  check("coins rest on the rails", await (async () => {
+    const coins = page.locator('[data-testid="count-coin"]');
+    const rails = page.locator('[data-testid="count-rail"]');
+    const railTops = [];
+    for (let i = 0; i < (await rails.count()); i += 1) { const b = await rails.nth(i).boundingBox(); if (b) railTops.push(b.y); }
+    for (let i = 0; i < (await coins.count()); i += 1) {
+      const b = await coins.nth(i).boundingBox();
+      if (!b) return false;
+      if (!railTops.some((top) => Math.abs(b.y + b.height - top) <= 3)) return false;
+    }
+    return true;
+  })());
+  check("rails sit behind the coins (wall-mounted)", await page.evaluate(() => {
+    const rails = [...document.querySelectorAll('[data-testid="count-rail"]')];
+    const coins = [...document.querySelectorAll('[data-testid="count-coin"]')];
+    return rails.length === 4 && coins.length > 0 && rails.every((r) => coins.every((c) => Boolean(r.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  }));
+  check("vault interior has a stepped deep recess", await page.evaluate(() => {
+    const el = document.querySelector(".vault-interior");
+    if (!el) return false;
+    const before = getComputedStyle(el, "::before").boxShadow;
+    const own = getComputedStyle(el).boxShadow;
+    return before !== "none" && before.includes("inset") && own.includes("inset") && own.includes("60px");
+  }));
+  const sizeReveal = await gameBox();
   await page.screenshot({ path: `${OUT}/money-count-show.png` });
 
-  // Ask phase — door shut, keypad up, coins hidden.
-  check("ask phase arrives after the show", await waitPhase("ask"));
+  // Ask phase — door shut, keypad unlocks, coins hidden.
+  check("ask phase arrives after the door shuts", await waitPhase("ask"));
   check("door is shut in ask phase", (await roomClass()).includes("door-shut"), await roomClass());
+  check("lock lamp is red while the door is shut", (await lampColor()).includes("255, 90, 82"), await lampColor());
+  check("clamps move with the door", await (async () => {
+    const shutClampX = (await page.locator('[data-testid="door-clamp"]').nth(0).boundingBox())?.x ?? 0;
+    const shutDoorX = (await doorBox())?.x ?? 0;
+    return Math.abs((openClampX - shutClampX) - (openDoorX - shutDoorX)) <= 3 && Math.abs(openClampX - shutClampX) > 100;
+  })());
+  check("keypad unlocks once the door is shut", (await page.locator('[data-testid="count-numpad"]').getAttribute("data-locked")) === "false" && !(await page.locator('[data-testid="count-1"]').isDisabled()));
   check("coins are hidden behind the door", (await page.locator('[data-testid="count-coin"]').count()) === 0);
   check("LED readout starts empty", ((await page.locator('[data-testid="count-typed"]').textContent()) ?? "").includes("·"));
   check("keypad has 11 steel keys", (await game.locator(".numpad button").count()) === 11);
+  const sizeAsk = await gameBox();
+  check("game is the same size in ask as in reveal", Math.abs(sizeAsk.height - sizeReveal.height) <= 2, `reveal=${sizeReveal.height} ask=${sizeAsk.height}`);
   await sleep(2000); // let the door finish sliding shut so the shot shows the wheel
   await page.screenshot({ path: `${OUT}/money-count-ask.png` });
   await typeDigits(round1.n);
   check("tally phase arrives after entering the count", await waitPhase("tally"));
+  check("door opens to reveal the tally", await waitDoorOpen());
   check("tally counts the coins one by one", await (async () => {
     const start = Date.now();
     for (;;) {
@@ -154,12 +248,17 @@ if (process.argv.includes("--ui")) {
       await sleep(200);
     }
   })());
+  const sizeTally = await gameBox();
+  check("game is the same size in tally as in reveal", Math.abs(sizeTally.height - sizeReveal.height) <= 2, `reveal=${sizeReveal.height} tally=${sizeTally.height}`);
   await page.locator('[data-testid="count-next"]').waitFor({ timeout: 10000 });
   await page.screenshot({ path: `${OUT}/money-count-tally.png` });
   await page.locator('[data-testid="count-next"]').click();
 
-  // Round 2 — answer wrong on purpose (count + 1).
-  check("round 2 show phase arrives", await waitPhase("show"));
+  // Round 2 — the door shuts, then opens again on the next round's coins.
+  // Answer wrong on purpose (count + 1).
+  check("reset phase arrives after Next (door shuts)", await waitPhase("reset"));
+  check("door is shut during reset", (await roomClass()).includes("door-shut"), await roomClass());
+  check("round 2 reveal phase arrives", await waitPhase("reveal"));
   const round2 = await countCoins();
   check("round 2 shows 6-12 coins", round2.n >= 6 && round2.n <= 12, `coins=${round2.n}`);
   check("round 2 ask phase arrives", await waitPhase("ask"));
@@ -169,7 +268,7 @@ if (process.argv.includes("--ui")) {
   await page.locator('[data-testid="count-next"]').click();
 
   // Round 3 — answer correctly.
-  check("round 3 show phase arrives", await waitPhase("show"));
+  check("round 3 reveal phase arrives", await waitPhase("reveal"));
   const round3 = await countCoins();
   check("round 3 shows 8-15 coins", round3.n >= 8 && round3.n <= 15, `coins=${round3.n}`);
   check("round 3 ask phase arrives", await waitPhase("ask"));

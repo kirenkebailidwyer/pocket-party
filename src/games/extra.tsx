@@ -798,10 +798,21 @@ export function FastTap({ difficulty, initialElapsedMs, onComplete }: GameProps)
       onPointerCancel={(event) => press(event.pointerId, false)}
     >
       {live ? null : <p className="big-score" data-testid="cash-count">{count}</p>}
-      <button type="button" className="register-key">TAP</button>
+      <div className="till-tags">
+        <span className="till-tag">⏱ {(left / 1000).toFixed(1)}s LEFT</span>
+        <span className="till-tag">ONE FINGER ONLY</span>
+      </div>
+      <div className="till-timer" aria-hidden="true">
+        <i className="till-timer-fill" style={{ width: `${Math.max(0, Math.min(100, (left / tune.ms) * 100))}%` }} />
+      </div>
+      <div className="tap-well" aria-hidden="true">
+        <button type="button" className="register-key">TAP</button>
+      </div>
       {flights.map((item) => <i key={item.id} className={item.coin ? "fly-cash is-coin" : "fly-cash is-bill"} style={{ left: `${item.x}%`, top: `${item.y}%` }} />)}
-      <strong className="brass-counter">£{taps}</strong>
-      <span>One finger · {(left / 1000).toFixed(1)}s</span>
+      <div className="till-frame">
+        <strong className="till-led" data-testid="cash-total">£{taps}</strong>
+      </div>
+      <p className="till-caption">Every tap counts another note into the till</p>
     </div>
   );
 }
@@ -909,45 +920,60 @@ export function NumberDash({ seed, difficulty, initialElapsedMs, onComplete }: G
 }
 
 /** Money Count plain coins — no values, mixed minted sizes from the C3 mock-up (24–38px). */
-const COIN_SIZES = [34, 26, 38, 28, 34, 30, 24, 26, 38, 28, 34, 38, 26, 24];
+const COIN_SIZE = 32; // Money Count coins are plain gold with no values — all the same size.
 
 export function QuickCount({ seed, onComplete }: GameProps) {
   const finish = useFinish(onComplete);
   const rounds = useRef(moneyLayouts(seed)).current;
   const guesses = useRef<number[]>([]);
   const [round, setRound] = useState(0);
-  const [phase, setPhase] = useState<"count" | "show" | "ask" | "tally">("count");
-  const [n, setN] = useState(3);
+  // No 3/2/1 — the door animation is the transition. One round runs:
+  // reveal (door opens, coins shown, keypad locked) → closing (door
+  // shuts, keypad still locked) → ask (door shut, keypad unlocked, type
+  // the count) → tally (door opens, coins counted one by one) → reset
+  // (door shuts again) → reveal for the next round. The vault, LED,
+  // status line and keypad are rendered in every phase, so the game
+  // stays exactly the same size the whole time.
+  const [phase, setPhase] = useState<"reveal" | "closing" | "ask" | "tally" | "reset">("reveal");
   const [typed, setTyped] = useState("");
   const [seen, setSeen] = useState(0);
   const [handed, setHanded] = useState(false);
-  // The vault door opens during the 3-2-1 so it is fully open when the coins
-  // show, shuts when the keypad comes up, and opens again for the tally.
   const [doorOpen, setDoorOpen] = useState(false);
   const pack = rounds[round] ?? rounds[0];
   const shelves = [16, 34, 52, 70];
 
-  useEffect(() => {
-    if (phase !== "count") return;
-    setN(3);
-    let left = 3;
-    const timer = window.setInterval(() => {
-      left -= 1;
-      if (left <= 0) {
-        window.clearInterval(timer);
-        setPhase("show");
-        return;
-      }
-      setN(left);
-    }, 700);
-    return () => window.clearInterval(timer);
-  }, [phase, round]);
+  // Door slide timings (see src/styles.css): the wheel spins 0.95s, then
+  // the door slides aside over 0.85s starting at 0.98s, so it is fully
+  // open ~1.95s after the unlock starts; shutting is a single 0.85s slide.
+  const DOOR_OPEN_MS = 2000;
+  const DOOR_SHUT_MS = 950;
 
+  // Reveal: open the door, show the coins for the round's light time
+  // once the door is fully open, then shut the door again.
   useEffect(() => {
-    if (phase !== "show" || !pack) return;
-    const timer = window.setTimeout(() => setPhase("ask"), pack.lightMs);
-    return () => window.clearTimeout(timer);
+    if (phase !== "reveal" || !pack) return;
+    const openTimer = window.setTimeout(() => setDoorOpen(true), 120);
+    const shutTimer = window.setTimeout(() => {
+      setDoorOpen(false);
+      setPhase("closing");
+    }, 120 + DOOR_OPEN_MS + pack.lightMs);
+    return () => { window.clearTimeout(openTimer); window.clearTimeout(shutTimer); };
   }, [pack, phase, round]);
+
+  // Closing: the door slides shut; the keypad stays locked until it has.
+  useEffect(() => {
+    if (phase !== "closing") return;
+    const timer = window.setTimeout(() => setPhase("ask"), DOOR_SHUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  // Reset (between rounds): the door shuts, then opens again on the
+  // next round's coins.
+  useEffect(() => {
+    if (phase !== "reset") return;
+    const timer = window.setTimeout(() => setPhase("reveal"), DOOR_SHUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== "tally" || !pack) return;
@@ -961,20 +987,20 @@ export function QuickCount({ seed, onComplete }: GameProps) {
     return () => window.clearInterval(timer);
   }, [pack, phase]);
 
-  // Drive the vault door: it opens during the 3-2-1 (so the staged
-  // wheel → bolts → slide finishes just as the coins show), shuts when
-  // the keypad comes up, and opens again for the tally.
+  // Drive the vault door: it opens during the reveal and again for the
+  // tally. Closing/reset shut it via setDoorOpen(false) where the phase
+  // changes (reveal timer / Next button).
   useEffect(() => {
-    if (phase === "count") {
-      const timer = window.setTimeout(() => setDoorOpen(true), 120);
-      return () => window.clearTimeout(timer);
-    }
-    if (phase === "ask") { setDoorOpen(false); return; }
     if (phase === "tally") { setDoorOpen(true); return; }
     return;
   }, [phase]);
 
-  const statusText = phase === "count" ? "UNLOCKING — WHEEL TURNING" : "OPEN — COUNT THE COINS";
+  const statusText =
+    phase === "reveal" ? "OPEN — COUNT THE COINS"
+    : phase === "closing" ? "DOOR SHUTTING — KEYPAD LOCKED"
+    : phase === "ask" ? "DOOR SHUT — ENTER YOUR COUNT"
+    : phase === "tally" ? "TALLY — COUNTING THE COINS"
+    : "DOOR SHUT — NEXT ROUND";
 
   function finishGuesses() {
     if (handed) return;
@@ -990,6 +1016,9 @@ export function QuickCount({ seed, onComplete }: GameProps) {
   }
 
   function key(digit: string) {
+    // The keypad is visible from the start of the round but LOCKED until
+    // the door has shut again (ask phase). Taps before then do nothing.
+    if (phase !== "ask") return;
     if (digit === "⌫") {
       setTyped((current) => current.slice(0, -1));
       return;
@@ -1012,25 +1041,38 @@ export function QuickCount({ seed, onComplete }: GameProps) {
   if (handed) return <p className="note" data-testid="count-done">Scores locked in.</p>;
 
   return (
-    <div className={`vault-room${doorOpen ? " door-open" : " door-shut"}${phase === "show" || phase === "tally" ? " is-lit" : ""}`} data-testid="count-game" data-phase={phase}>
+    <div className={`vault-room${doorOpen ? " door-open" : " door-shut"}${phase === "reveal" || phase === "tally" ? " is-lit" : ""}`} data-testid="count-game" data-phase={phase}>
       <div className="hud">
         <span className="pill">ROUND {round + 1} OF 3</span>
         <span className="pill">COUNT THE COINS</span>
       </div>
-      {phase === "count" ? <p className="big-score">{n}</p> : null}
       <div className="vault-stage" data-testid="count-flash">
         <div className="vault-interior">
           <p className="vault-label">THE VAULT</p>
-          {phase === "show" || phase === "tally" ? pack?.coins.map((coin, index) => {
-            const size = COIN_SIZES[index % COIN_SIZES.length];
+          {/* Brass rails mounted on the vault wall — one per shelf row. Each
+              rail's top edge sits exactly at the bottom of the coins on
+              that row (coin centre at shelf%, radius COIN_SIZE/2), so the
+              coins rest on the rails instead of floating. Rails render
+              before the coins, so the coins paint in front of them. */}
+          {shelves.map((row) => (
+            <i key={row} className="vault-rail" data-testid="count-rail" style={{ top: `calc(${row}% + ${COIN_SIZE / 2}px)` }} aria-hidden="true" />
+          ))}
+          {phase === "reveal" || phase === "tally" ? pack?.coins.map((coin, index) => {
             return (
-              <b key={index} className={phase === "tally" && index < seen ? "vault-coin is-counted" : "vault-coin"} data-testid="count-coin" style={{ left: `${coin.x}%`, top: `${shelves[coin.shelf] ?? 16}%`, width: size, height: size }}>
+              <b key={index} className={phase === "tally" && index < seen ? "vault-coin is-counted" : "vault-coin"} data-testid="count-coin" style={{ left: `${coin.x}%`, top: `${shelves[coin.shelf] ?? 16}%`, width: COIN_SIZE, height: COIN_SIZE }}>
                 {phase === "tally" && index < seen ? index + 1 : ""}
               </b>
             );
           }) : null}
         </div>
         <div className="vault-door" aria-hidden="true">
+          {/* The lock lamp lives ON the door, top left, so it slides with
+              the door and stays on screen when the door is open. The
+              clamps grip the slide tracks above and below the door and
+              slide with it too. */}
+          <span className="door-lamp" data-testid="door-lamp" />
+          <span className="door-clamp top" data-testid="door-clamp" />
+          <span className="door-clamp bottom" data-testid="door-clamp" />
           <span className="door-bolt b-tl" /><span className="door-bolt b-tr" /><span className="door-bolt b-bl" /><span className="door-bolt b-br" /><span className="door-bolt b-ml" /><span className="door-bolt b-mr" />
           <span className="door-lockbolt l1" /><span className="door-lockbolt l2" /><span className="door-lockbolt l3" />
           <svg className="vault-wheel" viewBox="0 0 120 120" aria-hidden="true">
@@ -1057,24 +1099,24 @@ export function QuickCount({ seed, onComplete }: GameProps) {
         </div>
         <i className="slide-track top" aria-hidden="true" />
         <i className="slide-track bottom" aria-hidden="true" />
-        <span className="door-lamp" aria-hidden="true" />
         <span className="frame-bolt f-tl" /><span className="frame-bolt f-tr" /><span className="frame-bolt f-bl" /><span className="frame-bolt f-br" /><span className="frame-bolt f-tc" /><span className="frame-bolt f-bc" />
       </div>
-      {phase === "ask" ? (
-        <>
-          <p className="vault-readout" data-testid="count-typed">{typed || "·"}</p>
-          <div className="numpad">
-            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((digit) => (
-              <button key={digit} type="button" data-testid={`count-${digit}`} onPointerDown={(event) => { event.preventDefault(); key(digit); }}>{digit}</button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <p className="vault-status" data-testid="count-status"><i className={`dot${doorOpen ? " is-green" : ""}`} />{statusText}</p>
-      )}
-      {phase === "tally" && seen >= (pack?.coins.length ?? 0) ? (
-        <button type="button" className="primary" data-testid="count-next" onClick={() => { if (round >= 2) finishGuesses(); else { setTyped(""); setSeen(0); setRound(round + 1); setPhase("count"); } }}>Next</button>
-      ) : null}
+      {/* Fixed layout: status line, LED readout and keypad are rendered in
+          every phase, so the game never resizes mid-round. The keypad is
+          visible from the start but locked (disabled) until the door has
+          shut again and the ask phase begins. */}
+      <p className="vault-status" data-testid="count-status"><i className={`dot${doorOpen ? " is-green" : ""}`} />{statusText}</p>
+      <p className="vault-readout" data-testid="count-typed">{phase === "ask" ? (typed || "·") : "·"}</p>
+      <div className={`numpad${phase !== "ask" ? " is-locked" : ""}`} data-testid="count-numpad" data-locked={phase !== "ask" ? "true" : "false"}>
+        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((digit) => (
+          <button key={digit} type="button" data-testid={`count-${digit}`} disabled={phase !== "ask"} onPointerDown={(event) => { event.preventDefault(); key(digit); }}>{digit}</button>
+        ))}
+      </div>
+      <div className="vault-next-slot">
+        {phase === "tally" && seen >= (pack?.coins.length ?? 0) ? (
+          <button type="button" className="primary" data-testid="count-next" onClick={() => { if (round >= 2) finishGuesses(); else { setTyped(""); setSeen(0); setRound(round + 1); setDoorOpen(false); setPhase("reset"); } }}>Next</button>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -1116,13 +1158,15 @@ export function ChangeCounter({ seed, onComplete }: GameProps) {
     return () => window.clearInterval(timer);
   }, [phase, round]);
 
-  // Show the coins for the round's show time, then the shutter slides over
-  // the rails and the keypad appears.
+  // Show the coins for the round's show time, then move to the ask phase
+  // (the keypad is already on screen — see below — so this is just the
+  // "still waiting" state, not the moment the keypad appears). The round
+  // timer starts when the coins are on the table, and a typed answer is
+  // never wiped by the show → ask transition.
   useEffect(() => {
     if (phase !== "show" || !layout) return;
+    started.current = performance.now();
     const timer = window.setTimeout(() => {
-      started.current = performance.now();
-      setTyped("");
       setPhase("ask");
     }, layout.showMs);
     return () => window.clearTimeout(timer);
@@ -1163,7 +1207,11 @@ export function ChangeCounter({ seed, onComplete }: GameProps) {
   }
 
   function pressKey(key: string) {
-    if (phase !== "ask" || !layout) return;
+    // The keypad is on screen from the start of the round, and the player
+    // can answer as soon as the coins are on the table (show) or while
+    // waiting (ask). During the 3/2/1 the coins are still animating in,
+    // so keys are ignored until the show phase.
+    if ((phase !== "show" && phase !== "ask") || !layout) return;
     if (key === "⌫") {
       setTyped((current) => current.slice(0, -1));
       return;
@@ -1215,8 +1263,12 @@ export function ChangeCounter({ seed, onComplete }: GameProps) {
           );
         })}
       </div>
-      {phase === "show" ? <p className="sub-line">Add up the coins</p> : null}
-      {phase === "ask" ? (
+      {/* The keypad is on screen from the start of the round — during the
+          3/2/1 and while the coins are on the table — not appearing later
+          in a separate ask phase. Change Counter is a table and a keypad
+          (no door), unlike Money Count where the keypad comes up after
+          the door shuts. */}
+      {phase === "count" || phase === "show" || phase === "ask" ? (
         <>
           <div className="key-display" data-testid="change-typed">{typed ? formatPence(Number(typed)) : formatPence(null)}</div>
           <div className="numpad">

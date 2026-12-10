@@ -1400,7 +1400,6 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .note-stack span:nth-child(1) { bottom: 0; }
 .note-stack span:nth-child(2) { bottom: 10px; }
 .note-stack span:nth-child(3) { bottom: 20px; }
-.brass-counter { min-width: 120px; padding: 8px 16px; border-radius: 10px; background: linear-gradient(#f3d98a, #b8860b); color: #1c1424; border: 3px solid #6e5310; font-size: 40px; }
 .desk.wood { background: #6b3f22; box-shadow: inset 0 0 0 8px #8a5a32; position: relative; }
 .pen { position: absolute; right: 16px; top: 18px; width: 8px; height: 64px; border-radius: 4px; background: linear-gradient(#1c1424, #1c1424 70%, #e03131 70%); transform: rotate(28deg); }
 .count-stage { background: #0e3b2e; border-radius: 16px; border: 4px solid #c9a227; }
@@ -1473,20 +1472,52 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .alarm-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--bk-gold); background: transparent; }
 .alarm-dot.on { background: radial-gradient(circle at 35% 30%, var(--bk-gold-hi), #b8860b); box-shadow: 0 0 10px rgba(217, 171, 45, 0.7); }
 .alarm-foot { font-size: 14px; color: var(--bk-cream-dim); text-align: center; margin: 4px 0 0; }
-.cash-register { position: relative; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px; touch-action: none; }
-.register-key { pointer-events: none; width: min(78%, 260px); min-height: 84px; border-radius: 12px; border: 0; background: linear-gradient(#f3d98a, #b8860b); color: #1c1424; font-size: 28px; box-shadow: 0 8px 0 #6e5310; }
+/* Cash Count Frenzy (C1) — the mock-up's cash-register key, verbatim.
+   Chunky tactile struck-gold keycap with embossed TAP and a finger-dimple
+   face, seated in a bolted vault-steel well; HUD pills as stamped brass
+   till tags; thicker brass-track timer bar with tick marks; total in a
+   riveted steel till frame with a recessed black LED readout. The coded
+   fly-cash finger-tap animation (.fly-cash) is untouched — no frozen
+   burst of notes. */
+.cash-register { position: relative; min-height: 420px; display: flex; flex-direction: column; align-items: center; gap: 10px; touch-action: none; background: linear-gradient(175deg, #232b38, #161c26 46%, #10141c); border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 16px; padding: 16px 14px 14px; color: #f6f1e4; overflow: hidden; }
+.till-tags { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.till-tag { font-family: var(--bk-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #241a02; background: linear-gradient(#f3d98a, #c99b1d); border: 1.5px solid #7a5c0e; border-radius: 6px; padding: 6px 10px; box-shadow: 0 2px 0 #6e5310, inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+.till-timer { position: relative; width: 100%; height: 14px; border-radius: 7px; background: #0a0f0c; border: 1.5px solid rgba(217, 171, 45, 0.55); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9); overflow: hidden; }
+.till-timer-fill { display: block; height: 100%; border-radius: 5px; background: linear-gradient(180deg, #fbe98a, #eec93f 55%, #c99b1d); transition: width 0.2s linear; }
+.till-timer::after { content: ""; position: absolute; inset: 0; border-radius: 7px; background: repeating-linear-gradient(90deg, transparent 0 9%, rgba(0, 0, 0, 0.35) 9% 10%); pointer-events: none; }
+.tap-well { position: relative; width: min(92%, 300px); padding: 12px; border-radius: 18px; background: radial-gradient(circle 5px at 14px 14px, #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 5px at calc(100% - 14px) 14px, #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 5px at 14px calc(100% - 14px), #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 5px at calc(100% - 14px) calc(100% - 14px), #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), linear-gradient(165deg, #3a4456, #1d2531 60%, #141a23); border: 2px solid #77683f; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.7), 0 6px 14px rgba(0, 0, 0, 0.45); }
+.register-key { pointer-events: none; display: block; width: 100%; min-height: 148px; border-radius: 22px; border: 0; background: linear-gradient(#fbe98a, #eec93f 45%, #c99b1d); color: #241a02; font-size: 46px; font-weight: 800; letter-spacing: 0.14em; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65), 0 -1px 1px rgba(0, 0, 0, 0.3); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), inset 0 -6px 0 rgba(122, 92, 14, 0.55), inset 0 0 26px rgba(122, 92, 14, 0.35), 0 5px 0 #7a5c0e, 0 10px 16px rgba(0, 0, 0, 0.5); }
+.till-frame { position: relative; padding: 10px; border-radius: 12px; background: radial-gradient(circle 4.5px at 12px 12px, #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 4.5px at calc(100% - 12px) 12px, #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 4.5px at 12px calc(100% - 12px), #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 4.5px at calc(100% - 12px) calc(100% - 12px), #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), linear-gradient(165deg, #3a4456, #1d2531 60%, #141a23); border: 2px solid #77683f; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.7), 0 6px 14px rgba(0, 0, 0, 0.45); }
+.till-led { display: block; min-width: 140px; text-align: center; background: #0a0f0c; border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 10px; padding: 10px 16px; font-family: var(--bk-mono); font-size: 44px; font-weight: 700; color: #f3d97b; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9); }
+.till-caption { margin: 0; font-size: 12px; letter-spacing: 0.08em; color: #cfc4a6; text-align: center; }
 /* Money Count (C3) — the mock-up's vault stage and sliding vault door,
    verbatim. Dark vault-steel frame, gold border, brass slide tracks,
    spoked wheel, exposed bolts, lock lamp. The door slides sideways only
    (no 3D): wheel spins, locking bolts draw back, then the door slides
-   aside on the tracks. Coins are plain gold with no values, scattered
-   in the vault interior — no rails, exactly as the mock-up shows. */
+   aside on the tracks. Coins are plain gold with no values, all the same
+   size, resting on four brass rails mounted on the vault wall (end bolts
+   and the shadow cast on the wall fix each rail to the wall). The
+   interior is a deep recessed vault: a stepped wall reveal, a top light
+   pool and heavy vignette so the back wall reads as deep space, not a
+   flat backdrop. */
 .vault-room { position: relative; min-height: 420px; background: linear-gradient(175deg, #232b38, #161c26 46%, #10141c); border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 16px; overflow: hidden; color: #f6f1e4; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 20px 14px 12px; }
 .vault-room .hud { width: 100%; background: transparent; padding: 0; min-height: 0; margin: 0 0 2px; }
 .vault-stage { position: relative; flex: 1; width: 100%; min-height: 286px; margin: 4px 0 10px; border-radius: 20px; overflow: hidden; background: #070a0e; border: 2px solid rgba(217, 171, 45, 0.65); box-shadow: inset 0 0 0 5px #141a22, inset 0 0 44px rgba(0, 0, 0, 0.9), 0 14px 28px rgba(0, 0, 0, 0.5); }
-.vault-interior { position: absolute; inset: 12px; border-radius: 12px; background: radial-gradient(120% 120% at 50% 0%, #1c2531, #0a0e13 75%); box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.85), inset 0 0 0 1.5px rgba(217, 171, 45, 0.35); }
-.vault-room.is-lit .vault-interior { background: radial-gradient(ellipse at 50% 62%, rgba(243, 217, 123, 0.3), transparent 65%), radial-gradient(120% 120% at 50% 0%, #1c2531, #0a0e13 75%); }
+.vault-interior { position: absolute; inset: 12px; border-radius: 12px; background: radial-gradient(115% 80% at 50% 0%, #2b3749 0%, #1c2531 46%, #0a0e13 82%), linear-gradient(180deg, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.5) 100%); box-shadow: inset 0 0 0 1.5px rgba(217, 171, 45, 0.35), inset 0 24px 36px rgba(0, 0, 0, 0.6), inset 0 -30px 46px rgba(0, 0, 0, 0.8), inset 0 0 60px rgba(0, 0, 0, 0.9); }
+/* Stepped wall reveal: the thickness of the vault opening, a dark steel
+   band with a thin gold inner edge, so the interior reads as a deep
+   recess rather than a flat panel. Paints below the label, rails and
+   coins (first child), so nothing is covered. */
+.vault-interior::before { content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; box-shadow: inset 0 0 0 6px #0c1016, inset 0 0 0 7px rgba(217, 171, 45, 0.3); }
+.vault-room.is-lit .vault-interior { background: radial-gradient(ellipse at 50% 62%, rgba(243, 217, 123, 0.3), transparent 65%), radial-gradient(115% 80% at 50% 0%, #2b3749 0%, #1c2531 46%, #0a0e13 82%), linear-gradient(180deg, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.5) 100%); }
 .vault-label { position: absolute; top: 12px; left: 0; right: 0; text-align: center; font-family: var(--bk-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.3em; color: #f3d97b; opacity: 0.9; margin: 0; }
+/* Brass rails mounted on the vault wall. The bright top lip, the dark
+   underside and the shadow cast on the wall below each rail fix it to
+   the wall; the bolt heads at both ends are the wall fixings. */
+.vault-rail { position: absolute; left: 4%; right: 4%; height: 9px; border-radius: 5px; background: linear-gradient(180deg, #fbe98a 0%, #eec93f 32%, #b8860b 72%, #5f450a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 3px rgba(0, 0, 0, 0.45), 0 5px 8px rgba(0, 0, 0, 0.65); }
+.vault-rail::before, .vault-rail::after { content: ""; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fdf0a6, #c99b1d 55%, #7a5c0e 90%); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.vault-rail::before { left: 5px; }
+.vault-rail::after { right: 5px; }
 .vault-coin { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; font-family: var(--bk-mono); font-size: 12px; font-weight: 700; color: #5c4303; background: radial-gradient(circle at 34% 30%, #fdf0a6, #eec93f 52%, #b8860b 88%); border: 2px solid #8a6410; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5), inset 0 0 0 3px rgba(255, 255, 255, 0.32), inset 0 -3px 5px rgba(122, 92, 14, 0.55); }
 .vault-coin.is-counted { outline: 2px solid #fff; }
 .vault-door { position: absolute; inset: 16px 14px; z-index: 3; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 3px, transparent 3px 7px), linear-gradient(165deg, #4a566b 0%, #2c3545 38%, #1d2531 68%, #141a23 100%); border: 2.5px solid #77683f; transform: translateX(0); transition: transform 0.85s cubic-bezier(0.72, 0, 0.18, 1) 0s; }
@@ -1508,8 +1539,20 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .door-lockbolt.l2 { top: calc(50% - 6px); }
 .door-lockbolt.l3 { top: calc(50% + 33px); }
 .vault-room.door-open .door-lockbolt { transform: translateX(13px); transition-delay: 0.25s; }
-.door-lamp { position: absolute; top: 22px; right: 24px; width: 10px; height: 10px; border-radius: 50%; z-index: 5; background: #ff5a52; box-shadow: 0 0 10px rgba(255, 90, 82, 0.9); transition: background 0.3s, box-shadow 0.3s; }
+/* The lock lamp lives ON the door, top left, so it slides with the door
+   and stays on screen when the door is slid open. It sits clear of the
+   top-left corner bolt (20px, 20px). Red while locked, green once open. */
+.vault-door .door-lamp { position: absolute; top: 8px; left: 8px; width: 10px; height: 10px; border-radius: 50%; z-index: 5; background: #ff5a52; box-shadow: 0 0 10px rgba(255, 90, 82, 0.9); transition: background 0.3s, box-shadow 0.3s; }
 .vault-room.door-open .door-lamp { background: #3ddc84; box-shadow: 0 0 12px rgba(61, 220, 132, 0.95); }
+/* Door clamps: little brass brackets that grip the slide tracks above and
+   below the door, so the door reads as sliding along its rails. They are
+   children of the door, so they travel with it. Each clamp straddles its
+   track (track spans stage 7–16px; the door edge is at 16px, so the
+   clamp runs from 11px above the door edge to 5px below it). */
+.door-clamp { position: absolute; left: 34px; width: 26px; height: 16px; border-radius: 4px; z-index: 2; background: linear-gradient(180deg, #fbe98a, #c99b1d 55%, #8a6410); border: 1px solid #5f450a; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.door-clamp::after { content: ""; position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fdf0a6, #7a5c0e 80%); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.door-clamp.top { top: -11px; }
+.door-clamp.bottom { bottom: -11px; }
 .door-plaque { position: relative; z-index: 1; font-family: var(--bk-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.32em; color: #f3d97b; margin: 0; text-align: center; }
 .door-sub { position: relative; z-index: 1; font-family: var(--bk-mono); font-size: 8px; letter-spacing: 0.24em; color: #cfc4a6; margin: 0; text-align: center; }
 .slide-track { position: absolute; left: 10px; right: 10px; height: 9px; border-radius: 99px; z-index: 4; background: linear-gradient(180deg, #f3d97b, #8a6410 60%, #5f450a); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.65); }
@@ -1550,6 +1593,13 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .vault-readout { min-width: 80px; text-align: center; background: #0a0f0c; border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 10px; padding: 10px; font-family: var(--bk-mono); font-size: 22px; letter-spacing: 0.3em; color: #f3d97b; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9); position: relative; z-index: 3; margin: 0 0 10px; }
 .vault-room .numpad { position: relative; z-index: 3; }
 .vault-room .numpad button { height: 44px; font-size: 17px; }
+/* Locked keypad: visible from the start of the round but dimmed and
+   disabled until the door has shut again (ask phase). */
+.vault-room .numpad.is-locked { opacity: 0.55; }
+.vault-room .numpad.is-locked button { cursor: not-allowed; }
+/* Fixed-height slot for the tally Next button, so the game never resizes
+   when the button appears. The button is 56px tall (.primary). */
+.vault-next-slot { min-height: 56px; display: grid; place-items: center; width: 100%; }
 /* Change Counter (C4) — coins on a table, not rails: a dark green felt
    counting table with denominated gold coins sized by value (£2 biggest,
    2p smallest), black LED display and the ATM steel keypad (small keys,

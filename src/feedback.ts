@@ -209,7 +209,7 @@ export function press(): void {
   buzz(10);
 }
 
-export type Sfx = "roll" | "hop" | "buy" | "rent" | "start" | "jail" | "fortune" | "chest" | "win" | "bust" | "tick" | "ding" | "chime" | "coin" | "pay" | "till" | "shuffle" | "money";
+export type Sfx = "roll" | "hop" | "buy" | "rent" | "start" | "jail" | "fortune" | "chest" | "win" | "lose" | "bust" | "tick" | "ding" | "chime" | "coin" | "pay" | "till" | "shuffle" | "money";
 
 /** Cash-register cha-ching (Kiren's sound) for buying a building. Played
  *  from the mp3 file, like the background music — decoded once, then reused. */
@@ -330,6 +330,11 @@ function playSfx(kind: Sfx): void {
   }
   if (kind === "win") {
     [523, 659, 784, 1046].forEach((freq, index) => blip(t + index * 0.09, freq, 0.1, "triangle"));
+    return;
+  }
+  if (kind === "lose") {
+    // Loser's sticker: a short descending tone, no fanfare, no confetti.
+    [392, 330, 262, 196].forEach((freq, index) => blip(t + index * 0.16, freq, 0.16, "sine"));
     return;
   }
   blip(t, 300, 0.1, "sawtooth");

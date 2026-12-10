@@ -123,6 +123,21 @@ export type Seat = {
   justJailed: boolean;
   hue: string;
   chestWins: number;
+  /** End-of-game award stats, tracked live through the game. */
+  rentPaid: number;
+  rentCollected: number;
+  spacesMoved: number;
+  fortuneDrawn: number;
+  taxLands: number;
+  walkiesTrips: number;
+  walkiesTurns: number;
+  chestStreak: number;
+  bestChestStreak: number;
+  /** Rent payments of £100 or more (one third of a Jinx misfortune). */
+  bigRentCount: number;
+  biggestRentPaid: number;
+  biggestRentSpace: number | null;
+  housesBuilt: number;
   worthLog: number[];
   // One short note per worthLog point: the biggest money event involving
   // this player around that round (e.g. "Kiren paid £420 rent to Rita."),
@@ -183,6 +198,12 @@ export type Table = {
    *  measures the announcement hold from here, not from the turn start,
    *  so a line written mid-turn still gets its full display time. */
   logAt: number;
+  /** Board space index (0–31) that triggered log[0], stamped by pushLog
+   *  alongside logAt. The dome bubble's slot (left/middle/right) is picked
+   *  from this — see slotForSpace in Table.tsx. null when the line has no
+   *  triggering space (old tables saved before this existed, or a line
+   *  pushLog couldn't attribute); the client shows the middle bubble. */
+  logSpace: number | null;
   winnerId: string | null;
   endNote: string;
   auction: Auction | null;
@@ -339,6 +360,7 @@ export function emptyTable(hostId: string, name: string, now: number, tv = false
     dues: [],
     log: ["Waiting for players."],
     logAt: now,
+    logSpace: null,
     winnerId: null,
     endNote: "",
     auction: null,
@@ -558,6 +580,15 @@ export function awardChest(table: Table, scores: ChestScore[], now: number): voi
       names.push(seat.name);
       checkGoal(table, seat, now);
     }
+    // Chest streaks (Hot Streak award): winners extend theirs, everyone
+    // else resets to zero.
+    const winnerIds = new Set(winners.map((winner) => winner.playerId));
+    for (const seat of living(table)) {
+      if (winnerIds.has(seat.id)) {
+        seat.chestStreak = (seat.chestStreak ?? 0) + 1;
+        seat.bestChestStreak = Math.max(seat.bestChestStreak ?? 0, seat.chestStreak);
+      } else seat.chestStreak = 0;
+    }
     result = `${names.join(" and ")} won the Party Chest and ${money(prize)}`;
     pushLog(table, result, now);
   } else pushLog(table, result, now);
@@ -674,6 +705,19 @@ function freshMatch(table: Table, now: number): void {
     seat.missed = 0;
     seat.freeCard = false;
     seat.chestWins = 0;
+    seat.rentPaid = 0;
+    seat.rentCollected = 0;
+    seat.spacesMoved = 0;
+    seat.fortuneDrawn = 0;
+    seat.taxLands = 0;
+    seat.walkiesTrips = 0;
+    seat.walkiesTurns = 0;
+    seat.chestStreak = 0;
+    seat.bestChestStreak = 0;
+    seat.bigRentCount = 0;
+    seat.biggestRentPaid = 0;
+    seat.biggestRentSpace = null;
+    seat.housesBuilt = 0;
     seat.worthLog = [];
     seat.worthNote = [];
   });
@@ -771,11 +815,11 @@ function forfeit(table: Table, playerId: string, now: number): void {
     left.forEach((item, index) => {
       const amount = share + (index === 0 ? remainder : 0);
       item.cash += amount;
-      pushLog(table, `${item.name} received ${money(amount)} from ${seat.name}'s resign.`, now);
+      pushLog(table, `${item.name} received ${money(amount)} from ${seat.name}'s resign.`, now, seat.pos);
     });
-    pushLog(table, `${seat.name} resigns and splits ${money(seat.cash)} between the players left.`, now);
+    pushLog(table, `${seat.name} resigns and splits ${money(seat.cash)} between the players left.`, now, seat.pos);
   } else {
-    pushLog(table, `${seat.name} resigns.`, now);
+    pushLog(table, `${seat.name} resigns.`, now, seat.pos);
   }
   eliminate(table, seat, now);
   if (table.phase === "over") return;
@@ -884,11 +928,12 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
         seat.pos = jailIndex;
         seat.jail = 3;
         seat.justJailed = true;
+        seat.walkiesTrips = (seat.walkiesTrips ?? 0) + 1;
         table.held = false;
         table.locked = false;
         table.turnStartedAt = now;
         table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: 0, from: prev, to: jailIndex, dice: [a, b] as [number, number] }].slice(-16);
-        pushLog(table, `${seat.name} rolled three doubles in a row — off to Walkies!`, now);
+        pushLog(table, `${seat.name} rolled three doubles in a row — off to Walkies!`, now, prev);
         return;
       }
       table.held = true;
@@ -910,6 +955,7 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
   }
   const prev = seat.pos;
   seat.pos = (prev + total) % SPACES.length;
+  seat.spacesMoved = (seat.spacesMoved ?? 0) + total;
   table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: total, from: prev, to: seat.pos, flick: tidyFlick(flick, rng), dice }].slice(-16);
   if (seat.pos < prev) {
     seat.cash += START_SALARY;
@@ -971,6 +1017,7 @@ function build(table: Table, seat: Seat, index: number, now: number): void {
   if (seat.cash < space.build) throw new BoardError("Not enough cash.");
   seat.cash -= space.build;
   lot.buildings += 1;
+  seat.housesBuilt = (seat.housesBuilt ?? 0) + 1;
   pushLog(table, `${seat.name} built a house on ${space.name} — ${money(space.build)}.`, now);
 }
 
@@ -1100,6 +1147,7 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
     seat.jail = 3;
     seat.justJailed = true;
     seat.doubles = 0;
+    seat.walkiesTrips = (seat.walkiesTrips ?? 0) + 1;
     table.held = false;
     return;
   }
@@ -1132,6 +1180,13 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
     return;
   }
   pay(table, seat.id, due, owner.id, now);
+  seat.rentPaid = (seat.rentPaid ?? 0) + due;
+  if (due >= 100) seat.bigRentCount = (seat.bigRentCount ?? 0) + 1;
+  if (due > (seat.biggestRentPaid ?? 0)) {
+    seat.biggestRentPaid = due;
+    seat.biggestRentSpace = seat.pos;
+  }
+  owner.rentCollected = (owner.rentCollected ?? 0) + due;
   if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} rent on ${space.name}.`, now);
 }
 
@@ -1186,6 +1241,7 @@ function markReady(table: Table, playerId: string, now: number, rng: Rng): void 
 
 function payTax(table: Table, seat: Seat, now: number): void {
   const due = table.tax;
+  seat.taxLands = (seat.taxLands ?? 0) + 1;
   pay(table, seat.id, due, "bank", now);
   table.tax += 25;
   if (table.phase !== "debt") pushLog(table, `${seat.name} paid ${money(due)} tax`, now);
@@ -1202,6 +1258,7 @@ const TRAVEL_NAMES = ["Paris", "Hong Kong", "London", "M&S", "Tokyo", "Radlett"]
 const TRAVEL_ANNOUNCE_MS = 1500;
 
 function drawFortune(table: Table, seat: Seat, now: number, rng: Rng): void {
+  seat.fortuneDrawn = (seat.fortuneDrawn ?? 0) + 1;
   const kind = CARD_KINDS[Math.floor(rng() * CARD_KINDS.length)] ?? "cash";
   if (kind === "cash") return cashFortune(table, seat, rng, now);
   if (kind === "repo") return repossess(table, seat, rng, now);
@@ -1307,6 +1364,7 @@ function resolveTravel(table: Table, now: number, rng: Rng): void {
   const prev = seat.pos;
   const dist = (index - prev + SPACES.length) % SPACES.length;
   seat.pos = index;
+  seat.spacesMoved = (seat.spacesMoved ?? 0) + dist;
   table.rolls = (table.rolls ?? 0) + 1;
   table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: dist, from: prev, to: index, travel: true }].slice(-16);
   if (dist > 0 && seat.pos < prev) {
@@ -1652,6 +1710,7 @@ function skipJail(table: Table, now: number, depth = 0): void {
   if (seat.jail <= 0 || seat.justJailed || seat.out) return;
   const left = seat.jail;
   seat.jail -= 1;
+  seat.walkiesTurns = (seat.walkiesTurns ?? 0) + 1;
   if (seat.jail === 0) seat.doubles = 0;
   seat.missed = 0;
   pushLog(table, `${seat.name} is on walkies (${left} turn${left === 1 ? "" : "s"} left)`, now);
@@ -2043,10 +2102,19 @@ function hasAsset(table: Table, seatId: string): boolean {
 }
 
 function makeSeat(id: string, name: string, now: number, index: number): Seat {
-  return { id, name, joinedAt: now, lastSeen: now, cash: 0, pos: 0, jail: 0, doubles: 0, justJailed: false, freeCard: false, missed: 0, out: false, hue: HUES[index] ?? HUES[0], chestWins: 0, worthLog: [], worthNote: [] };
+  return { id, name, joinedAt: now, lastSeen: now, cash: 0, pos: 0, jail: 0, doubles: 0, justJailed: false, freeCard: false, missed: 0, out: false, hue: HUES[index] ?? HUES[0], chestWins: 0, rentPaid: 0, rentCollected: 0, spacesMoved: 0, fortuneDrawn: 0, taxLands: 0, walkiesTrips: 0, walkiesTurns: 0, chestStreak: 0, bestChestStreak: 0, bigRentCount: 0, biggestRentPaid: 0, biggestRentSpace: null, housesBuilt: 0, worthLog: [], worthNote: [] };
 }
 
-function pushLog(table: Table, text: string, now: number): void {
+function pushLog(table: Table, text: string, now: number, space?: number | null): void {
   table.log = [text, ...table.log].slice(0, 8);
   table.logAt = now;
+  // Stamp the triggering space alongside the line. Default attribution:
+  // the player whose turn it is is standing on the space that triggered
+  // the line — their landing, buy, rent, tax, fortune draw, chest game
+  // and so on all happen on their own square, and their pos is already
+  // the landed square by the time these lines are written. Call sites
+  // where that default is wrong pass the space explicitly (three doubles
+  // to Walkies: the square rolled from, not Walkies itself; resign: the
+  // resigning player's square, not the next player's).
+  table.logSpace = space !== undefined ? space : (table.seats[table.turn]?.pos ?? null);
 }

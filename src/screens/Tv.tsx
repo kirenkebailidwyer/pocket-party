@@ -4,21 +4,18 @@
 // room and never acts (except settings/start/play-again as the host).
 import { useEffect, useRef, useState } from "react";
 import { ApiError, actTable, leaveRoom, pollTable, roomLink, shareOut } from "../api.ts";
-import { Cash, CashLine } from "../components/cash.tsx";
+import { CashLine } from "../components/cash.tsx";
 import { MusicButton, MuteButton } from "../components/ui.tsx";
 import { press, sfx } from "../feedback.ts";
 import {
   SPACES,
   TURN_MS,
-  netWorth,
-  propertyCount,
   type Command,
   type SavedRoom,
 } from "../shared/board.ts";
 import {
   AuctionWindow,
   BankBubble,
-  Confetti,
   Die,
   FlyToken,
   Lobby,
@@ -27,9 +24,9 @@ import {
   SwapAnim,
   TableErrorBoundary,
   Tiles,
-  WorthChart,
   useBoardView,
 } from "./Table.tsx";
+import { EndFlow } from "./GameHub.tsx";
 
 export function TvScreen({
   code,
@@ -147,9 +144,8 @@ export function TvScreen({
     const id = window.setTimeout(() => setSwapAnim(null), 1500);
     return () => window.clearTimeout(id);
   }, [room?.table.log]);
-  useEffect(() => {
-    if (table?.phase === "over" && table.winnerId) sfx("win");
-  }, [table?.phase, table?.winnerId]);
+  // The sticker moment owns the end sound now (EndFlow plays the winner's
+  // fanfare as the sticker animates in).
 
   const sending = useRef(false);
   async function send(command: Command) {
@@ -221,31 +217,18 @@ export function TvScreen({
           <Lobby room={room} me={playerId} busy={busy} note={note} onSend={(command) => void send(command)} onShare={(mode) => void onShare(mode)} />
         </div>
       ) : table.phase === "over" ? (
-        <div className="tv-lobby">
+        <div className="endgame" data-testid="endgame">
+          <div className="endgame-board" aria-hidden="true">
+            <div className="track" data-testid="board">
+              <Tiles room={room} positions={view.positions} flyingId={null} pulse={new Set()} onPick={() => undefined} />
+            </div>
+          </div>
           <div className="top-row">
             <span />
             <span className="hud-btns"><MusicButton /><MuteButton /></span>
           </div>
           {error ? <p className="error"><CashLine text={error} /></p> : null}
-          <section className="card stack end-card" data-testid="winner">
-            {table.winnerId ? <Confetti /> : null}
-            <p className="eyebrow">Game over</p>
-            <h2>{table.seats.find((seat) => seat.id === table.winnerId)?.name ?? "Nobody"} wins</h2>
-            <p>{table.endNote}</p>
-            <WorthChart seats={table.seats} />
-            <ul className="plain end-stats">
-              {table.seats.map((seat) => (
-                <li key={seat.id}>
-                  <b style={{ color: seat.hue }}>{seat.name}{seat.id === table.winnerId ? " · winner" : ""}</b>
-                  <small><Cash value={seat.cash} /> cash · <Cash value={netWorth(table, seat)} /> worth · {propertyCount(table, seat.id)} owned · {seat.chestWins ?? 0} chest {seat.chestWins === 1 ? "win" : "wins"}</small>
-                </li>
-              ))}
-            </ul>
-            <div className="end-actions">
-              <button type="button" className="primary" data-testid="play-again" disabled={busy} onClick={() => { press(); void send({ type: "again" }); }}>Play again</button>
-              <button type="button" className="ghost" onClick={() => { press(); onExit(); }}>Home</button>
-            </div>
-          </section>
+          <EndFlow table={table} meId={playerId} tv stickerOnly busy={busy} onPlayAgain={() => { press(); void send({ type: "again" }); }} onHome={() => { press(); onExit(); }} />
         </div>
       ) : (
         <div className="fit tv-board">

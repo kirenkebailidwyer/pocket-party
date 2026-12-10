@@ -42,6 +42,7 @@ import { ACTIVE_IDS, GAMES, type GameId } from "../shared/party.ts";
 import { loadQuizSeen, loadSeen } from "../shared/quiz.ts";
 import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
 import { ControllerScreen } from "./Controller.tsx";
+import { EndFlow } from "./GameHub.tsx";
 
 const BoardDie = DICE_3D
   ? lazy(() => import("../dice/board-die.tsx").then((mod) => ({ default: mod.BoardDie })))
@@ -288,9 +289,9 @@ export function TableScreen({
     const id = window.setTimeout(() => setSwapAnim(null), 1500);
     return () => window.clearTimeout(id);
   }, [room?.table.log]);
-  useEffect(() => {
-    if (table?.phase === "over" && table.winnerId) sfx("win");
-  }, [table?.phase, table?.winnerId]);
+  // The sticker moment owns the end sound now: the winner's fanfare (or
+  // the loser's descending tone) plays as the sticker animates in, inside
+  // EndFlow — not here, where it would play for losers too.
   void clock;
 
   const sending = useRef(false);
@@ -351,36 +352,30 @@ export function TableScreen({
           {table.phase === "lobby" ? (
             <Lobby room={room} me={playerId} busy={busy} note={note} onSend={(command) => void send(command)} onShare={(mode) => void shareRoom(room.code, mode, setNote)} />
           ) : (
-            <section className="card stack end-card" data-testid="winner">
-              {table.winnerId ? <Confetti /> : null}
-              <p className="eyebrow">Game over</p>
-              <h2>{table.seats.find((seat) => seat.id === table.winnerId)?.name ?? "Nobody"} wins</h2>
-              <p>{table.endNote}</p>
-              <WorthChart seats={table.seats} />
-              <ul className="plain end-stats">
-                {table.seats.map((seat) => (
-                  <li key={seat.id}>
-                    <b style={{ color: seat.hue }}>{seat.name}{seat.id === table.winnerId ? " · winner" : ""}</b>
-                    <small><Cash value={seat.cash} /> cash · <Cash value={netWorth(table, seat)} /> worth · {propertyCount(table, seat.id)} owned · {seat.chestWins ?? 0} chest {seat.chestWins === 1 ? "win" : "wins"}</small>
-                  </li>
-                ))}
-              </ul>
-              <div className="end-actions">
-                <button type="button" className="primary" data-testid="play-again" disabled={busy} onClick={() => { press(); void send({ type: "again" }); }}>Play again</button>
-                <button type="button" className="ghost" onClick={() => { press(); onExit(); }}>Home</button>
+            <div className="endgame" data-testid="endgame">
+              <div className="endgame-board" aria-hidden="true">
+                <div className="track" data-testid="board">
+                  <Tiles room={{ ...room, table }} positions={view.positions} flyingId={null} pulse={new Set()} onPick={() => undefined} />
+                </div>
               </div>
-            </section>
+              <EndFlow table={table} meId={playerId} busy={busy} onPlayAgain={() => { press(); void send({ type: "again" }); }} onHome={() => { press(); onExit(); }} />
+            </div>
           )}
         </>
       ) : null}
       {table.phase !== "lobby" && table.phase !== "over" ? (
         <div className="fit">
-          <div className="hud">
-            <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Resign</button>
-            <span>Goal <Cash value={table.settings.goal} /> · {table.settings.rounds ? `${Math.max(0, table.settings.rounds - table.lap)} rounds left` : "Unlimited"} · Overdraft {floorLabel(table.settings.floor)}</span>
-            <span className="hud-btns"><MusicButton /><MuteButton /></span>
+          <div className="hud" data-testid="hud">
+            <div className="hud-line hud-controls" data-testid="hud-line-1">
+              <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Resign</button>
+              <span className="hud-btns"><MusicButton /><MuteButton /></span>
+            </div>
+            <div className="hud-line hud-settings" data-testid="hud-line-2">
+              <span>Goal <Cash value={table.settings.goal} /> · {table.settings.rounds ? `${Math.max(0, table.settings.rounds - table.lap)} rounds left` : "Unlimited"} · Overdraft {floorLabel(table.settings.floor)}</span>
+            </div>
           </div>
           {error ? <p className="error"><CashLine text={error} /></p> : null}
+          <ReceiptBar table={table} />
           <ReactionBar cooling={cool > Date.now()} onReact={(text) => { setCool(Date.now() + 3000); press(); void send({ type: "react", text }); }} />
           <Standing
             hold={view.animating}
@@ -512,6 +507,50 @@ export function TableScreen({
       </div>
       </TableErrorBoundary>
     </>
+  );
+}
+
+// Receipt bar — the running tally under the top bar, mirroring the
+// TV-mode controller's "Latest on the board" feed (Controller.tsx Feed):
+// player-named log lines only, plain roll lines left out, the name bold
+// and every £ amount bold, with the player's coloured initial. Only the
+// last 2 events show; the bar stays two lines thick either way.
+function ReceiptBar({ table }: { table: SavedRoom["table"] }) {
+  const lines = (table.log ?? []).filter((line) => {
+    const seat = table.seats.find((item) => line.startsWith(item.name));
+    if (!seat) return false;
+    if (/^.+ rolled [\d +]+\.$/.test(line)) return false;
+    return true;
+  }).slice(0, 2);
+  const slots: (string | null)[] = [lines[0] ?? null, lines[1] ?? null];
+  return (
+    <div className="receipt-bar" data-testid="receipt-bar">
+      <span className="receipt-label">receipt:</span>
+      <div className="receipt-rows">
+        {slots.map((line, i) => {
+          if (!line) {
+            return (
+              <p key={i} className="receipt-row is-empty" data-testid="receipt-row">
+                {i === 0 && lines.length === 0 ? "Waiting for the first move…" : " "}
+              </p>
+            );
+          }
+          const seat = table.seats.filter((item) => line.startsWith(item.name)).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
+          const name = seat?.name ?? "";
+          const rest = name ? line.slice(name.length) : line;
+          const tokens = rest.split(/(£[\d,]+|\$[\d,]+)/g);
+          return (
+            <p key={`${i}:${line}`} className="receipt-row" data-testid="receipt-row">
+              {seat ? <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i> : null}
+              <span>
+                {name ? <b>{name}</b> : null}
+                {tokens.map((token, j) => (token.startsWith("£") || token.startsWith("$") ? <b key={j}>{token.replace("$", "£")}</b> : <span key={j}>{token}</span>))}
+              </span>
+            </p>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -1414,11 +1453,38 @@ function pendingMoves(prev: Table | null, next: Table, seenN: number): Move[] {
   return [{ n: seenN + 1, seatId: moved.id, die: dist, from, to: moved.pos, dice: next.die2 != null ? [next.die, next.die2] : undefined }];
 }
 
+export type BubbleSlot = "left" | "middle" | "right";
+
+/** The three fixed dome-bubble spots, measured off Kiren's reference
+ *  screenshot (percent of the square board; left/top are the bubble's
+ *  centre). Middle sits top-centre over the MONOPARTY sign with its tail
+ *  pointing down to the dome; left and right sit lower, tilted, with no
+ *  tail. The bubble keeps its old size (~38% of the board wide). */
+export const BUBBLE_SLOTS = {
+  left: { left: 30, top: 42, rotate: -18, tail: false },
+  middle: { left: 50, top: 26, rotate: 0, tail: true },
+  right: { left: 70, top: 44, rotate: 18, tail: false },
+} as const;
+
+/** Which of the three fixed spots a text-only announcement bubbles from,
+ *  by the board space that triggered it: LEFT for Moscow→Sydney (12–20),
+ *  MIDDLE round the bottom Waitrose→Delhi (21–31, 0–3), RIGHT for
+ *  Bangkok→Moscow (4–11). Moscow (12) is random between LEFT and RIGHT,
+ *  never middle. No triggering space → MIDDLE. */
+export function slotForSpace(space: number | null | undefined): BubbleSlot {
+  if (space === null || space === undefined) return "middle";
+  if (space === 12) return Math.random() < 0.5 ? "left" : "right";
+  if (space >= 12 && space <= 20) return "left";
+  if (space >= 21 || space <= 3) return "middle";
+  return "right";
+}
+
 /** Text-only announcements (no picture) pop up as a speech bubble from the
  *  dome of the bank in the middle of the board, like a voice from within.
  *  Announcements with a picture stay as the central BankBubble. */
 export function SpaceBubble({ table }: { table: Table }) {
   const [line, setLine] = useState("");
+  const [slot, setSlot] = useState<BubbleSlot>("middle");
   const seen = useRef("");
   const latest = table.log[0] ?? "";
   // Play Again starts a fresh game: clear any bubble left over from the
@@ -1440,21 +1506,18 @@ export function SpaceBubble({ table }: { table: Table }) {
     if (/goes first|Waiting for players/.test(latest)) { setLine(""); return; }
     // Picture announcements stay central — only text-only ones bubble here.
     if (announcerFor(latest, table)) { setLine(""); return; }
+    // The spot is picked from the board space that triggered the line
+    // (stamped server-side as table.logSpace) and fixed for the life of
+    // this bubble, so it never jumps while showing. Only ever one bubble.
+    setSlot(slotForSpace(table.logSpace ?? null));
     setLine(latest);
     const timer = window.setTimeout(() => setLine(""), 2500);
     return () => window.clearTimeout(timer);
-  }, [latest]);
+  }, [latest, table.logSpace]);
   if (!line) return null;
-  // The bubble pops out of the dome of the bank in the middle of the
-  // board, like a voice from within — left, right or centre in different
-  // places, so it never sits in the same spot twice in a row. The slot is
-  // picked from the announcement itself, so it stays put while the bubble
-  // is showing. The tail points down toward the dome.
-  const slot = [...line].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 3;
-  const left = [28, 50, 72][slot] ?? 50;
-  const top = 38;
+  const geom = BUBBLE_SLOTS[slot];
   return (
-    <div className="space-bubble" data-testid="space-bubble" style={{ left: `${left}%`, top: `${top}%` }}>
+    <div className={`space-bubble slot-${slot}`} data-testid="space-bubble" data-slot={slot} style={{ left: `${geom.left}%`, top: `${geom.top}%`, transform: `translate(-50%, -50%) rotate(${geom.rotate}deg)` }}>
       <FitLine title={fortuneTitle(line)} startSize={16}>{colorNames(line, table.seats)}</FitLine>
     </div>
   );

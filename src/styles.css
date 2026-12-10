@@ -124,11 +124,27 @@ body[data-mode="board"] .screen {
 .hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--cream); min-height: 36px; font-size: 13px; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 4px 8px; }
 .hud-btns { display: flex; gap: 6px; align-items: center; }
 .hud span { text-align: center; }
+/* In-game HUD only (scoped to .fit — the bank games reuse bare .hud):
+   exactly 2 lines in the one box. Line 1: the controls (Resign left,
+   Music/Sound right). Line 2: the game settings, centred. */
+.fit > .hud { flex-direction: column; align-items: stretch; gap: 2px; }
+.hud-line { display: flex; align-items: center; gap: 8px; }
+.hud-controls { justify-content: space-between; }
+.hud-settings { justify-content: center; }
+/* Receipt bar — the separate bar under the top bar, two lines thick,
+   a running tally of the last 2 events (see ReceiptBar in Table.tsx). */
+.receipt-bar { display: flex; align-items: center; gap: 8px; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 4px 8px; color: var(--cream); font-size: 12px; }
+.receipt-label { flex: none; font-family: var(--display); color: var(--gold); }
+.receipt-rows { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.receipt-row { display: flex; align-items: center; gap: 5px; min-width: 0; margin: 0; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.receipt-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.receipt-row i { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--display); font-size: 11px; font-style: normal; }
+.receipt-row.is-empty { color: rgba(255, 246, 232, 0.5); }
 .board-slot { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
 .board-slot .track { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); max-width: 100%; max-height: 100%; align-self: flex-start; }
 
 .screen { display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
-.top-row { display: flex; justify-content: space-between; align-items: center; min-height: 42px; }
+.top-row { display: flex; justify-content: space-between; align-items: center; min-height: 42px; position: relative; z-index: 2; }
 .hero {
   background: var(--cream);
   color: var(--ink);
@@ -736,7 +752,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .who .timer { position: absolute; left: 10px; right: 10px; bottom: 3px; height: 3px; border-radius: 2px; background: var(--gold); transform-origin: left center; }
 .roll-dock { display: flex; justify-content: center; }
 .roll-dock .primary { width: min(204px, 100%); min-height: 48px; font-size: 19px; border-width: 2px; box-shadow: none; }
-.pop { position: absolute; top: -2px; z-index: 3; font-family: var(--display); font-style: normal; pointer-events: none; animation: float-up 1s ease-out forwards; }
+.pop { position: absolute; top: -2px; z-index: 3; font-family: var(--display); font-style: normal; pointer-events: none; animation: float-up 1.5s ease-out forwards; }
 .who .half .pop { left: 36px; }
 .who .half-right .pop { right: 36px; left: auto; }
 .pop.up { color: #3dbe6e; }
@@ -806,7 +822,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .float-card.is-again { padding: 8px; }
 .roll-again { width: 100%; min-height: 68px; font-family: var(--display); font-size: 28px; }
 .primary.is-pulse { animation: roll-pulse 1.2s ease-in-out infinite; }
-@keyframes float-up { from { opacity: 1; transform: translateY(6px); } to { opacity: 0; transform: translateY(-22px); } }
+@keyframes float-up { 0% { opacity: 1; transform: translateY(6px); } 65% { opacity: 1; transform: translateY(-50px); } 100% { opacity: 0; transform: translateY(-80px); } }
 @keyframes say { 0% { opacity: 0; transform: translateY(4px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes roll-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 71, 0); } 50% { box-shadow: 0 0 0 5px rgba(255, 194, 71, 0.5); } }
 @keyframes confetti-fall { to { transform: translateY(460px) rotate(200deg); opacity: 0.15; } }
@@ -1096,11 +1112,13 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .announce.is-text { width: 46.3%; height: 27.2%; }
 /* Text-only announcements pop up as a speech bubble from the dome of the
    bank in the middle of the board, like a voice from within. The bubble
-   sits above the dome (tail down). */
+   sits in one of three fixed spots (see BUBBLE_SLOTS in Table.tsx), centred
+   on its left/top point — the translate + rotate come from the inline style
+   so the tilt stays with the slot. Only the middle bubble has a tail, which
+   points down toward the dome. */
 .space-bubble {
   position: absolute;
   z-index: 6;
-  transform: translate(-50%, calc(-100% - 10px));
   width: 38%;
   max-width: 150px;
   box-sizing: border-box;
@@ -1111,6 +1129,12 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   box-shadow: 0 4px 10px rgba(20, 16, 28, 0.25);
   pointer-events: none;
   animation: space-bubble-in 200ms ease;
+}
+/* The side bubbles have no tail in Kiren's reference — only the middle one
+   points down at the dome. */
+.space-bubble.slot-left::after,
+.space-bubble.slot-right::after {
+  display: none;
 }
 .space-bubble::after {
   content: "";
@@ -1814,3 +1838,129 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
 .ctrl-swap-card b { font-family: var(--tv-oswald); font-weight: 600; font-size: 18px; }
 .ctrl-swap-card span { font-size: 13px; color: var(--tv-muted); }
 .ctrl-swap-badge { align-self: center; background: var(--tv-gold); color: var(--tv-ink); font-family: var(--tv-oswald); font-weight: 600; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; padding: 4px 8px; border-radius: 20px; flex: none; }
+
+/* ---------- Winning screen flow: sticker + Game Hub ---------- */
+/* Copied from the "Winning Screen Mock-up" space. The board stays visible
+   as a frame/border around the page: the live board sits fixed behind the
+   hub panel, which is narrower than the viewport. */
+.endgame { position: relative; }
+.endgame-board { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.endgame-board .track { position: absolute; left: 50%; top: 50%; width: max(100vw, 100dvh); aspect-ratio: 1 / 1; transform: translate(-50%, -50%); filter: brightness(0.82); }
+.hub {
+  position: relative; z-index: 1;
+  width: min(430px, calc(100vw - 32px)); margin: 0 auto;
+  min-height: 100dvh; display: flex; flex-direction: column;
+  padding: 16px 18px 24px; overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  color: #f4f1e6;
+  background:
+    radial-gradient(rgba(255,255,255,.055) 1.2px, transparent 1.3px) 0 0 / 22px 22px,
+    radial-gradient(rgba(0,0,0,.16) 1.2px, transparent 1.3px) 11px 11px / 22px 22px,
+    linear-gradient(160deg, #10603c 0%, #0b4a2e 55%, #083a24 100%);
+  box-shadow: 0 0 60px rgba(0,0,0,.5);
+}
+/* The sticker animates in OVER the board: translucent green so the board
+   shows through behind the sticker frame. */
+.hub-sticker-stage {
+  background:
+    radial-gradient(rgba(255,255,255,.05) 1.2px, transparent 1.3px) 0 0 / 22px 22px,
+    linear-gradient(160deg, rgba(16,96,60,.82) 0%, rgba(11,74,46,.85) 55%, rgba(8,58,36,.88) 100%);
+}
+.hub-stage { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.hub-head { text-align: center; margin-bottom: 14px; }
+.hub-title { font-size: 15px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #ffd75e; margin: 0; }
+.hub-sub { font-size: 22px; font-weight: 800; margin: 4px 0 0; }
+.hub-steps { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.hub-steps span { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.12); color: #cfe6d8; }
+.hub-steps span.on { background: #ffd75e; color: #27300f; }
+
+/* Sticker */
+.hub-sticker { display: flex; flex-direction: column; align-items: center; text-align: center; flex: 1; }
+.hub-sticker-kicker { font-size: 12px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #ffd75e; margin: 2px 0 0; }
+.hub-sticker-badge { display: inline-block; margin-top: 8px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; background: #ffd75e; color: #27300f; padding: 5px 10px; border-radius: 999px; }
+.hub-sticker-frame { margin-top: 12px; width: min(330px, 86vw); background: #fff; border-radius: 20px; padding: 10px; box-shadow: 0 16px 38px rgba(0,0,0,.42); }
+.hub-sticker-frame.hub-pop { animation: hub-sticker-pop .55s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes hub-sticker-pop { 0% { transform: scale(1.7) rotate(-6deg); opacity: 0; } 60% { transform: scale(.97) rotate(1deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+.hub-sticker-frame img { display: block; width: 100%; height: auto; max-height: 52dvh; object-fit: contain; border-radius: 12px; }
+.hub-sticker-title { font-size: 26px; font-weight: 800; margin: 14px 6px 0; line-height: 1.15; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.hub-sticker-sub { font-size: 14.5px; font-weight: 600; color: #cfe6d8; margin: 6px 10px 0; line-height: 1.4; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+
+/* Graph */
+.hub-card { background: #fffdf4; color: #26302a; border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.35); padding: 16px 14px 12px; }
+.hub-card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+.hub-csub { margin: 0 0 8px; font-size: 12.5px; color: #67766c; }
+.hub-card svg { max-height: 44dvh; }
+.hub-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: hub-draw 2.4s ease forwards; }
+@keyframes hub-draw { to { stroke-dashoffset: 0; } }
+.hub-dot { opacity: 0; animation: hub-dot-in .3s ease forwards; }
+@keyframes hub-dot-in { to { opacity: 1; } }
+.hub-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; }
+.hub-li { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: #3c4a41; }
+.hub-dot-legend { width: 11px; height: 11px; border-radius: 50%; }
+.hub-lv { color: #7b8a80; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hub-next-hint { text-align: center; margin-top: auto; font-size: 13.5px; color: #bfe0cd; font-weight: 600; padding-top: 16px; }
+.hub-arr { display: inline-block; animation: hub-bob 1.2s ease-in-out infinite; }
+@keyframes hub-bob { 50% { transform: translateY(3px); } }
+
+/* Awards */
+.hub-award-count { text-align: center; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #bfe0cd; margin-bottom: 12px; }
+.hub-deck { position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 4px; }
+.hub-acard { position: absolute; width: min(320px, 88%); height: min(430px, 52dvh); min-height: 300px; background: #fffdf4; color: #26302a; border-radius: 14px; box-shadow: 0 16px 38px rgba(0,0,0,.42); overflow: hidden; display: flex; flex-direction: column; transition: transform .55s cubic-bezier(.5,0,.8,.4), opacity .55s ease; }
+.hub-acard.behind1 { transform: translateY(14px) rotate(1.6deg) scale(.965); }
+.hub-acard.behind2 { transform: translateY(28px) rotate(-1.8deg) scale(.93); }
+.hub-acard.hub-deal { animation: hub-deal-in .45s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes hub-deal-in { from { transform: translateY(46px) scale(.92); opacity: 0; } }
+.hub-acard.swish { transform: translateY(-115%) rotate(-7deg) !important; opacity: 0; }
+.hub-aband { padding: 16px 16px 13px; color: #fff; text-align: center; }
+.hub-aicon { display: flex; justify-content: center; margin-bottom: 6px; }
+.hub-aicon svg { width: 34px; height: 34px; }
+.hub-aname { font-size: 25px; font-weight: 800; line-height: 1.1; margin: 0; }
+.hub-awhat { font-size: 13px; font-weight: 600; opacity: .88; margin-top: 3px; }
+.hub-abody { flex: 1; position: relative; padding: 18px; }
+.hub-await { text-align: center; color: #9aa79e; font-size: 13.5px; font-weight: 600; margin-top: 26px; }
+.hub-afoot { border-top: 1.5px dashed #d8d2b8; padding: 11px 16px; font-size: 12px; color: #7b8a80; font-weight: 600; text-align: center; }
+.hub-stamp { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%) rotate(-11deg) scale(2.6); opacity: 0; pointer-events: none; border: 3.5px solid currentColor; border-radius: 10px; padding: 10px 18px 8px; text-align: center; background: rgba(255,253,244,.55); max-width: 86%; }
+.hub-stamp.hub-slam { animation: hub-slam .38s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes hub-slam { 0% { transform: translate(-50%,-50%) rotate(-20deg) scale(2.6); opacity: 0; } 55% { opacity: 1; } 100% { transform: translate(-50%,-50%) rotate(-11deg) scale(1); opacity: 1; } }
+.hub-sname { font-size: 27px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 1.05; white-space: nowrap; }
+.hub-sscore { font-size: 16.5px; font-weight: 700; margin-top: 3px; white-space: nowrap; }
+
+/* Full time */
+.hub-winner-banner { background: linear-gradient(135deg, #ffd75e, #f0a92e); color: #3a2c05; border-radius: 16px; padding: 16px; display: flex; align-items: center; gap: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+.hub-trophy { flex: none; }
+.hub-trophy svg { width: 44px; height: 44px; display: block; }
+.hub-wb-name { font-size: 21px; font-weight: 800; line-height: 1.15; }
+.hub-wb-sub { font-size: 13.5px; font-weight: 600; opacity: .85; margin-top: 2px; }
+.hub-sec-title { font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #ffd75e; margin: 22px 2px 10px; }
+.hub-mini-awards { display: flex; flex-direction: column; gap: 9px; }
+.hub-mini-award { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 10px 12px; }
+.hub-micon { width: 38px; height: 38px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; }
+.hub-micon svg { width: 21px; height: 21px; }
+.hub-mname { font-size: 15.5px; font-weight: 800; }
+.hub-mwhat { font-size: 12px; color: #bfe0cd; font-weight: 600; }
+.hub-mwinner { margin-left: auto; text-align: right; flex: none; }
+.hub-mw { font-size: 15px; font-weight: 800; }
+.hub-ms { font-size: 12px; color: #ffe9a3; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hub-standings { background: #fffdf4; color: #26302a; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 28px rgba(0,0,0,.3); }
+.hub-srow { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-top: 1px solid #eee6cb; }
+.hub-srow:first-child { border-top: none; }
+.hub-pos { font-size: 13px; font-weight: 800; color: #98a29b; width: 18px; }
+.hub-pdot { width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+.hub-pname { font-size: 15.5px; font-weight: 700; }
+.hub-pdetail { font-size: 12px; color: #7b8a80; font-weight: 600; }
+.hub-ptotal { margin-left: auto; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hub-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.hub-stat-tile { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px 13px; }
+.hub-sv { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hub-sl { font-size: 12px; font-weight: 600; color: #bfe0cd; margin-top: 1px; }
+.hub-final-actions { display: flex; gap: 10px; margin: 24px 0 8px; }
+.hub-sticker .hub-final-actions { margin-top: auto; width: 100%; }
+.hub-btn { flex: 1; border: none; cursor: pointer; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 800; padding: 13px 10px; }
+.hub-btn-gold { background: #ffd75e; color: #27300f; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.hub-btn-ghost { background: rgba(255,255,255,.14); color: #fff; }
+.hub-btn:active { transform: scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-sticker-frame.hub-pop, .hub-acard.hub-deal, .hub-stamp.hub-slam, .hub-line, .hub-dot { animation-duration: .01s; }
+  .hub-arr { animation: none; }
+}

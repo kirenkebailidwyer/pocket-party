@@ -29,6 +29,12 @@
 //     around it shrinks instead, and the screen still fits with no
 //     scrolling. This is the regression Kiren caught live (board ~285px
 //     on his phone while this suite said 378 at 390x844).
+//  8. The player bar sits a little above the board now (Kiren
+//     2026-12-11): 7px at full height, 4px at short heights — the bar
+//     used to touch the board (1px / -2px). The avatar initial in the
+//     player bar is white, 800, Nunito, like the receipt avatar. The
+//     top buttons have no long box around them any more — they float,
+//     each keeping its own border.
 // Screenshots: board-378-2p.png, board-378-5p.png, board-378-6p.png.
 import { chromium } from "playwright";
 
@@ -91,6 +97,12 @@ async function measure(page) {
         worth: el.querySelector(".worth")?.textContent ?? "",
       })),
       boardSlot: r(".board-slot"),
+      avatar: (() => {
+        const el = document.querySelector('[data-testid="standing"] .who i');
+        if (!el) return null;
+        const cs = getComputedStyle(el);
+        return { color: cs.color, weight: cs.fontWeight, font: cs.fontFamily };
+      })(),
       ledger: r('[data-testid="receipt-bar"]'),
       hudLine2: !!document.querySelector('[data-testid="hud-line-2"]'),
       hudBtns: [...document.querySelectorAll('[data-testid="hud-line-1"] button')].map((el) => el.textContent ?? ""),
@@ -124,6 +136,8 @@ async function measure(page) {
   check("receipt header carries the target score", /first to/.test(m.target) && m.target.includes("£3,000"), JSON.stringify(m.target));
   check("Roll button is back to its original 48px", m.rollH === 48, `rollH=${m.rollH}`);
   check("2 players: the single row is bottom-anchored (its bottom is the bar's bottom)", m.rowBottoms.length === 1 && Math.abs(m.rowBottoms[0] - m.standing.bottom) <= 1, `rowBottom=${m.rowBottoms[0]} standingBottom=${m.standing?.bottom}`);
+  check("2 players: player bar sits 7px above the board (a little more space, not touching)", m.board && m.standing && m.board.top - m.standing.bottom === 7, `boardTop=${m.board?.top} standingBottom=${m.standing?.bottom}`);
+  check("player-bar avatar initial matches the receipt avatar (white, 800, Nunito)", m.avatar?.color === "rgb(255, 255, 255)" && m.avatar?.weight === "800" && /Nunito/.test(m.avatar?.font ?? ""), JSON.stringify(m.avatar));
   await page.screenshot({ path: `${OUT}/board-378-2p.png` });
   var stackH2 = m.standing?.h ?? 0;
   var boardTop2 = m.board?.top ?? 0;
@@ -194,6 +208,7 @@ for (const height of [684, 660]) {
     check(`${players} players @390x${height}: receipt bar still 77px`, m.ledger?.h === 77, `ledgerH=${m.ledger?.h}`);
     check(`${players} players @390x${height}: player bar still the fixed 104px`, m.standing?.h === 104, `stackH=${m.standing?.h}`);
     check(`${players} players @390x${height}: Roll button is 48px (not the old 28px short-height size)`, m.rollH === 48, `rollH=${m.rollH}`);
+    check(`${players} players @390x${height}: player bar sits 4px above the board`, m.board && m.standing && m.board.top - m.standing.bottom === 4, `boardTop=${m.board?.top} standingBottom=${m.standing?.bottom}`);
     check(`${players} players @390x${height}: HUD one line, target in the receipt header`, !m.hudLine2 && m.hudBtns.join("|") === "Resign|♪|🔊" && m.target.includes("£3,000"), `btns=${JSON.stringify(m.hudBtns)} target=${JSON.stringify(m.target)}`);
     check(`${players} players @390x${height}: whole screen fits, no scrolling needed`, noScroll === true, `noScroll=${noScroll}`);
     await page.screenshot({ path: `${OUT}/board-378-${players}p-${height}.png` });

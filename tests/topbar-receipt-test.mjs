@@ -1,12 +1,12 @@
 // Ledger receipt bar test (option C) — Playwright against the local server.
 // Run: PORT=3000 npm start, then node tests/topbar-receipt-test.mjs
 // Proves at iPhone width (390px):
-//  1. the top bar is exactly 1 line in one box: Resign, smaller, top
-//     left; a music note (♪) and a speaker (🔊) top right. No game
-//     settings line any more — the goal lives in the receipt header.
-//     The box is translucent deep green with the gold border. The
-//     buttons and the whole box are translucent so the board shows
-//     through behind them (Kiren's call, whole box, not just the buttons).
+//  1. the top bar is exactly 1 line: Resign, smaller, top left; a
+//     music note (♪) and a speaker (🔊) top right. No game settings
+//     line any more — the goal lives in the receipt header. NO long
+//     box around the buttons any more (Kiren 2026-12-11): the three
+//     buttons float on their own, each keeping its own border. Each
+//     button is translucent so the board shows through behind it.
 //  2. the ledger sits between the top bar and the player bar, header
 //     RECEIPT / AMOUNT (no "receipt:" label), feed exactly 48px / two 24px
 //     rows, disc 20px with a white initial, amount in its own right-hand
@@ -78,20 +78,20 @@ const hud = await page.evaluate(() => {
     if (!el) return null;
     const b = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    return { top: b.top, bottom: b.bottom, height: b.height, width: b.width, text: el.textContent ?? "", bg: cs.backgroundColor, border: cs.borderColor, radius: cs.borderRadius, padding: cs.padding };
+    return { top: b.top, bottom: b.bottom, height: b.height, width: b.width, text: el.textContent ?? "", bg: cs.backgroundColor, border: cs.borderColor, borderStyle: cs.borderStyle, radius: cs.borderRadius, padding: cs.padding };
   };
   const btns = [...document.querySelectorAll('[data-testid="hud-line-1"] button')].map((el) => {
     const b = el.getBoundingClientRect();
-    return { text: el.textContent ?? "", width: Math.round(b.width), height: Math.round(b.height), bg: getComputedStyle(el).backgroundColor };
+    return { text: el.textContent ?? "", width: Math.round(b.width), height: Math.round(b.height), bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderColor };
   });
   return { hud: box('[data-testid="hud"]'), l1: box('[data-testid="hud-line-1"]'), l2: document.querySelector('[data-testid="hud-line-2"]') ? box('[data-testid="hud-line-2"]') : null, btns };
 });
-check("top bar renders as one box", Boolean(hud.hud), JSON.stringify(hud.hud));
-check("top bar matches the mock-up box (translucent deep green, gold border, radius 12)",
-  hud.hud.bg === "rgba(10, 42, 27, 0.5)" && hud.hud.border === "rgba(255, 215, 94, 0.35)" && hud.hud.radius === "12px",
-  `bg=${hud.hud.bg} border=${hud.hud.border} radius=${hud.hud.radius}`);
-check("top-bar buttons are translucent (whole box, not just the buttons)",
-  hud.btns.length === 3 && hud.btns.every((b) => b.bg === "rgba(18, 60, 38, 0.35)"),
+check("top bar renders (floating buttons, no container box)", Boolean(hud.hud), JSON.stringify(hud.hud));
+check("no long box around the top buttons (transparent, no border)",
+  hud.hud.bg === "rgba(0, 0, 0, 0)" && hud.hud.borderStyle === "none",
+  `bg=${hud.hud.bg} borderStyle=${hud.hud.borderStyle}`);
+check("top-bar buttons are translucent, each with its own gold border",
+  hud.btns.length === 3 && hud.btns.every((b) => b.bg === "rgba(18, 60, 38, 0.35)" && b.border === "rgba(255, 215, 94, 0.35)"),
   JSON.stringify(hud.btns));
 check("line 1 is Resign (smaller, left) + ♪ + 🔊 symbols (right)",
   hud.btns.length === 3 && hud.btns.map((b) => b.text).join("|") === "Resign|♪|🔊" &&
@@ -419,11 +419,16 @@ const whoStyle = await page.evaluate(() => {
   const el = document.querySelector(".who");
   if (!el) return null;
   const cs = getComputedStyle(el);
-  return { bg: cs.backgroundColor, border: cs.borderColor };
+  const av = document.querySelector(".who i");
+  const acs = av ? getComputedStyle(av) : null;
+  return { bg: cs.backgroundColor, border: cs.borderColor, avatar: acs ? { color: acs.color, weight: acs.fontWeight, font: acs.fontFamily } : null };
 });
 check("player bar border/background now match the top bar (translucent deep green)",
   whoStyle?.border === "rgba(255, 215, 94, 0.35)" && whoStyle?.bg === "rgba(10, 42, 27, 0.5)",
   JSON.stringify(whoStyle));
+check("player-bar avatar initial matches the receipt avatar (white, 800, Nunito)",
+  whoStyle?.avatar?.color === "rgb(255, 255, 255)" && whoStyle?.avatar?.weight === "800" && /Nunito/.test(whoStyle?.avatar?.font ?? ""),
+  JSON.stringify(whoStyle?.avatar));
 
 // ---------- 6. Board stays exactly 378x378 (2 players here) ----------
 const boardSize = await page.evaluate(() => {

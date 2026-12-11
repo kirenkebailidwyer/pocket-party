@@ -125,14 +125,15 @@ body[data-mode="board"] .screen {
 .hud-btns { display: flex; gap: 6px; align-items: center; }
 .hud span { text-align: center; }
 /* In-game HUD only (scoped to .fit — the bank games reuse bare .hud):
-   ONE line in the one box: Resign, smaller, top left; a music note and
-   a speaker, top right. The game settings line (Goal / rounds /
-   Overdraft) is gone entirely — the goal now lives in the receipt bar
-   header (see .ledger-target). The box matches the Receipt Bar Options
-   mock-up: deep green, gold border. The box background is translucent
-   (not solid #0a2a1b) so the board shows through behind it — Kiren's
-   call, whole box, not just the buttons. */
-.fit > .hud { flex-direction: column; align-items: stretch; gap: 2px; margin: 0; background: rgba(10, 42, 27, 0.5); border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 12px; padding: 4px 10px; }
+   ONE line: Resign, smaller, top left; a music note and a speaker,
+   top right. The game settings line (Goal / rounds / Overdraft) is
+   gone entirely — the goal now lives in the receipt bar header (see
+   .ledger-target). NO long box around the buttons any more (Kiren
+   2026-12-11): Resign and the two symbols float on their own, each
+   keeping its own border (.hud-controls button). Removing the box
+   frees 10px at full height, 6px at 684, 4px at 660 — that pays for
+   the bigger gap under the player bar (see .who-stack). */
+.fit > .hud { flex-direction: column; align-items: stretch; gap: 2px; margin: 0; padding: 0; min-height: 0; background: transparent; border: none; }
 .hud-line { display: flex; align-items: center; gap: 8px; }
 .hud-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .hud-controls button { min-height: 34px; padding: 0 6px; border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 8px; background: rgba(18, 60, 38, 0.35); color: var(--cream); font-size: 12px; box-shadow: none; }
@@ -191,10 +192,13 @@ body[data-mode="board"] .screen {
      lines to one pays for it.
    At 390x684 the compressed non-board total is 671px (13px slack).
    At 390x660 that leaves -9px, so a second, tighter tier below 700px
-   squeezes the HUD buttons to 22px (HUD 26px), the chat bar to 22px
-   and the player-bar margin to 0 — total 657px, 3px slack, board
-   still 378. NEVER touched here: the board (378), the 77px receipt
-   bar, the fixed 104px player bar, the translucent gold-bordered boxes.
+   squeezes the HUD buttons to 22px (HUD 22px — the long box is gone,
+   the buttons float), the chat bar to 20px and the player-bar margin
+   to 0 — total 657px, 3px slack, board still 378. The 4px freed by
+   the box-less HUD plus the 2px from the chat bar pay for the 6px
+   bigger gap under the player bar (see .who-stack). NEVER touched
+   here: the board (378), the 77px receipt bar, the fixed 104px
+   player bar, the translucent gold-bordered boxes.
    The float-up +/- is retuned below the same breakpoint (see
    float-up-phone-short): in the compressed layout the receipt bar sits
    almost directly above the first player row, so the flight is only a
@@ -206,7 +210,7 @@ body[data-mode="board"] .screen {
     padding: calc(2px + env(safe-area-inset-top)) 6px calc(2px + env(safe-area-inset-bottom));
   }
   body[data-mode="board"] .fit:not(.tv-board) { gap: 0; }
-  body[data-mode="board"] .fit:not(.tv-board) > .hud { padding: 2px 10px; min-height: 0; }
+  body[data-mode="board"] .fit:not(.tv-board) > .hud { padding: 0; min-height: 0; }
   body[data-mode="board"] .fit:not(.tv-board) .hud-controls button { min-height: 26px; }
   body[data-mode="board"] .fit:not(.tv-board) .hud-symbols button { width: 26px; min-height: 26px; font-size: 14px; }
   body[data-mode="board"] .fit:not(.tv-board) .hud-resign { min-height: 26px; }
@@ -218,15 +222,15 @@ body[data-mode="board"] .screen {
   body[data-mode="board"] .fit:not(.tv-board) .chat-bar { min-height: 28px; }
   body[data-mode="board"] .fit:not(.tv-board) .pop { animation: float-up-phone-short 1.5s ease-out forwards; }
 }
-/* Tightest tier (390x660 and below): HUD buttons 22px, chat 22px,
-   player-bar margin 0 — the last 14px that keep the board at 378. */
+/* Tightest tier (390x660 and below): HUD buttons 22px, chat 20px,
+   player-bar margin 0 — the last px that keep the board at 378. */
 @media (max-height: 700px) {
-  body[data-mode="board"] .fit:not(.tv-board) > .hud { padding: 1px 10px; }
+  body[data-mode="board"] .fit:not(.tv-board) > .hud { padding: 0; }
   body[data-mode="board"] .fit:not(.tv-board) .hud-controls button { min-height: 22px; }
   body[data-mode="board"] .fit:not(.tv-board) .hud-symbols button { width: 22px; min-height: 22px; font-size: 13px; }
   body[data-mode="board"] .fit:not(.tv-board) .hud-resign { min-height: 22px; }
   body[data-mode="board"] .fit:not(.tv-board) .who-stack { margin-top: 0; }
-  body[data-mode="board"] .fit:not(.tv-board) .chat-bar { min-height: 22px; font-size: 13px; border-width: 1px; }
+  body[data-mode="board"] .fit:not(.tv-board) .chat-bar { min-height: 20px; font-size: 13px; border-width: 1px; line-height: 1; }
   body[data-mode="board"] .fit:not(.tv-board) .chat-bar-send { font-size: 15px; }
 }
 
@@ -857,7 +861,12 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .rope-lane i { position: absolute; top: 30px; width: 16px; height: 90px; background: var(--ink); border-radius: 8px; transform: translateX(-50%); }
 .rope-lane b { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--green); color: white; border: 3px solid var(--line); border-radius: 12px; padding: 6px 10px; }
 .dash h2 { color: var(--cream); text-align: center; font-size: 40px; }
-.who-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 37px; margin-bottom: -2px; }
+.who-stack { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 37px; margin-bottom: 4px; }
+/* The 4px margin-bottom is the gap between the player bar and the
+   board: 7px at full height (3px stack gap + 4px), 4px at short
+   heights (0 gap + 4px). Kiren 2026-12-11: a little more space
+   there (was -2px: the bar touched the board). Paid for at 660px by
+   the box-less HUD and the 20px chat bar — the board never moves. */
 .who { position: relative; z-index: 2; display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; color: var(--cream); border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 12px; background: #0a2a1b; padding: 5px 10px 8px; }
 /* Main screen only: the player bar box is translucent (not solid #0a2a1b)
    so the board shows through behind it — Kiren's call, the whole box.
@@ -984,7 +993,10 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 @keyframes say { 0% { opacity: 0; transform: translateY(4px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes roll-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 71, 0); } 50% { box-shadow: 0 0 0 5px rgba(255, 194, 71, 0.5); } }
 @keyframes confetti-fall { to { transform: translateY(460px) rotate(200deg); opacity: 0.15; } }
-.who i { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--display); }
+/* Player-bar avatar initial matches the receipt avatar: white,
+   800, Nunito (Kiren 2026-12-11). Disc size and hue background
+   unchanged — only the letter styling. */
+.who i { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--body); font-weight: 800; }
 .who strong { min-width: 0; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who .money { flex: none; color: #fff; font-size: 12px; white-space: nowrap; }
 .who .worth { flex: none; color: var(--green); font-size: 12px; white-space: nowrap; }

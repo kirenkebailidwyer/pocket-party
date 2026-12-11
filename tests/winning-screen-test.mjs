@@ -8,7 +8,7 @@
 //     around it at its normal 378px size — never zoomed), then the graph (real worthLog lines), 3 awards dealt at
 //     random with stamp + swish, full-time screen (banner + graph +
 //     awards + standings + 8 stat tiles), Play again works.
-//  B. Loser's screen: LOOSER sticker naming the REAL winner, Home works.
+//  B. Loser's screen: LOSER sticker naming the REAL winner, Home works.
 //  C. TV host shows the winner sticker (TV keeps the white frame and
 //     graph-first order — untouched by Job 4).
 //  D. Server-side unit checks: the 11 awards, deterministic deal (same
@@ -21,7 +21,7 @@
 // checks read the REAL winner (phase "over", winnerId) from the final
 // state and assert against that, from Kiren's perspective on his own
 // screen: WINNER sticker + "You win, <name>!" + confetti when he won,
-// LOOSER sticker + "<name> wins the game" + no confetti when Rita won.
+// LOSER sticker + "<name> wins the game" + no confetti when Rita won.
 // A bot winner cannot be viewed in a browser (player ids must be
 // UUIDs), so the winner's phone view is proven on Kiren-wins runs;
 // the TV in Part C proves the WINNER sticker on every run. Kiren
@@ -288,14 +288,14 @@ const browser = await chromium.launch();
     await page.screenshot({ path: `${OUT}/sticker-winner.png` });
     await page.screenshot({ path: `${OUT}/gamehub-sticker-on-board.png` });
   } else {
-    // Kiren lost: his screen must show the LOOSER sticker naming the
+    // Kiren lost: his screen must show the LOSER sticker naming the
     // real winner, with no confetti. (A bot winner cannot be viewed in
     // a browser at all — player ids must be UUIDs, so "bot-1" is
     // rejected server-side with "Missing player" and the client shows
     // "Room closed / You're not in this room"; the winner's phone view
     // is therefore proven on the runs where Kiren wins, and the TV in
     // Part C proves the WINNER sticker on every run.)
-    check("loser sees the LOOSER sticker", imgSrc?.includes("sticker-looser.png"), imgSrc ?? "");
+    check("loser sees the LOSER sticker", imgSrc?.includes("sticker-looser.png"), imgSrc ?? "");
     check("loser title names the actual winner", stickerText.includes(`${winnerName} wins the game`), stickerText.slice(0, 120));
     check("no confetti on a loser screen", confettiCount === 0, `confetti=${confettiCount}`);
     const frameBg = await page.locator(".hub-sticker-frame").evaluate((el) => getComputedStyle(el).backgroundColor);
@@ -373,6 +373,17 @@ const browser = await chromium.launch();
   check("graph draws one line per player", (await page.locator('[data-testid="hub-graph-svg"] polyline').count()) === 2);
   check("graph legend names both players", ((await page.locator('[data-testid="hub-graph"]').textContent()) ?? "").includes("Kiren") && ((await page.locator('[data-testid="hub-graph"]').textContent()) ?? "").includes("Rita"));
   check("graph pill is the active step", (await page.locator(".hub-steps span").nth(1).evaluate((el) => el.className)) === "on");
+  // Graph hint: it used to sit at the bottom of the stage (margin-top:
+  // auto), leaving an empty green stretch between the card and the hint.
+  // It now sits right under the card (16px padding-top, no auto margin).
+  const graphGap = await page.evaluate(() => {
+    const card = document.querySelector('[data-testid="hub-graph"] .hub-card');
+    const hint = document.querySelector('[data-testid="hub-graph"] .hub-next-hint');
+    if (!card || !hint) return null;
+    const c = card.getBoundingClientRect(), h = hint.getBoundingClientRect();
+    return Math.round(h.top - c.bottom);
+  });
+  check("graph hint sits right under the card (no empty green stretch)", graphGap !== null && graphGap <= 24, `gap=${graphGap}px`);
   await page.screenshot({ path: `${OUT}/gamehub-graph.png` });
 
   await page.locator('[data-testid="hub-fulltime"]').waitFor({ timeout: 30000 });
@@ -380,6 +391,36 @@ const browser = await chromium.launch();
   check("winner banner names the actual winner", ((await page.locator('[data-testid="winner-banner"]').textContent()) ?? "").includes(`${winnerName} wins!`));
   check("full-time graph present", (await page.locator('[data-testid="hub-fulltime"] [data-testid="hub-graph-svg"]').count()) === 1);
   check("tonight's awards listed (3)", (await page.locator('[data-testid="hub-fulltime"] .hub-mini-award').count()) === 3);
+  // Every dealt award name fits on one line (before the fix, the longest
+  // name — "Prime Real Estate" — wrapped to two lines in the row).
+  const dealtLines = await page.evaluate(() => [...document.querySelectorAll(".hub-mname")].map((el) => {
+    const cs = getComputedStyle(el);
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+    return { text: el.textContent, lines: Math.round(el.getBoundingClientRect().height / lh) };
+  }));
+  check("every dealt award name is on one line", dealtLines.every((n) => n.lines === 1), JSON.stringify(dealtLines));
+  // "Prime Real Estate" is the longest award name: whatever the deal, it
+  // must fit on one line in the mini-award row — probe it by cloning a
+  // row and swapping in the longest name.
+  const primeLines = await page.evaluate(() => {
+    const row = document.querySelector(".hub-mini-award");
+    if (!row) return null;
+    const clone = row.cloneNode(true);
+    clone.querySelector(".hub-mname").textContent = "Prime Real Estate";
+    clone.style.visibility = "hidden";
+    clone.style.position = "absolute";
+    clone.style.left = "0"; clone.style.top = "0";
+    clone.style.width = `${row.getBoundingClientRect().width}px`;
+    row.parentElement.appendChild(clone);
+    const el = clone.querySelector(".hub-mname");
+    const cs = getComputedStyle(el);
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+    const lines = Math.round(el.getBoundingClientRect().height / lh);
+    const clipped = el.scrollWidth > el.clientWidth + 1;
+    clone.remove();
+    return { lines, clipped };
+  });
+  check("\"Prime Real Estate\" fits on one line in the mini-award row", primeLines !== null && primeLines.lines === 1 && !primeLines.clipped, JSON.stringify(primeLines));
   check("final standings list both players", (await page.locator('[data-testid="standings"] .hub-srow').count()) === 2);
   check("8 game-stat tiles", (await page.locator('[data-testid="game-stats"] .hub-stat-tile').count()) === 8, `tiles=${await page.locator('[data-testid="game-stats"] .hub-stat-tile').count()}`);
   await page.screenshot({ path: `${OUT}/gamehub-fulltime.png` });
@@ -422,7 +463,7 @@ const browser = await chromium.launch();
   await page.locator('[data-testid="sticker-stage"]').waitFor({ timeout: 120000 });
   await sleep(1200); // let the sticker pop settle
   const imgSrc = await page.locator('[data-testid="sticker-img"]').getAttribute("src");
-  check("loser sees the LOOSER sticker", imgSrc?.includes("sticker-looser.png"), imgSrc ?? "");
+  check("loser sees the LOSER sticker", imgSrc?.includes("sticker-looser.png"), imgSrc ?? "");
   const stickerText = (await page.locator('[data-testid="sticker-stage"]').textContent()) ?? "";
   check("loser copy names the REAL winner (Rita, not Kiren)", stickerText.includes("Rita wins the game"), stickerText.slice(0, 120));
   check("no confetti on a loser screen", (await page.locator(".hub .confetti").count()) === 0);

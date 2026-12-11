@@ -4,7 +4,7 @@ The JPGs are rectangular with a white background; the sticker artwork
 itself is edged by a thick black die-cut outline. Flood-fill the
 near-white region connected to the image border to transparent, so the
 black outline becomes the sticker's edge. Interior white (shirt,
-moustache, WINNER/LOOSER letters) is enclosed by the black outline /
+moustache, WINNER/LOSER letters) is enclosed by the black outline /
 coloured art, so the flood fill cannot reach it. A light fringe pass
 then softens the 1px anti-aliased halo left at the cut edge.
 """

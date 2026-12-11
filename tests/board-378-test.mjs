@@ -2,12 +2,20 @@
 // Run: PORT=3000 npm start, then node tests/board-378-test.mjs
 // The player bar (.who-stack) is a FIXED 104px — three compact rows of
 // two players — so it never grows with the player count and the board
-// never shrinks. Proves at iPhone width (390px):
-//  1. 2 players (API room): board exactly 378x378, 1 player-bar row.
+// never shrinks. Rows are BOTTOM-anchored in that box (phone layout
+// redesign, 2026-12-10): the last row sits directly above the board and
+// extra rows grow UPWARD into the space between the bar and the receipt
+// bar. Proves at iPhone width (390px):
+//  1. 2 players (API room): board exactly 378x378, 1 player-bar row,
+//     the row bottom-anchored (its bottom is the bar's bottom).
 //  2. 5 players (host + 4 bots, the most the phone board ever holds):
-//     board exactly 378x378, 3 rows, and the player bar is the SAME
-//     height as at 2 players — the bar does not grow.
-//  3. 6 players: a 6-player phone board cannot exist in production —
+//     board exactly 378x378, 3 rows, the player bar is the SAME
+//     height as at 2 players — the bar does not grow — and the board
+//     sits at the SAME top as at 2 players (it never moves).
+//  3. The HUD is one line now (Resign + ♪ + 🔊 symbols, no score line)
+//     and the receipt header carries the target ("- first to : £3,000 -").
+//  4. The Roll button is back to its original 48px at every height.
+//  5. 6 players: a 6-player phone board cannot exist in production —
 //     the server caps non-TV rooms at 4 joins (5 with bots) and a TV
 //     room shows the phone controller, not the board (verified: the 5th
 //     join to a non-TV room is rejected with "This table is full
@@ -15,8 +23,8 @@
 //     can render — the TV screen: 6 names in 3 rows of pairs, the row
 //     structure the phone's fixed 104px height is sized for. The TV
 //     player bar itself is untouched by the fix (still 116px at 6p).
-//  4. every name, cash and worth stays readable at 2 and 5 players.
-//  5. REAL-IPHONE HEIGHTS (390x684 and 390x660, Safari's bars showing):
+//  6. every name, cash and worth stays readable at 2 and 5 players.
+//  7. REAL-IPHONE HEIGHTS (390x684 and 390x660, Safari's bars showing):
 //     the board is STILL exactly 378x378 at 2 and 5 players — the UI
 //     around it shrinks instead, and the screen still fits with no
 //     scrolling. This is the regression Kiren caught live (board ~285px
@@ -66,10 +74,17 @@ async function measure(page) {
       return { top: Math.round(b.top * 10) / 10, bottom: Math.round(b.bottom * 10) / 10, h: Math.round(b.height * 10) / 10 };
     };
     const board = document.querySelector('[data-testid="board"]')?.getBoundingClientRect();
+    const rows = [...document.querySelectorAll('[data-testid="standing"] .who')].map((el) => {
+      const b = el.getBoundingClientRect();
+      return { top: Math.round(b.top * 10) / 10, bottom: Math.round(b.bottom * 10) / 10 };
+    });
+    const roll = document.querySelector('[data-testid="roll"]')?.getBoundingClientRect();
     return {
-      board: board ? { w: Math.round(board.width * 10) / 10, h: Math.round(board.height * 10) / 10 } : null,
+      board: board ? { w: Math.round(board.width * 10) / 10, h: Math.round(board.height * 10) / 10, top: Math.round(board.top * 10) / 10 } : null,
       standing: r('[data-testid="standing"]'),
       whoRows: document.querySelectorAll(".who").length,
+      rowTops: rows.map((x) => x.top),
+      rowBottoms: rows.map((x) => x.bottom),
       halves: [...document.querySelectorAll('[data-testid="standing"] .half')].map((el) => ({
         name: el.querySelector("strong")?.textContent ?? "",
         cash: el.querySelector(".money")?.textContent ?? "",
@@ -77,6 +92,10 @@ async function measure(page) {
       })),
       boardSlot: r(".board-slot"),
       ledger: r('[data-testid="receipt-bar"]'),
+      hudLine2: !!document.querySelector('[data-testid="hud-line-2"]'),
+      hudBtns: [...document.querySelectorAll('[data-testid="hud-line-1"] button')].map((el) => el.textContent ?? ""),
+      rollH: roll ? Math.round(roll.height * 10) / 10 : null,
+      target: document.querySelector('[data-testid="receipt-target"]')?.textContent ?? "",
       slack: null,
     };
   });
@@ -101,8 +120,13 @@ async function measure(page) {
   check("2 players: player bar is one row", m.whoRows === 1, `rows=${m.whoRows}`);
   check("2 players: both names, cash and worth shown", m.halves.length === 2 && m.halves.every((h) => h.name && /£[\d,]+/.test(h.cash) && /£[\d,]+/.test(h.worth)), JSON.stringify(m.halves));
   check("2 players: board has slack below it (slot taller than 378)", m.boardSlot && m.boardSlot.h > 378, `slotH=${m.boardSlot?.h}`);
+  check("HUD is one line: no score line, Resign + ♪ + 🔊 symbols", !m.hudLine2 && m.hudBtns.join("|") === "Resign|♪|🔊", `line2=${m.hudLine2} btns=${JSON.stringify(m.hudBtns)}`);
+  check("receipt header carries the target score", /first to/.test(m.target) && m.target.includes("£3,000"), JSON.stringify(m.target));
+  check("Roll button is back to its original 48px", m.rollH === 48, `rollH=${m.rollH}`);
+  check("2 players: the single row is bottom-anchored (its bottom is the bar's bottom)", m.rowBottoms.length === 1 && Math.abs(m.rowBottoms[0] - m.standing.bottom) <= 1, `rowBottom=${m.rowBottoms[0]} standingBottom=${m.standing?.bottom}`);
   await page.screenshot({ path: `${OUT}/board-378-2p.png` });
   var stackH2 = m.standing?.h ?? 0;
+  var boardTop2 = m.board?.top ?? 0;
   await page.close();
 }
 
@@ -127,6 +151,10 @@ async function measure(page) {
   check("player bar height is FIXED: same at 5 players as at 2", m.standing?.h === stackH2, `2p=${stackH2} 5p=${m.standing?.h}`);
   check("player bar is the fixed 104px (three compact rows)", m.standing?.h === 104, `stackH=${m.standing?.h}`);
   check("5 players: board still has slack below it", m.boardSlot && m.boardSlot.h - 378 >= 10, `slotH=${m.boardSlot?.h} slack=${m.boardSlot ? m.boardSlot.h - 378 : null}`);
+  check("board never moves: same top at 5 players as at 2", m.board?.top === boardTop2, `2p top=${boardTop2} 5p top=${m.board?.top}`);
+  check("5 players: first row is at the top of the bar (rows grew upward)", m.rowTops.length === 3 && Math.abs(m.rowTops[0] - m.standing.top) <= 1, `rowTop=${m.rowTops[0]} standingTop=${m.standing?.top}`);
+  check("5 players: HUD is one line with symbol buttons, target in the receipt header", !m.hudLine2 && m.hudBtns.join("|") === "Resign|♪|🔊" && m.target.includes("£3,000"), `btns=${JSON.stringify(m.hudBtns)} target=${JSON.stringify(m.target)}`);
+  check("5 players: Roll button is 48px", m.rollH === 48, `rollH=${m.rollH}`);
   await page.screenshot({ path: `${OUT}/board-378-5p.png` });
   await page.close();
 }
@@ -165,6 +193,8 @@ for (const height of [684, 660]) {
     check(`${players} players @390x${height}: board is exactly 378x378 (never shrinks)`, m.board?.w === 378 && m.board?.h === 378, JSON.stringify(m.board));
     check(`${players} players @390x${height}: receipt bar still 77px`, m.ledger?.h === 77, `ledgerH=${m.ledger?.h}`);
     check(`${players} players @390x${height}: player bar still the fixed 104px`, m.standing?.h === 104, `stackH=${m.standing?.h}`);
+    check(`${players} players @390x${height}: Roll button is 48px (not the old 28px short-height size)`, m.rollH === 48, `rollH=${m.rollH}`);
+    check(`${players} players @390x${height}: HUD one line, target in the receipt header`, !m.hudLine2 && m.hudBtns.join("|") === "Resign|♪|🔊" && m.target.includes("£3,000"), `btns=${JSON.stringify(m.hudBtns)} target=${JSON.stringify(m.target)}`);
     check(`${players} players @390x${height}: whole screen fits, no scrolling needed`, noScroll === true, `noScroll=${noScroll}`);
     await page.screenshot({ path: `${OUT}/board-378-${players}p-${height}.png` });
     await page.close();

@@ -257,7 +257,11 @@ if (process.argv.includes("--ui")) {
         if (await buy.count()) {
           await page.screenshot({ path: `${OUT}/tv-controller-buy.png` });
           await buy.first().click();
-          await sleep(1200);
+          // The controller's delayed view waits out one poll interval
+          // (CTRL_ALIGN_MS, 1500ms) before it shows a newly-seen state,
+          // so the bought deed tucks to the bottom ~1.6s after the tap,
+          // not at once — wait past that before looking for it.
+          await sleep(2200);
           bought = (await page.locator('[data-testid^="mini-deed-"]').count()) > 0;
           check("buying slides the deed up, then tucks it at the bottom", bought);
           await page.screenshot({ path: `${OUT}/tv-controller-deed.png` });

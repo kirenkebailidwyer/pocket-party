@@ -1,10 +1,9 @@
-// Winning screen flow: the sticker moment, then the Game Hub — on the
-// phone: awards → graph → full time; on the TV (separate batch): graph →
-// awards → full time, as before. Copied from the "Winning Screen
-// Mock-up" space. The live game keeps only the sound control (mute, in
-// the top row) and the Play again / Home actions — the mock-up's start
-// overlay and its 5-button stage-jump / View-as / replay bar are preview
-// chrome, not here.
+// Winning screen flow: the sticker moment, then the Game Hub —
+// sticker → awards → graph → full time, on the phone and on the TV.
+// Copied from the "Winning Screen Mock-up" space. The live game keeps
+// only the sound control (mute, in the top row) and the Play again /
+// Home actions — the mock-up's start overlay and its 5-button stage-jump
+// / View-as / replay bar are preview chrome, not here.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { press, sfx } from "../feedback.ts";
 import {
@@ -76,25 +75,15 @@ function TrophyIcon() {
   );
 }
 
-function HubHead({ sub, step, tv = false }: { sub: string; step: 1 | 2 | 3; tv?: boolean }) {
+function HubHead({ sub, step }: { sub: string; step: 1 | 2 | 3 }) {
   return (
     <div className="hub-head">
       <p className="hub-title">Game Hub</p>
       <p className="hub-sub">{sub}</p>
       <div className="hub-steps">
-        {tv ? (
-          <>
-            <span className={step === 1 ? "on" : ""}>1 · Graph</span>
-            <span className={step === 2 ? "on" : ""}>2 · Awards</span>
-            <span className={step === 3 ? "on" : ""}>3 · Full time</span>
-          </>
-        ) : (
-          <>
-            <span className={step === 1 ? "on" : ""}>1 · Awards</span>
-            <span className={step === 2 ? "on" : ""}>2 · Graph</span>
-            <span className={step === 3 ? "on" : ""}>3 · Full time</span>
-          </>
-        )}
+        <span className={step === 1 ? "on" : ""}>1 · Awards</span>
+        <span className={step === 2 ? "on" : ""}>2 · Graph</span>
+        <span className={step === 3 ? "on" : ""}>3 · Full time</span>
       </div>
     </div>
   );
@@ -227,7 +216,6 @@ export function EndFlow({
   table,
   meId,
   tv = false,
-  stickerOnly = false,
   busy = false,
   onPlayAgain,
   onHome,
@@ -235,7 +223,6 @@ export function EndFlow({
   table: Table;
   meId: string;
   tv?: boolean;
-  stickerOnly?: boolean;
   busy?: boolean;
   onPlayAgain: () => void;
   onHome: () => void;
@@ -264,26 +251,25 @@ export function EndFlow({
     else sfx("lose");
   }, [stage, table.winnerId, meId, tv, isWinnerView]);
 
-  // Sticker auto-advance (~4s, as in the mock-up). Phone goes to the
-  // awards first; the TV keeps the old graph-first order.
+  // Sticker auto-advance (~4s, as in the mock-up). Both screens go to
+  // the awards first.
   useEffect(() => {
-    if (stage !== "sticker" || stickerOnly) return;
-    const id = window.setTimeout(() => setStage(tv ? "graph" : "awards"), reducedMotion() ? 1200 : STICKER_MS);
+    if (stage !== "sticker") return;
+    const id = window.setTimeout(() => setStage("awards"), reducedMotion() ? 1200 : STICKER_MS);
     return () => window.clearTimeout(id);
-  }, [stage, stickerOnly, tv]);
+  }, [stage]);
 
   // Graph auto-advance (4600ms: the 2.4s draw + stagger, then a beat).
-  // Phone: graph is second, so it goes to Full time. TV: graph is
-  // first, so it goes to the awards.
+  // The graph is second on both screens, so it goes to Full time.
   useEffect(() => {
     if (stage !== "graph") return;
-    const id = window.setTimeout(() => setStage(tv ? "awards" : "full"), reducedMotion() ? 1200 : GRAPH_MS);
+    const id = window.setTimeout(() => setStage("full"), reducedMotion() ? 1200 : GRAPH_MS);
     return () => window.clearTimeout(id);
-  }, [stage, tv]);
+  }, [stage]);
 
   // Awards deck: deal at 500ms, stamp at deal+2100ms, swish at deal+4200ms,
   // next card +4800ms; last card holds +3600ms, then the next stage
-  // 400ms later — the graph on the phone, Full time on the TV.
+  // 400ms later — the graph, on both screens.
   useEffect(() => {
     if (stage !== "awards") return;
     const timers: number[] = [];
@@ -300,9 +286,9 @@ export function EndFlow({
         timers.push(window.setTimeout(() => setGone((goneSoFar) => [...goneSoFar, i]), dealAt + swishAt));
       }
     }
-    timers.push(window.setTimeout(() => setStage(tv ? "full" : "graph"), 500 + (dealt.length - 1) * gap + lastHold + 400));
+    timers.push(window.setTimeout(() => setStage("graph"), 500 + (dealt.length - 1) * gap + lastHold + 400));
     return () => { timers.forEach((id) => window.clearTimeout(id)); };
-  }, [stage, dealt, tv]);
+  }, [stage, dealt]);
 
   // Confetti bursts again on entering Full time (winner's screen only).
   useEffect(() => {
@@ -331,29 +317,22 @@ export function EndFlow({
             <img
               data-testid="sticker-img"
               src={isWinnerView ? "/sticker-winner.png" : "/sticker-looser.png"}
-              alt={isWinnerView ? "Winner sticker — character popping champagne under a red WINNER banner" : "Looser sticker — character looking sad, holding an empty glass, under a red LOOSER banner"}
+              alt={isWinnerView ? "Winner sticker — character popping champagne under a red WINNER banner" : "Loser sticker — character looking sad, holding an empty glass, under a red LOSER banner"}
             />
           </div>
           <p className="hub-sticker-title">{stickerTitle}</p>
           <p className="hub-sticker-sub">{stickerSub}</p>
-          {stickerOnly ? (
-            <div className="hub-final-actions">
-              <button type="button" className="hub-btn hub-btn-gold" data-testid="play-again" disabled={busy} onClick={() => { press(); onPlayAgain(); }}>Play again</button>
-              <button type="button" className="hub-btn hub-btn-ghost" onClick={() => { press(); onHome(); }}>Home</button>
-            </div>
-          ) : (
-            <p className="hub-next-hint">Next, the Game Hub <span className="hub-arr">↓</span></p>
-          )}
+          <p className="hub-next-hint">Next, the Game Hub <span className="hub-arr">↓</span></p>
         </div>
       ) : stage === "graph" ? (
         <div className="hub-stage" data-testid="hub-graph">
-          <HubHead sub="The money graph" step={tv ? 1 : 2} tv={tv} />
+          <HubHead sub="The money graph" step={2} />
           <HubGraph seats={table.seats} goal={goal} animate />
-          <p className="hub-next-hint">{tv ? "The awards are up next" : "Full time is up next"} <span className="hub-arr">↓</span></p>
+          <p className="hub-next-hint">Full time is up next <span className="hub-arr">↓</span></p>
         </div>
       ) : stage === "awards" ? (
         <div className="hub-stage" data-testid="hub-awards">
-          <HubHead sub="The awards" step={tv ? 2 : 1} tv={tv} />
+          <HubHead sub="The awards" step={1} />
           <p className="hub-award-count">Award {Math.max(1, card + 1)} of {dealt.length}</p>
           <div className="hub-deck">
             {dealt.map((award, i) => (
@@ -372,7 +351,7 @@ export function EndFlow({
         </div>
       ) : (
         <div className="hub-stage hub-scroll" data-testid="hub-fulltime">
-          <HubHead sub="Full time" step={3} tv={tv} />
+          <HubHead sub="Full time" step={3} />
           <div className="hub-winner-banner" data-testid="winner-banner">
             <div className="hub-trophy" aria-hidden="true"><TrophyIcon /></div>
             <div>
@@ -381,49 +360,63 @@ export function EndFlow({
             </div>
           </div>
 
-          <p className="hub-sec-title">The money graph</p>
-          <HubGraph seats={table.seats} goal={goal} animate={false} />
+          {/* The four sections are wrapped so the TV can lay them out in
+              a 2×2 grid (see .hub-tv in styles.css); on the phone the
+              wrappers are display: contents, so the sections stack in
+              their original order, exactly as before. */}
+          <div className="hub-full-grid">
+            <div className="hub-full-graph">
+              <p className="hub-sec-title">The money graph</p>
+              <HubGraph seats={table.seats} goal={goal} animate={false} />
+            </div>
 
-          <p className="hub-sec-title">Tonight&apos;s awards</p>
-          <div className="hub-mini-awards">
-            {dealt.map((award) => (
-              <div className="hub-mini-award" key={award.def.id}>
-                <div className="hub-micon" style={{ background: award.def.color }}><AwardIconSvg icon={award.def.icon} size={21} /></div>
-                <div>
-                  <div className="hub-mname">{award.def.name}</div>
-                  <div className="hub-mwhat">{award.def.what}</div>
-                </div>
-                <div className="hub-mwinner">
-                  <div className="hub-mw" style={{ color: award.winner.hue }}>{award.winner.name}</div>
-                  <div className="hub-ms">{award.score}</div>
-                </div>
+            <div className="hub-full-awards">
+              <p className="hub-sec-title">Tonight&apos;s awards</p>
+              <div className="hub-mini-awards">
+                {dealt.map((award) => (
+                  <div className="hub-mini-award" key={award.def.id}>
+                    <div className="hub-micon" style={{ background: award.def.color }}><AwardIconSvg icon={award.def.icon} size={21} /></div>
+                    <div>
+                      <div className="hub-mname">{award.def.name}</div>
+                      <div className="hub-mwhat">{award.def.what}</div>
+                    </div>
+                    <div className="hub-mwinner">
+                      <div className="hub-mw" style={{ color: award.winner.hue }}>{award.winner.name}</div>
+                      <div className="hub-ms">{award.score}</div>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
 
-          <p className="hub-sec-title">Final standings</p>
-          <div className="hub-standings" data-testid="standings">
-            {standings(table).map((seat, i) => (
-              <div className="hub-srow" key={seat.id}>
-                <span className="hub-pos">{i + 1}</span>
-                <span className="hub-pdot" style={{ background: seat.hue }}>{seat.name[0]}</span>
-                <span>
-                  <span className="hub-pname">{seat.name}</span><br />
-                  <span className="hub-pdetail">{money(seat.cash)} cash · {seat.chestWins ?? 0} chest {seat.chestWins === 1 ? "win" : "wins"}</span>
-                </span>
-                <span className="hub-ptotal">{money(netWorth(table, seat))}</span>
+            <div className="hub-full-standings">
+              <p className="hub-sec-title">Final standings</p>
+              <div className="hub-standings" data-testid="standings">
+                {standings(table).map((seat, i) => (
+                  <div className="hub-srow" key={seat.id}>
+                    <span className="hub-pos">{i + 1}</span>
+                    <span className="hub-pdot" style={{ background: seat.hue }}>{seat.name[0]}</span>
+                    <span>
+                      <span className="hub-pname">{seat.name}</span><br />
+                      <span className="hub-pdetail">{money(seat.cash)} cash · {seat.chestWins ?? 0} chest {seat.chestWins === 1 ? "win" : "wins"}</span>
+                    </span>
+                    <span className="hub-ptotal">{money(netWorth(table, seat))}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
 
-          <p className="hub-sec-title">Game stats</p>
-          <div className="hub-stat-grid" data-testid="game-stats">
-            {gameStats(table).map((stat) => (
-              <div className="hub-stat-tile" key={stat.label}>
-                <div className="hub-sv">{stat.value}</div>
-                <div className="hub-sl">{stat.label}</div>
+            <div className="hub-full-stats">
+              <p className="hub-sec-title">Game stats</p>
+              <div className="hub-stat-grid" data-testid="game-stats">
+                {gameStats(table).map((stat) => (
+                  <div className="hub-stat-tile" key={stat.label}>
+                    <div className="hub-sv">{stat.value}</div>
+                    <div className="hub-sl">{stat.label}</div>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
 
           <div className="hub-final-actions">

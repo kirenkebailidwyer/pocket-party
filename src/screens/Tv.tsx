@@ -228,7 +228,7 @@ export function TvScreen({
             <span className="hud-btns"><MusicButton /><MuteButton /></span>
           </div>
           {error ? <p className="error"><CashLine text={error} /></p> : null}
-          <EndFlow table={table} meId={playerId} tv stickerOnly busy={busy} onPlayAgain={() => { press(); void send({ type: "again" }); }} onHome={() => { press(); onExit(); }} />
+          <EndFlow table={table} meId={playerId} tv busy={busy} onPlayAgain={() => { press(); void send({ type: "again" }); }} onHome={() => { press(); onExit(); }} />
         </div>
       ) : (
         <div className="fit tv-board">

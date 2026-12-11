@@ -31,7 +31,7 @@ export function GameRunner({ game, questions, wrapped, players, meId, ...props }
     );
   }
   return (
-    <section className={game === "draw" || game === "bugs" || game === "numbers" || game === "swipe" || game === "count" || game === "change" ? "play bank-play is-full" : "play bank-play"} data-testid="play" data-game={game}>
+    <section className="play bank-play is-full" data-testid="play" data-game={game}>
       <p className="play-label">
         <b>{GAMES[game].code}</b> {GAMES[game].name}
       </p>

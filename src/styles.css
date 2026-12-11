@@ -125,19 +125,23 @@ body[data-mode="board"] .screen {
 .hud-btns { display: flex; gap: 6px; align-items: center; }
 .hud span { text-align: center; }
 /* In-game HUD only (scoped to .fit — the bank games reuse bare .hud):
-   exactly 2 lines in the one box. Line 1: the controls (Resign left,
-   Music/Sound right). Line 2: the game settings, centred. The box matches
-   the Receipt Bar Options mock-up: deep green, gold border, values bold
-   gold. The box background is translucent (not solid #0a2a1b) so the board
-   shows through behind it — Kiren's call, whole box, not just the
-   buttons. */
+   ONE line in the one box: Resign, smaller, top left; a music note and
+   a speaker, top right. The game settings line (Goal / rounds /
+   Overdraft) is gone entirely — the goal now lives in the receipt bar
+   header (see .ledger-target). The box matches the Receipt Bar Options
+   mock-up: deep green, gold border. The box background is translucent
+   (not solid #0a2a1b) so the board shows through behind it — Kiren's
+   call, whole box, not just the buttons. */
 .fit > .hud { flex-direction: column; align-items: stretch; gap: 2px; margin: 0; background: rgba(10, 42, 27, 0.5); border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 12px; padding: 4px 10px; }
 .hud-line { display: flex; align-items: center; gap: 8px; }
-.hud-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hud-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .hud-controls button { min-height: 34px; padding: 0 6px; border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 8px; background: rgba(18, 60, 38, 0.35); color: var(--cream); font-size: 12px; box-shadow: none; }
 .hud-controls button.is-muted { opacity: 0.55; }
-.hud-settings { justify-content: center; }
-.hud-settings .hud-val { color: #ffd75e; font-weight: 700; }
+/* Resign is the small text button on the left; the two symbol buttons
+   on the right are square (34px) so the note / speaker sit centred. */
+.hud-controls .hud-resign { min-height: 30px; padding: 0 10px; font-size: 11.5px; }
+.hud-symbols { display: flex; gap: 8px; align-items: center; }
+.hud-symbols button { width: 34px; min-height: 34px; padding: 0; font-size: 17px; line-height: 1; display: grid; place-items: center; }
 /* Ledger receipt bar — option C from the Receipt Bar Options mock-up,
    verbatim: deep green till, gold border, RECEIPT / AMOUNT header, two
    24px rows, newest at the bottom (see ReceiptBar in Table.tsx). Slimmed
@@ -146,7 +150,13 @@ body[data-mode="board"] .screen {
    #0b2e1d) so the board shows through behind it — Kiren's call, the
    whole box. */
 .ledger { margin-top: 6px; background: rgba(11, 46, 29, 0.5); border: 1px solid rgba(255, 215, 94, 0.35); border-radius: 6px; padding: 4px 12px 4px; font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.ledger-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 2.5px; color: #c9a83c; border-bottom: 3px double rgba(255, 215, 94, 0.45); padding-bottom: 3px; }
+.ledger-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; font-size: 10px; font-weight: 700; letter-spacing: 2.5px; color: #c9a83c; border-bottom: 3px double rgba(255, 215, 94, 0.45); padding-bottom: 3px; }
+.ledger-head span:last-child { text-align: right; }
+/* The game's target score, centred in the header between RECEIPT and
+   AMOUNT — the goal the HUD's old settings line used to show. Same
+   10px header, brighter gold so the number reads, tighter tracking so
+   the whole line still fits on one row. */
+.ledger-target { color: #ffd75e; letter-spacing: 1px; white-space: nowrap; }
 .ledger-feed { height: 48px; overflow: hidden; }
 .ledger-track { transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
 .ledger-row { display: grid; grid-template-columns: 22px minmax(0, auto) minmax(0, 1fr) auto; gap: 7px; align-items: center; height: 24px; margin: 0; font-size: 12.5px; color: #dcebd2; border-bottom: 1px solid rgba(255, 215, 94, 0.16); white-space: nowrap; }
@@ -170,38 +180,54 @@ body[data-mode="board"] .screen {
    at 844px and above nothing here applies, so the full layout is
    pixel-identical there. What shrinks, and only here:
    - stage padding 10/18px -> 2px (frees 24px)
-   - HUD drops its settings line (goal/rounds/overdraft hidden while
-     short — the controls stay) and its buttons go 34px -> 26px, so the
-     HUD goes 64px -> 30px (frees 34px)
+   - HUD is one line now (no settings line to drop); its buttons go
+     34px -> 26px, so the HUD goes 44px -> 32px
    - the reactions bar hides entirely (frees 28px)
    - .fit gaps 3px -> 0, ledger margin 6px -> 0 (frees 24px)
    - player-bar margin above it 33px -> 2px (frees 31px)
-   - Roll button 48px -> 28px, chat bar 44px -> 28px (frees 36px)
-   Total freed: 177px. Compressed non-board total is 267px, so the
-   whole screen is 378 + 267 = 645px + 4px stage padding = 649px and
-   fits at 390x660 with 11px to spare — no scroll, board still 378.
-   NEVER touched here: the board (378), the 77px receipt bar, the
-   fixed 104px player bar, the translucent gold-bordered boxes.
+   - chat bar 44px -> 28px (frees 16px)
+   - the Roll button does NOT shrink any more: it stays 48px at every
+     height (phone-layout redesign, 2026-12-10) — the HUD going from two
+     lines to one pays for it.
+   At 390x684 the compressed non-board total is 671px (13px slack).
+   At 390x660 that leaves -9px, so a second, tighter tier below 700px
+   squeezes the HUD buttons to 22px (HUD 26px), the chat bar to 22px
+   and the player-bar margin to 0 — total 657px, 3px slack, board
+   still 378. NEVER touched here: the board (378), the 77px receipt
+   bar, the fixed 104px player bar, the translucent gold-bordered boxes.
    The float-up +/- is retuned below the same breakpoint (see
-   float-up-short): in the compressed layout the receipt bar sits
-   almost directly above the first player row, so the flight is only
-   a few px — but it still ends on the receipt bar. */
+   float-up-phone-short): in the compressed layout the receipt bar sits
+   almost directly above the first player row, so the flight is only a
+   few px from the top row — but each row flies its own distance (see
+   --lift/--lift-short on .who in Table.tsx), so it still ends on the
+   receipt bar from every row. */
 @media (max-height: 830px) {
   body[data-mode="board"] .stage:not(:has(.tv-screen)) {
     padding: calc(2px + env(safe-area-inset-top)) 6px calc(2px + env(safe-area-inset-bottom));
   }
   body[data-mode="board"] .fit:not(.tv-board) { gap: 0; }
   body[data-mode="board"] .fit:not(.tv-board) > .hud { padding: 2px 10px; min-height: 0; }
-  body[data-mode="board"] .fit:not(.tv-board) .hud-settings { display: none; }
   body[data-mode="board"] .fit:not(.tv-board) .hud-controls button { min-height: 26px; }
+  body[data-mode="board"] .fit:not(.tv-board) .hud-symbols button { width: 26px; min-height: 26px; font-size: 14px; }
+  body[data-mode="board"] .fit:not(.tv-board) .hud-resign { min-height: 26px; }
   body[data-mode="board"] .fit:not(.tv-board) .ledger { margin-top: 0; }
   body[data-mode="board"] .fit:not(.tv-board) .reacts { display: none; }
   body[data-mode="board"] .fit:not(.tv-board) .who-stack { margin-top: 2px; }
-  body[data-mode="board"] .fit:not(.tv-board) .roll-dock .primary { min-height: 28px; font-size: 17px; }
   body[data-mode="board"] .fit:not(.tv-board) .auction-dock-duo .primary,
   body[data-mode="board"] .fit:not(.tv-board) .auction-dock-duo .btn-pass { min-height: 28px; }
   body[data-mode="board"] .fit:not(.tv-board) .chat-bar { min-height: 28px; }
-  body[data-mode="board"] .fit:not(.tv-board) .pop { animation: float-up-short 1.5s ease-out forwards; }
+  body[data-mode="board"] .fit:not(.tv-board) .pop { animation: float-up-phone-short 1.5s ease-out forwards; }
+}
+/* Tightest tier (390x660 and below): HUD buttons 22px, chat 22px,
+   player-bar margin 0 — the last 14px that keep the board at 378. */
+@media (max-height: 700px) {
+  body[data-mode="board"] .fit:not(.tv-board) > .hud { padding: 1px 10px; }
+  body[data-mode="board"] .fit:not(.tv-board) .hud-controls button { min-height: 22px; }
+  body[data-mode="board"] .fit:not(.tv-board) .hud-symbols button { width: 22px; min-height: 22px; font-size: 13px; }
+  body[data-mode="board"] .fit:not(.tv-board) .hud-resign { min-height: 22px; }
+  body[data-mode="board"] .fit:not(.tv-board) .who-stack { margin-top: 0; }
+  body[data-mode="board"] .fit:not(.tv-board) .chat-bar { min-height: 22px; font-size: 13px; border-width: 1px; }
+  body[data-mode="board"] .fit:not(.tv-board) .chat-bar-send { font-size: 15px; }
 }
 
 .screen { display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
@@ -390,7 +416,37 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 @keyframes pop { from { transform: scale(0.7); opacity: 0.4; } to { transform: none; opacity: 1; } }
 
 .play { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.play.is-full { position: fixed; inset: 0; z-index: 30; background: radial-gradient(420px 300px at 50% -60px, rgba(120, 144, 170, 0.20), transparent 70%), linear-gradient(175deg, #232b38 0%, #161c26 46%, #10141c 100%); padding: 18px 14px 24px; }
+.play.is-full { position: fixed; inset: 0; z-index: 30; background: radial-gradient(420px 300px at 50% -60px, rgba(120, 144, 170, 0.20), transparent 70%), linear-gradient(175deg, #232b38 0%, #161c26 46%, #10141c 100%); padding: 18px 14px 24px; overflow-y: auto; }
+/* Party Chest full screen (Job 4): every game runs in the fixed overlay,
+   and the game root is the flex child that must fit inside it — it
+   stretches to fill the overlay and shrinks (min-height: 0) instead of
+   pushing its buttons below the fold. The overlay itself scrolls as a
+   last resort, so no control can ever be unreachable. */
+.play.is-full > * { min-height: 0; }
+.play.is-full > .alarm-screen,
+.play.is-full > .cash-register,
+.play.is-full > .change-counter,
+.play.is-full > .cutter,
+.play.is-full > .dash,
+.play.is-full > .mem-grid,
+.play.is-full > .memory,
+.play.is-full > .simon,
+.play.is-full > .time-hold,
+.play.is-full > .vault-prompt { flex: 1; min-height: 0; }
+/* Number Prompt: the brass plate's margins are the slack that keeps the
+   bottom key row on screen at short (real-iPhone Safari) heights. */
+.is-full .vault-prompt .brass-plate { margin: 8px auto; }
+/* Memory Grid: tighter gaps and tray padding keep the 5x5 round's Lock in
+   button and bottom pill on screen at short heights. */
+.is-full .mem-grid { gap: 8px; }
+.is-full .ingot-tray { margin: 4px 0 8px; padding: 12px; }
+/* TV controller: `.tv-ctrl > *` gives .ctrl-main position + z-index 1,
+   which traps the fixed chest overlay inside its stacking context — the
+   feed and deeds (later z-1 siblings) then paint over the overlay's
+   bottom edge. z-index auto keeps .ctrl-main above the felt speckle (it
+   still paints after the ::before) while letting the overlay's z-30 win.
+   Chat (z-40) and the deed sheet (z-60) still sit above the overlay. */
+.tv-ctrl > .ctrl-main { z-index: auto; }
 .play-label { color: #fdf6df; text-align: center; font-family: var(--bk-disp); font-size: 19px; letter-spacing: 0.06em; margin: 2px 0 4px; }
 .play-label b { color: var(--bk-gold-pale); }
 .readout { color: var(--cream); text-align: center; font-family: var(--display); font-size: 22px; }
@@ -815,15 +871,15 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .fit .who-stack { margin-top: 33px; }
 /* Main screen only: the player bar is a FIXED height — three compact
    rows of two players — so the board stays exactly 378px at 2, 5 AND 6
-   players. The stack never grows with the player count: at 2 players
-   the single row sits at the top of the same 104px box. Rows stay
-   top-anchored (never centred): the float-up +/- starts from the first
-   row and must land on the receipt bar, and that flight is tuned to the
-   first row's position. Compact rows: 22px disc + 3px/5px padding =
+   players. The stack never grows with the player count. Rows are
+   BOTTOM-anchored (justify-content: flex-end): the last row sits
+   directly above the board, and extra rows grow UPWARD into the space
+   between the bar and the receipt bar — the board never moves, at 2
+   players or 5. Compact rows: 22px disc + 3px/5px padding =
    32px a row, 3 rows + 2 x 4px gaps = 104px, leaving 18px of slack
    above the board at 6 players (was 6px at 5). Scoped away from
    .tv-board so the TV's player bar is untouched. */
-.fit:not(.tv-board) .who-stack { height: 104px; }
+.fit:not(.tv-board) .who-stack { height: 104px; justify-content: flex-end; }
 .fit:not(.tv-board) .who { padding: 3px 10px 5px; }
 .fit:not(.tv-board) .who i { width: 22px; height: 22px; }
 .who .half { position: relative; min-width: 0; flex: 1 1 auto; display: flex; align-items: center; gap: 5px; }
@@ -907,10 +963,23 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .roll-again { width: 100%; min-height: 68px; font-family: var(--display); font-size: 28px; }
 .primary.is-pulse { animation: roll-pulse 1.2s ease-in-out infinite; }
 @keyframes float-up { 0% { opacity: 1; transform: translateY(6px); } 65% { opacity: 1; transform: translateY(-50px); } 100% { opacity: 0; transform: translateY(-80px); } }
+/* Phone float-up (see --lift on .who in Table.tsx): every player row
+   flies its own distance so the +/- lands on the receipt bar from any
+   row — the top row flies 80px, each row lower flies 36px further
+   (32px row + 4px gap), because bottom-anchored rows sit lower in the
+   fixed 104px box. The TV keeps the old fixed float-up above. */
+.fit:not(.tv-board) .pop { animation: float-up-phone 1.5s ease-out forwards; }
+@keyframes float-up-phone { 0% { opacity: 1; transform: translateY(6px); } 65% { opacity: 1; transform: translateY(calc(var(--lift, 80px) * -0.625)); } 100% { opacity: 0; transform: translateY(calc(var(--lift, 80px) * -1)); } }
+/* Short-height twin of float-up-phone: compressed layout puts the
+   receipt bar ~3px above the top row's +/-, so the flight is 8px from
+   the top row (+36px per row lower) — it still ends on the receipt
+   bar's bottom edge, which is the binding constraint. */
+@keyframes float-up-phone-short { 0% { opacity: 1; transform: translateY(6px); } 65% { opacity: 1; transform: translateY(calc(var(--lift-short, 8px) * -0.25)); } 100% { opacity: 0; transform: translateY(calc(var(--lift-short, 8px) * -1)); } }
 /* Short-height twin of float-up (see the max-height: 830px block above):
    compressed layout puts the receipt bar ~3px above the +/- start, so
    the flight is -8px instead of -80px — it still ends on the receipt
-   bar's bottom edge, which is the binding constraint. */
+   bar's bottom edge, which is the binding constraint. Kept for the TV,
+   which still uses the fixed float-up. */
 @keyframes float-up-short { 0% { opacity: 1; transform: translateY(6px); } 65% { opacity: 1; transform: translateY(-2px); } 100% { opacity: 0; transform: translateY(-8px); } }
 @keyframes say { 0% { opacity: 0; transform: translateY(4px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes roll-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 71, 0); } 50% { box-shadow: 0 0 0 5px rgba(255, 194, 71, 0.5); } }
@@ -1719,7 +1788,12 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .swipe-marks span { min-width: 42px; min-height: 42px; display: grid; place-items: center; border-radius: 8px; font-size: 24px; }
 .swipe-marks .is-right { background: #1fa85a; }
 .swipe-marks .is-wrong { background: #e03131; }
-.is-full .vault-room { min-height: 0; height: 100%; border-radius: 0; }
+/* Money Count: the vault room fills the overlay (flex, not height: 100%
+   on top of the play label, which pushed the keypad below the fold) and
+   the vault stage is the only part allowed to shrink — the keypad,
+   readout and Next button keep their size and stay on screen. */
+.is-full .vault-room { flex: 1; min-height: 0; height: auto; border-radius: 0; }
+.is-full .vault-room .vault-stage { min-height: 0; }
 .vault-readout { min-width: 80px; text-align: center; background: #0a0f0c; border: 1px solid rgba(217, 171, 45, 0.55); border-radius: 10px; padding: 10px; font-family: var(--bk-mono); font-size: 22px; letter-spacing: 0.3em; color: #f3d97b; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9); position: relative; z-index: 3; margin: 0 0 10px; }
 .vault-room .numpad { position: relative; z-index: 3; }
 .vault-room .numpad button { height: 44px; font-size: 17px; }
@@ -1749,12 +1823,16 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .brass-hold.is-pulse, .dial.is-on { animation-name: hold-pulse; animation-timing-function: linear; animation-iteration-count: infinite; }
 @keyframes hold-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45); } }
 .is-full .safe-door { width: min(100%, 420px); min-height: 70vh; }
-.is-full .dash { min-height: 100%; }
+.is-full .dash { flex: 1; min-height: 0; }
 
 /* ================= TV Mode ================= */
 
 /* The TV stage is wide (a laptop on HDMI), not a 480px phone column. */
 body[data-tv="1"] .stage { width: min(1120px, 100%); }
+
+/* TV board background: Kiren's wide Park City scene (plaza centred), not the
+   phone's portrait board-park-integrated.webp, which stays untouched. */
+body[data-tv="1"] .table-bg { background-image: url(/tv-board-background.jpg); }
 
 /* --- TV lobby: the room code, huge, so the room can read it --- */
 .tv-lobby { display: flex; flex-direction: column; gap: 14px; }
@@ -1769,11 +1847,23 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
 .tv-top { display: flex; align-items: flex-start; gap: 12px; }
 .tv-top .who-stack { flex: 1; min-width: 0; margin-top: 0; margin-bottom: 0; }
 .tv-top-btns { display: flex; gap: 12px; align-items: center; flex: none; padding-top: 6px; }
-.tv-turn { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--bk-disp); font-size: clamp(22px, 3.4vw, 32px); color: var(--bk-gold-hi); margin: 2px 0; animation: tv-turn-in 0.5s ease both; }
+/* The turn line and the Party Chest note sit directly on the bright park
+   background (the wide TV scene is pale sky and plaza where they land),
+   so gold text with no backing washes out. Same dark pill as .tv-foot,
+   so they read anywhere on the scene; the gold-on-dark-green look stays. */
+.tv-turn { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--bk-disp); font-size: clamp(22px, 3.4vw, 32px); color: var(--bk-gold-hi); margin: 2px auto; width: fit-content; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 4px 16px; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); animation: tv-turn-in 0.5s ease both; }
 .tv-turn > span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--display); font-size: 16px; font-weight: 800; flex: none; }
 @keyframes tv-turn-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.tv-chest-note { text-align: center; font-family: var(--bk-disp); font-size: clamp(24px, 4vw, 40px); color: var(--bk-gold-hi); margin: 2px 0; animation: tv-turn-in 0.5s ease both; }
+.tv-chest-note { text-align: center; font-family: var(--bk-disp); font-size: clamp(24px, 4vw, 40px); color: var(--bk-gold-hi); margin: 2px auto; width: fit-content; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 4px 16px; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); animation: tv-turn-in 0.5s ease both; }
 .tv-foot { text-align: center; color: rgba(255, 246, 232, 0.9); font-size: 13px; margin: 0 auto; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 4px 12px; width: fit-content; }
+/* Top-row text on the TV — "Close room", "Music ON", "Sound ON" — is
+   cream text with no backing, straight on the bright park background,
+   so it all but disappears over the pale sky and plaza. Same dark pill
+   as .tv-foot, scoped to TV screens only (the phone keeps its own
+   text-link/icon-btn look). The lobby's "Link copied." note gets it too. */
+body[data-tv="1"] .tv-screen .text-link,
+body[data-tv="1"] .tv-screen .icon-btn { background: rgba(20, 10, 30, 0.55); border-radius: 12px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-right: auto; background: rgba(20, 10, 30, 0.55); border-radius: 12px; padding: 4px 12px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
 
 /* --- Phone controller: the approved mock-up, exactly ---
    Dark green felt, gold trim, Playfair Display (wordmark / Roll),
@@ -1859,6 +1949,11 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
 .ctrl-gold-btn:disabled, .ctrl-ghost-btn:disabled { opacity: 0.45; }
 .ctrl-chest { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ctrl-chest .card { margin: auto 0; }
+/* A cream .card inside the dark controller inherits the controller's
+   cream text — the Ready card's rules and its "Waiting" lines (and the
+   gold Ready button's label) go pale-on-cream. Same reset as
+   .ctrl-deed-body: light cards read in the dark controller ink. */
+.tv-ctrl .card { color: var(--tv-ink); }
 .ctrl-result { text-align: center; display: flex; flex-direction: column; gap: 10px; margin: auto 0; }
 .ctrl-result h2 { font-family: var(--tv-playfair); font-weight: 700; font-size: 24px; color: var(--tv-gold-bright); margin: 0; }
 .ctrl-result .ctrl-gold-btn { flex: none; }
@@ -2052,18 +2147,17 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
 .hub-btn:active { transform: scale(.97); }
 
 /* ---------- Game Hub, phone redesign (Job 4) ---------- */
-/* iPhone only — the TV keeps the old full-bleed panel, white sticker
-   frame and graph-first order (see .hub-tv / the tv branches in
-   GameHub.tsx). The panel gets the receipt bar's gold border, thickened
-   to 3px (was 1px), and rounded corners, inset 16px on every side so the
-   board shows around it: the sides come from the stage's 16px padding,
-   the top from the screen's 14px gap + 2px margin, the bottom from the
-   stage's 18px bottom padding. min-height fills the viewport exactly
-   once the chrome above it is counted (stage top padding 10 + top row
-   42 + gap 14 + margin 2 + stage bottom padding 18 = 86, plus the
-   safe-area insets), so the panel ends 16–18px above the bottom edge
-   instead of running past it. The full-time stage can still grow past
-   min-height and scrolls in the stage, as before. */
+/* iPhone only — the TV has its own centred-rectangle panel (see .hub-tv
+   below) and keeps the white sticker frame. The panel gets the receipt
+   bar's gold border, thickened to 3px (was 1px), and rounded corners,
+   inset 16px on every side so the board shows around it: the sides come
+   from the stage's 16px padding, the top from the screen's 14px gap +
+   2px margin, the bottom from the stage's 18px bottom padding. min-height
+   fills the viewport exactly once the chrome above it is counted (stage
+   top padding 10 + top row 42 + gap 14 + margin 2 + stage bottom padding
+   18 = 86, plus the safe-area insets), so the panel ends 16–18px above
+   the bottom edge instead of running past it. The full-time stage can
+   still grow past min-height and scrolls in the stage, as before. */
 .hub-phone {
   margin: 2px auto 0;
   min-height: calc(100dvh - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -2090,6 +2184,95 @@ body[data-tv="1"] .stage { width: min(1120px, 100%); }
 .hub-phone .hub-sticker-frame img { border-radius: 0; filter: drop-shadow(0 12px 22px rgba(0,0,0,.45)); }
 .hub-phone .hub-sticker-kicker { text-shadow: 0 2px 8px rgba(0,0,0,.6); }
 .hub-phone .hub-sticker .hub-next-hint { text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+/* "Prime Real Estate" wrapped to two lines in the full-time mini-award
+   row: the middle column never shrank (flex min-width: auto) and the
+   name was 15.5px. Phone only — the TV's .hub-mname is already 14px
+   and has room. 14px + nowrap + a shrinkable middle column fits the
+   longest award name on one line; ellipsis is only a safety net. */
+.hub-phone .hub-mname { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-phone .hub-mini-award > div:nth-child(2) { min-width: 0; }
+/* Graph stage: .hub-next-hint's margin-top: auto pushed the hint to
+   the bottom of the stage, leaving an empty green stretch between the
+   graph card and the hint. Phone only — the TV keeps the hint pinned
+   to the panel bottom. The hint now sits right under the card. */
+.hub-phone .hub-stage[data-testid="hub-graph"] .hub-next-hint { margin-top: 0; }
+
+/* ---------- Game Hub, TV (Job 1 of the overnight TV batch) ---------- */
+/* The TV plays the same Hub as the phone — sticker → awards → graph →
+   full time — but in a CENTRED RECTANGLE, wider than it is long, never
+   scrolling: the panel is 1080px wide and at most 720px tall, so at a
+   720p TV it fills the height left under the top row (stage padding
+   10 + 18, top row 42, gap 14 = 84) and at 1080p it stops at 720px
+   tall and sits centred in the leftover space. Same 3px gold border
+   as the phone Hub. The endgame column is a flex column on the TV so
+   the panel centres vertically; the sticker stage keeps its white
+   frame, as before. */
+body[data-tv="1"] .endgame { display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - 28px); }
+.hub-tv {
+  width: min(1080px, calc(100vw - 32px));
+  min-height: 0;
+  height: min(720px, calc(100dvh - 84px));
+  margin: auto;
+  border: 3px solid rgba(255, 215, 94, 0.35);
+  border-radius: 20px;
+  padding: 14px 22px 16px;
+  overflow: hidden;
+}
+/* Phone-only wrapper: on the TV the full-time sections become a 2×2
+   grid (graph + standings on top, awards + stats below); the DOM
+   order stays graph, awards, standings, stats, so explicit placement
+   puts standings top-right. On the phone the wrapper is display:
+   contents, so nothing changes there. */
+.hub-full-grid { display: contents; }
+.hub-tv .hub-full-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; min-height: 0; }
+.hub-tv .hub-full-graph { grid-column: 1; grid-row: 1; min-width: 0; }
+.hub-tv .hub-full-standings { grid-column: 2; grid-row: 1; min-width: 0; }
+.hub-tv .hub-full-awards { grid-column: 1; grid-row: 2; min-width: 0; }
+.hub-tv .hub-full-stats { grid-column: 2; grid-row: 2; min-width: 0; }
+/* Compact the full-time stage for TV so banner + graph + mini-awards +
+   standings + stats + actions all fit on the one page. */
+.hub-tv .hub-head { margin-bottom: 6px; }
+.hub-tv .hub-sub { font-size: 19px; }
+.hub-tv .hub-steps { margin-top: 6px; }
+.hub-tv .hub-winner-banner { padding: 8px 14px; gap: 12px; border-radius: 14px; }
+.hub-tv .hub-wb-name { font-size: 18px; }
+.hub-tv .hub-wb-sub { font-size: 12.5px; }
+.hub-tv .hub-sec-title { margin: 0 0 6px; font-size: 11px; }
+.hub-tv .hub-card { padding: 10px 12px 8px; }
+.hub-tv .hub-card h3 { font-size: 14px; }
+.hub-tv .hub-card .hub-csub { font-size: 11.5px; margin-bottom: 6px; }
+.hub-tv .hub-card svg { max-height: 140px; }
+.hub-tv .hub-legend { margin-top: 6px; gap: 4px 10px; }
+.hub-tv .hub-li { font-size: 11.5px; }
+.hub-tv .hub-mini-award { padding: 6px 10px; gap: 10px; }
+.hub-tv .hub-micon { width: 28px; height: 28px; border-radius: 8px; }
+.hub-tv .hub-micon svg { width: 17px; height: 17px; }
+.hub-tv .hub-mname { font-size: 14px; }
+.hub-tv .hub-mwhat { font-size: 11px; }
+.hub-tv .hub-mw { font-size: 13.5px; }
+.hub-tv .hub-ms { font-size: 11px; }
+.hub-tv .hub-srow { padding: 6px 12px; gap: 8px; }
+.hub-tv .hub-pdot { width: 22px; height: 22px; font-size: 11px; }
+.hub-tv .hub-pname { font-size: 14px; }
+.hub-tv .hub-pdetail { font-size: 11px; }
+.hub-tv .hub-ptotal { font-size: 14.5px; }
+.hub-tv .hub-stat-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hub-tv .hub-stat-tile { padding: 8px 10px; }
+.hub-tv .hub-sv { font-size: 17px; }
+.hub-tv .hub-sl { font-size: 11px; }
+.hub-tv .hub-final-actions { margin: auto 0 0; max-width: 560px; width: 100%; align-self: center; }
+.hub-tv .hub-btn { padding: 10px 10px; font-size: 15px; }
+/* Sticker stage: centred in the panel, slightly larger frame than the
+   phone's — the white frame stays, as before. */
+.hub-tv .hub-sticker { justify-content: center; }
+.hub-tv .hub-sticker-frame { width: min(400px, 86vw); }
+/* Graph stage: the card is centred and capped so the wide panel
+   doesn't stretch the graph into a letterbox. */
+.hub-tv .hub-stage[data-testid="hub-graph"] .hub-card { width: min(720px, 100%); margin: 0 auto; }
+.hub-tv .hub-stage[data-testid="hub-graph"] .hub-card svg { max-height: 340px; }
+/* Awards stage: a slightly larger card for the wide panel. */
+.hub-tv .hub-acard { width: min(360px, 88%); height: min(460px, 56dvh); }
+.hub-tv .hub-award-count { margin-bottom: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .hub-sticker-frame.hub-pop, .hub-acard.hub-deal, .hub-stamp.hub-slam, .hub-line, .hub-dot { animation-duration: .01s; }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { isMuted, isMusicOn, press, setMuted, setMusicOn, unlockAudio } from "../feedback.ts";
 import { requestMotionPermission, type MotionChoice } from "../motion.ts";
 
-export function MuteButton() {
+export function MuteButton({ symbol = false }: { symbol?: boolean }) {
   const [muted, setLocal] = useState(isMuted);
   return (
     <button
@@ -21,12 +21,12 @@ export function MuteButton() {
         }
       }}
     >
-      {muted ? "Sound OFF" : "Sound ON"}
+      {symbol ? (muted ? "🔇" : "🔊") : (muted ? "Sound OFF" : "Sound ON")}
     </button>
   );
 }
 
-export function MusicButton() {
+export function MusicButton({ symbol = false }: { symbol?: boolean }) {
   const [on, setLocal] = useState(isMusicOn);
   return (
     <button
@@ -43,7 +43,7 @@ export function MusicButton() {
         press();
       }}
     >
-      {on ? "Music ON" : "Music OFF"}
+      {symbol ? "♪" : (on ? "Music ON" : "Music OFF")}
     </button>
   );
 }

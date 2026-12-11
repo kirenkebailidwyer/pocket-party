@@ -1,10 +1,11 @@
 // Ledger receipt bar test (option C) — Playwright against the local server.
 // Run: PORT=3000 npm start, then node tests/topbar-receipt-test.mjs
 // Proves at iPhone width (390px):
-//  1. the top bar is exactly 2 lines in one box: line 1 three equal buttons
-//     (Resign / Music ON / Sound ON), line 2 the game settings with the
-//     values in bold gold, box translucent deep green with the gold border.
-//     The buttons and the whole box are translucent so the board shows
+//  1. the top bar is exactly 1 line in one box: Resign, smaller, top
+//     left; a music note (♪) and a speaker (🔊) top right. No game
+//     settings line any more — the goal lives in the receipt header.
+//     The box is translucent deep green with the gold border. The
+//     buttons and the whole box are translucent so the board shows
 //     through behind them (Kiren's call, whole box, not just the buttons).
 //  2. the ledger sits between the top bar and the player bar, header
 //     RECEIPT / AMOUNT (no "receipt:" label), feed exactly 48px / two 24px
@@ -69,7 +70,7 @@ if (!ids.code || !ids.playerId) throw new Error(`room creation failed: ${JSON.st
 const KIREN = ids.playerId;
 const pollRoom = async () => (await api({ action: "poll", code: ids.code, playerId: KIREN })).room;
 
-// ---------- 1. Top bar: exactly 2 lines in one box, three equal buttons ----------
+// ---------- 1. Top bar: exactly 1 line in one box, symbol buttons ----------
 await page.locator('[data-testid="hud"]').waitFor({ timeout: 10000 });
 const hud = await page.evaluate(() => {
   const box = (sel) => {
@@ -81,13 +82,9 @@ const hud = await page.evaluate(() => {
   };
   const btns = [...document.querySelectorAll('[data-testid="hud-line-1"] button')].map((el) => {
     const b = el.getBoundingClientRect();
-    return { text: el.textContent ?? "", width: Math.round(b.width), bg: getComputedStyle(el).backgroundColor };
+    return { text: el.textContent ?? "", width: Math.round(b.width), height: Math.round(b.height), bg: getComputedStyle(el).backgroundColor };
   });
-  const vals = [...document.querySelectorAll('[data-testid="hud-line-2"] .hud-val')].map((el) => {
-    const cs = getComputedStyle(el);
-    return { text: el.textContent ?? "", color: cs.color, weight: cs.fontWeight };
-  });
-  return { hud: box('[data-testid="hud"]'), l1: box('[data-testid="hud-line-1"]'), l2: box('[data-testid="hud-line-2"]'), btns, vals };
+  return { hud: box('[data-testid="hud"]'), l1: box('[data-testid="hud-line-1"]'), l2: document.querySelector('[data-testid="hud-line-2"]') ? box('[data-testid="hud-line-2"]') : null, btns };
 });
 check("top bar renders as one box", Boolean(hud.hud), JSON.stringify(hud.hud));
 check("top bar matches the mock-up box (translucent deep green, gold border, radius 12)",
@@ -96,15 +93,15 @@ check("top bar matches the mock-up box (translucent deep green, gold border, rad
 check("top-bar buttons are translucent (whole box, not just the buttons)",
   hud.btns.length === 3 && hud.btns.every((b) => b.bg === "rgba(18, 60, 38, 0.35)"),
   JSON.stringify(hud.btns));
-check("line 1 is three equal buttons (Resign / Music ON / Sound ON)",
-  hud.btns.length === 3 && hud.btns.map((b) => b.text).join("|") === "Resign|Music ON|Sound ON" &&
-  Math.max(...hud.btns.map((b) => b.width)) - Math.min(...hud.btns.map((b) => b.width)) <= 2,
+check("line 1 is Resign (smaller, left) + ♪ + 🔊 symbols (right)",
+  hud.btns.length === 3 && hud.btns.map((b) => b.text).join("|") === "Resign|♪|🔊" &&
+  hud.btns[1].width === 34 && hud.btns[1].height === 34 && hud.btns[2].width === 34 && hud.btns[2].height === 34 &&
+  hud.btns[0].height === 30,
   JSON.stringify(hud.btns));
-check("line 2 holds the game settings", /Goal/.test(hud.l2?.text ?? "") && /rounds left/.test(hud.l2?.text ?? "") && /Overdraft/.test(hud.l2?.text ?? ""), hud.l2?.text ?? "");
-check("line 2 values are bold gold", hud.vals.length === 3 && hud.vals.every((v) => v.color === "rgb(255, 215, 94)" && Number(v.weight) >= 700), JSON.stringify(hud.vals));
-check("line 1 sits directly above line 2 (two lines, one box)",
-  Boolean(hud.l1 && hud.l2 && hud.l1.bottom <= hud.l2.top + 2 && hud.l2.top >= hud.hud.top && hud.l2.bottom <= hud.hud.bottom + 1),
-  `l1 ${hud.l1?.top}-${hud.l1?.bottom} l2 ${hud.l2?.top}-${hud.l2?.bottom} hud ${hud.hud?.top}-${hud.hud?.bottom}`);
+check("the game score line is gone entirely (no line 2)", hud.l2 === null, JSON.stringify(hud.l2));
+check("the top bar is a single line (HUD barely taller than its buttons)",
+  Boolean(hud.l1 && hud.hud.height <= hud.l1.height + 12 && hud.l1.bottom <= hud.hud.bottom + 1),
+  `l1 ${hud.l1?.top}-${hud.l1?.bottom} hud ${hud.hud?.top}-${hud.hud?.bottom}`);
 
 // ---------- 2. Ledger: header, box, feed, rows, disc, amount column ----------
 await page.locator('[data-testid="receipt-bar"]').waitFor({ timeout: 10000 });
@@ -124,12 +121,22 @@ const ledgerStyle = await page.evaluate(() => {
     disc: cs(".ledger-row i"),
     amount: cs(".ledger-amount"),
     headText: document.querySelector(".ledger-head")?.textContent ?? "",
+    target: (() => {
+      const el = document.querySelector('[data-testid="receipt-target"]');
+      const h = document.querySelector(".ledger-head");
+      if (!el || !h) return null;
+      const a = el.getBoundingClientRect(), b = h.getBoundingClientRect();
+      return { centre: Math.round(a.left + a.width / 2), headCentre: Math.round(b.left + b.width / 2) };
+    })(),
     ledgerText: document.querySelector('[data-testid="receipt-bar"]')?.textContent ?? "",
     hudBottom: Math.round(document.querySelector('[data-testid="hud"]')?.getBoundingClientRect().bottom ?? 0),
     standingTop: Math.round(document.querySelector('[data-testid="standing"]')?.getBoundingClientRect().top ?? 0),
   };
 });
-check("ledger header reads RECEIPT / AMOUNT", ledgerStyle.headText === "RECEIPTAMOUNT", JSON.stringify(ledgerStyle.headText));
+check("ledger header reads RECEIPT / - first to : £3,000 - / AMOUNT, target centred",
+  /RECEIPT/.test(ledgerStyle.headText) && /first to/.test(ledgerStyle.headText) && /£3,000/.test(ledgerStyle.headText) && /AMOUNT/.test(ledgerStyle.headText) &&
+  ledgerStyle.target && Math.abs(ledgerStyle.target.centre - ledgerStyle.target.headCentre) <= 3,
+  `${JSON.stringify(ledgerStyle.headText)} target=${JSON.stringify(ledgerStyle.target)}`);
 check("no old 'receipt:' label anywhere in the ledger", !/receipt:/i.test(ledgerStyle.ledgerText), ledgerStyle.ledgerText.slice(0, 80));
 check("ledger box matches the mock-up (translucent deep green, gold border, radius 6, IBM Plex Mono)",
   ledgerStyle.ledger.bg === "rgba(11, 46, 29, 0.5)" && ledgerStyle.ledger.border === "rgba(255, 215, 94, 0.35)" &&
@@ -321,7 +328,7 @@ const end = await page.evaluate(() => {
   return { top: b.top, opacity: getComputedStyle(pop).opacity, receiptBottom: receipt?.bottom ?? null };
 });
 check("at the end of the flight the number has faded out", end && Number(end.opacity) === 0, `opacity=${end?.opacity}`);
-check("the number ends up at the receipt bar (travel ~86px from the score)",
+check("the number ends up at the receipt bar (travel ~152px from the score at 2 players — the row sits at the bottom of the bar)",
   end && firstSeen && end.receiptBottom != null && Math.abs(end.top - end.receiptBottom) <= 14 && firstSeen.top - end.top >= 70,
   `start=${firstSeen?.top} end=${end?.top} receiptBottom=${end?.receiptBottom} travel=${firstSeen ? firstSeen.top - end.top : null}`);
 

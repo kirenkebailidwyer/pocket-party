@@ -103,6 +103,32 @@ if (chestSeen) {
   const chestReady = await phone.locator('[data-testid="chest-ready"]').count();
   const chestWait = await phone.locator('[data-testid="chest-wait"]').count();
   check("phone controller shows the Party Chest game (ready/waiting)", chestReady + chestWait >= 1, `ready=${chestReady} wait=${chestWait}`);
+  // Ready-card contrast (phone-layout batch fix 10): the cream .card
+  // inside the dark controller used to inherit the controller's cream
+  // text, so the rules and the "Waiting" lines were pale-on-cream.
+  // The card now reads in the dark controller ink — both lines must
+  // clear 4.5:1 against the card background.
+  if (chestReady >= 1) {
+    const contrast = await phone.evaluate(() => {
+      const card = document.querySelector('[data-testid="chest-ready"]');
+      const rules = document.querySelector('[data-testid="game-rules"]');
+      const li = document.querySelector('[data-testid="chest-ready"] .plain li');
+      if (!card || !rules || !li) return null;
+      const bg = getComputedStyle(card).backgroundColor;
+      const lum = (rgb) => {
+        const m = rgb.match(/[\d.]+/g).map(Number);
+        const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]);
+      };
+      const ratio = (fg) => {
+        const l1 = lum(fg), l2 = lum(bg);
+        return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
+      };
+      return { bg, rules: ratio(getComputedStyle(rules).color), waiting: ratio(getComputedStyle(li).color) };
+    });
+    check("Ready card rules text reads against the cream card (≥4.5:1)", contrast !== null && contrast.rules >= 4.5, JSON.stringify(contrast));
+    check("Ready card Waiting lines read against the cream card (≥4.5:1)", contrast !== null && contrast.waiting >= 4.5, JSON.stringify(contrast));
+  }
   await phone.screenshot({ path: `${OUT}/tv-controller-chest.png` });
   check("no console errors or page errors in the chest flow", errors.length === 0, errors.slice(0, 5).join(" | "));
   await browser.close();

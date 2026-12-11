@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { MutableRefObject } from "react";
 import { ApiError, actTable, leaveRoom, pollTable, roomLink, shareOut, submitChestScore } from "../api.ts";
 import { SpaceIcon } from "../components/board-art.tsx";
@@ -368,11 +368,8 @@ export function TableScreen({
         <div className="fit">
           <div className="hud" data-testid="hud">
             <div className="hud-line hud-controls" data-testid="hud-line-1">
-              <button type="button" className="hud-btn" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Resign</button>
-              <MusicButton /><MuteButton />
-            </div>
-            <div className="hud-line hud-settings" data-testid="hud-line-2">
-              <span>Goal <b className="hud-val"><Cash value={table.settings.goal} /></b> · <b className="hud-val">{table.settings.rounds ? `${Math.max(0, table.settings.rounds - table.lap)}` : "Unlimited"}</b> rounds left · Overdraft <b className="hud-val">{floorLabel(table.settings.floor)}</b></span>
+              <button type="button" className="hud-btn hud-resign" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Resign</button>
+              <span className="hud-symbols"><MusicButton symbol /><MuteButton symbol /></span>
             </div>
           </div>
           {error ? <p className="error"><CashLine text={error} /></p> : null}
@@ -608,7 +605,7 @@ function ReceiptBar({ table }: { table: SavedRoom["table"] }) {
     : [...Array<null>(Math.max(0, 2 - rows.length)).fill(null), ...rows];
   return (
     <div className="ledger" data-testid="receipt-bar">
-      <div className="ledger-head"><span>RECEIPT</span><span>AMOUNT</span></div>
+      <div className="ledger-head"><span>RECEIPT</span><span className="ledger-target" data-testid="receipt-target">- first to : <Cash value={table.settings.goal} /> -</span><span>AMOUNT</span></div>
       <div className="ledger-feed">
         <div
           className="ledger-track"
@@ -696,10 +693,27 @@ export function Standing({ room, activeId = "", now = 0, timer = null, pickIds =
       <span className="vdiv" aria-hidden="true" />
     </>
   );
+  // Bottom-anchored rows (see .who-stack in styles.css): the first row
+  // sits 3 - pairs.length rows below the top of the fixed 104px box, so
+  // a cash-change pop starting in row `row` must fly further to land on
+  // the receipt bar the lower its row sits. The lift is tuned to the
+  // measured layout: 80px from the top row at full height (8px when the
+  // short-height rules compress the gap above the bar), +36px per row
+  // lower (32px row + 4px gap). Consumed by the float-up-phone
+  // keyframes; the TV keeps the old fixed float-up, so these vars are
+  // harmless there.
+  const emptyRows = 3 - pairs.length;
   return (
     <div className="who-stack" data-testid="standing">
       {pairs.map((pair, row) => (
-        <div className="who" key={row}>
+        <div
+          className="who"
+          key={row}
+          style={{
+            "--lift": `${80 + (emptyRows + row) * 36}px`,
+            "--lift-short": `${8 + (emptyRows + row) * 36}px`,
+          } as CSSProperties}
+        >
           {pair[0]}
           {row === clockRow ? clockEl : null}
           {pair[1]}
@@ -1334,12 +1348,37 @@ const END_HOLD_MS = 2500;
 // Play Again reset fade: half out, swap the table, half back in.
 const RESET_FADE_MS = 450;
 
+// TV-mode controller alignment: the TV host and the phones poll the room
+// independently every 1s, and the rolling phone also learns its own roll
+// at once from its send() response — so a controller can start (and
+// finish) the same hop animation up to a poll interval before the TV
+// does, and its cash / turn / prompt / Roll button update while the
+// token is still moving on the TV. The silent (controller) view therefore
+// waits out one poll interval, plus margin for the TV's own request time,
+// before it starts playing a newly-seen state: the TV can never start
+// later than that, so the controller can never finish first. animating
+// is set before the wait, so the Roll button still locks to MOVING… at
+// once and a second tap can't slip in during the wait. The cost is the
+// controller trailing the TV by up to ~1.5s after the token lands.
+const CTRL_ALIGN_MS = 1500;
+
 function viewKey(table: Table): string {
   const auction = table.auction;
   const auctionKey = auction ? `${auction.step}:${auction.partnerId}:${auction.pick}:${auction.landerSpace}:${auction.partnerSpace}` : "";
   const card = table.fortune;
   const cardKey = !card ? "" : "kind" in card ? `${card.kind}:${card.step}:${card.pick ?? ""}:${card.mine ?? ""}` : card.text;
-  return `${table.rolls}|${table.phase}|${table.log[0] ?? ""}|${table.tax}|${auctionKey}|${cardKey}|${table.seats.map((seat) => `${seat.pos}:${seat.cash}:${seat.out}:${seat.justJailed ? 1 : 0}`).join()}|${table.lots.map((lot) => `${lot.owner ?? ""}:${lot.buildings}`).join()}`;
+  // Party Chest readiness: the server changes nothing else when a player
+  // taps Ready (no log line, no phase/cash change), so without the chest
+  // fields the delayed board view never drains the new table and the
+  // controller keeps showing "Waiting" with an enabled Ready button —
+  // the TV-mode "clicked Ready and nothing happened". Only fields that
+  // freeze once the game starts are included: ready/playAt can never
+  // change mid-game, so this cannot unmount a running game. (chestScores
+  // is deliberately NOT here — a score landing mid-game must not retrigger
+  // the view and unmount the game in progress.)
+  const chest = table.chest;
+  const chestKey = chest ? `${chest.id}:${chest.ready.join(",")}:${chest.playAt ?? ""}:${chest.prize ?? ""}` : "";
+  return `${table.rolls}|${table.phase}|${table.log[0] ?? ""}|${table.tax}|${auctionKey}|${cardKey}|${chestKey}|${table.seats.map((seat) => `${seat.pos}:${seat.cash}:${seat.out}:${seat.justJailed ? 1 : 0}`).join()}|${table.lots.map((lot) => `${lot.owner ?? ""}:${lot.buildings}`).join()}`;
 }
 
 function randomFlick(): Flick {
@@ -1439,6 +1478,10 @@ export function useBoardView(server: Table | null, silent = false): { table: Tab
       if (playing.current) return;
       playing.current = true;
       setAnimating(true);
+      // Silent (controller) view only: hold the start of the animation
+      // until the TV host cannot still be waiting on its next poll for
+      // this same state — see CTRL_ALIGN_MS above.
+      if (silent) await wait(CTRL_ALIGN_MS);
       try {
         while (queue.current.length) {
           const next = queue.current.shift();
@@ -1738,10 +1781,6 @@ function announcerFor(line: string, table: Table): { src: string; sold?: { color
   if (line.includes(" travels to ")) return { src: file("13-travel") };
   if (line.includes("won the Party Chest")) return { src: file("14-partychest-slot") };
   return null;
-}
-
-function floorLabel(floor: Floor) {
-  return floor == null ? "No limit" : <Cash value={floor} />;
 }
 
 function colorNames(line: string, seats: Seat[]) {

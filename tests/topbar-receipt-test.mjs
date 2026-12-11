@@ -421,14 +421,19 @@ const whoStyle = await page.evaluate(() => {
   const cs = getComputedStyle(el);
   const av = document.querySelector(".who i");
   const acs = av ? getComputedStyle(av) : null;
-  return { bg: cs.backgroundColor, border: cs.borderColor, avatar: acs ? { color: acs.color, weight: acs.fontWeight, font: acs.fontFamily } : null };
+  const avr = av ? av.getBoundingClientRect() : null;
+  const ri = document.querySelector(".ledger-row i");
+  const rcs = ri ? getComputedStyle(ri) : null;
+  const rir = ri ? ri.getBoundingClientRect() : null;
+  const snap = (c, r) => c ? { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, color: c.color, weight: c.fontWeight, font: c.fontFamily, size: c.fontSize, style: c.fontStyle } : null;
+  return { bg: cs.backgroundColor, border: cs.borderColor, avatar: snap(acs, avr), receiptAvatar: snap(rcs, rir) };
 });
 check("player bar border/background now match the top bar (translucent deep green)",
   whoStyle?.border === "rgba(255, 215, 94, 0.35)" && whoStyle?.bg === "rgba(10, 42, 27, 0.5)",
   JSON.stringify(whoStyle));
-check("player-bar avatar initial matches the receipt avatar (white, 800, Nunito)",
-  whoStyle?.avatar?.color === "rgb(255, 255, 255)" && whoStyle?.avatar?.weight === "800" && /Nunito/.test(whoStyle?.avatar?.font ?? ""),
-  JSON.stringify(whoStyle?.avatar));
+check("player-bar avatar is EXACTLY the receipt avatar (20px disc, 10.5px, Nunito, 800, white, upright)",
+  whoStyle?.avatar && whoStyle?.receiptAvatar && ["w", "h", "color", "weight", "font", "size", "style"].every((k) => whoStyle.avatar[k] === whoStyle.receiptAvatar[k]),
+  JSON.stringify({ avatar: whoStyle?.avatar, receipt: whoStyle?.receiptAvatar }));
 
 // ---------- 6. Board stays exactly 378x378 (2 players here) ----------
 const boardSize = await page.evaluate(() => {

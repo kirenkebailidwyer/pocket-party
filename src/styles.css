@@ -161,7 +161,11 @@ body[data-mode="board"] .screen {
 .ledger-feed { height: 48px; overflow: hidden; }
 .ledger-track { transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); }
 .ledger-row { display: grid; grid-template-columns: 22px minmax(0, auto) minmax(0, 1fr) auto; gap: 7px; align-items: center; height: 24px; margin: 0; font-size: 12.5px; color: #dcebd2; border-bottom: 1px solid rgba(255, 215, 94, 0.16); white-space: nowrap; }
-.ledger-row i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--body); font-size: 10.5px; font-weight: 800; font-style: normal; }
+/* The receipt avatar and the phone player-bar avatar are ONE style
+   (Kiren 2026-12-11: "size font everything") — a single shared rule,
+   so the two can never drift apart. The TV player bar keeps the base
+   .who i below and is untouched. */
+.ledger-row i, .fit:not(.tv-board) .who i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--body); font-size: 10.5px; font-weight: 800; font-style: normal; }
 .ledger-name { font-weight: 700; color: #fff; white-space: nowrap; }
 .ledger-action { color: #c4d8b6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ledger-amount { border-left: 1px solid rgba(255, 215, 94, 0.35); padding-left: 9px; color: #ffd75e; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 62px; text-align: right; }
@@ -884,13 +888,15 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
    BOTTOM-anchored (justify-content: flex-end): the last row sits
    directly above the board, and extra rows grow UPWARD into the space
    between the bar and the receipt bar — the board never moves, at 2
-   players or 5. Compact rows: 22px disc + 3px/5px padding =
+   players or 5. Compact rows: 20px disc + 4px/6px padding =
    32px a row, 3 rows + 2 x 4px gaps = 104px, leaving 18px of slack
    above the board at 6 players (was 6px at 5). Scoped away from
    .tv-board so the TV's player bar is untouched. */
 .fit:not(.tv-board) .who-stack { height: 104px; justify-content: flex-end; }
-.fit:not(.tv-board) .who { padding: 3px 10px 5px; }
-.fit:not(.tv-board) .who i { width: 22px; height: 22px; }
+/* Phone rows stay 32px now the disc is 20px (was 22px): padding
+   4px/6px instead of 3px/5px, so the three rows still fill the
+   fixed 104px stack exactly and the first row stays at its top. */
+.fit:not(.tv-board) .who { padding: 4px 10px 6px; }
 .who .half { position: relative; min-width: 0; flex: 1 1 auto; display: flex; align-items: center; gap: 5px; }
 .who .vdiv { flex: none; width: 1px; height: 18px; align-self: center; background: rgba(255, 246, 232, 0.4); }
 .who .half-right { flex-direction: row-reverse; justify-content: flex-end; }
@@ -993,9 +999,11 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 @keyframes say { 0% { opacity: 0; transform: translateY(4px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes roll-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 71, 0); } 50% { box-shadow: 0 0 0 5px rgba(255, 194, 71, 0.5); } }
 @keyframes confetti-fall { to { transform: translateY(460px) rotate(200deg); opacity: 0.15; } }
-/* Player-bar avatar initial matches the receipt avatar: white,
-   800, Nunito (Kiren 2026-12-11). Disc size and hue background
-   unchanged — only the letter styling. */
+/* Player-bar avatar (TV and the base): 24px disc, white 800 Nunito
+   initial. On phone the avatar takes ALL its styling from the shared
+   receipt-avatar rule above — no separate phone styling remains.
+   Hue background unchanged. flex: none only stops the disc
+   shrinking in a crowded row; it is not visible styling. */
 .who i { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--body); font-weight: 800; }
 .who strong { min-width: 0; font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who .money { flex: none; color: #fff; font-size: 12px; white-space: nowrap; }
@@ -1017,7 +1025,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   border-right-color: #100814;
   border-bottom-color: #07040c;
   box-shadow: 8px 16px 22px rgba(0, 0, 0, 0.42), 0 10px 12px rgba(2, 16, 22, 0.35);
-  background: url(/board-centre.webp) center / cover no-repeat;
+  background: #167abf url(/board-centre-extended.webp) center / cover no-repeat;
   transition: opacity 450ms ease;
 }
 /* Play Again reset: the board fades out while the old game is swapped
@@ -1047,10 +1055,10 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   width: auto;
   height: auto;
   transform: none;
-  border-radius: 6px;
+  border-radius: 7px;
   border: 2px solid var(--line);
   padding: 1px;
-  background: #fff6e8;
+  background: #fff6dd;
   color: var(--ink);
   font-size: 7px;
   line-height: 1.05;
@@ -1148,21 +1156,54 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 @keyframes swap-left { 0% { transform: translateX(0) rotate(0); } 50% { transform: translateX(52%) translateY(-10px) rotate(6deg); } 100% { transform: translateX(105%) rotate(0); } }
 @keyframes swap-right { 0% { transform: translateX(0) rotate(0); } 50% { transform: translateX(-52%) translateY(-10px) rotate(-6deg); } 100% { transform: translateX(-105%) rotate(0); } }
 @keyframes swap-fade { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
-.cell b { font-family: var(--body); font-size: 7px; font-weight: 800; text-align: center; }
+/* Postcard tile names: each word on its own line (see TileName in
+ * Table.tsx); long single words step down a size so no name ever touches
+ * the tile edges. */
+.cell .wl { display: block; white-space: nowrap; line-height: 1.02; }
+.cell .fit7 { font-size: .9em; }
+.cell .fit8 { font-size: .76em; letter-spacing: -.015em; }
 .cell svg { width: 18px; height: 18px; flex: none; }
 .cell img.space-dog { width: 24px; height: 24px; object-fit: contain; flex: none; }
-.cell.is-city { justify-content: flex-start; padding: 0; background: var(--group); }
-.cell.is-city .price,
-.rent-badge {
+/* Postcard shop square: the shop symbol on a square of the shop's own
+ * colour (or the owner's colour once bought); the name sits below it. */
+.cell .icon { flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.cell .sqchip { width: 2.55em; height: 2.55em; border-radius: .55em; display: grid; place-items: center; }
+.cell .sqchip svg { width: 55%; height: 55%; max-width: none; max-height: none; }
+.cell.is-spot.shop-owned .sqchip { width: 2.05em; height: 2.05em; }
+.cell .ownrent { flex: none; padding-bottom: .25em; font-size: 7px; font-weight: 900; }
+.cell.is-city { justify-content: flex-start; padding: 0; background: #fff6dd; }
+/* Postcard price band: the set colour fills the band on top with the
+ * price in white inside it. */
+.cell.is-city .price {
+  width: 100%;
+  flex: 0 0 36%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--group);
+  color: #fff;
+  font-size: 1.05em;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-align: center;
+  padding: 2px 0;
+  border-bottom: .24em solid rgba(28, 20, 36, .30);
+  text-shadow: 0 1px 1px rgba(28, 20, 36, .25);
+}
+/* Tax price strip on spot tiles. */
+.cell.is-spot .price {
   width: 100%;
   flex: none;
-  background: color-mix(in srgb, var(--group) 38%, white);
+  background: rgba(28, 20, 36, .08);
   color: #1c1424;
   font-size: 7px;
   font-weight: 800;
   text-align: center;
   padding: 1px 0;
 }
+/* The live game's owned-city treatment, unchanged: the price is hidden
+ * and a small rent pill sits at the top of the tile in the owner's
+ * colour (dark text if the owner is yellow, white otherwise). */
 .rent-badge {
   width: auto;
   align-self: center;
@@ -1171,16 +1212,37 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   border-radius: 3px;
   border: 1px solid #1c1424;
   color: #fff;
+  font-size: 7px;
+  font-weight: 800;
   line-height: 1.3;
 }
 .cell.is-city .title {
   flex: 1;
   width: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 1px;
-  color: #fff;
+  color: #1c1424;
+  font-family: var(--body);
+  font-size: 7px;
+  font-weight: 900;
+  line-height: 1.05;
+  text-align: center;
+  text-transform: uppercase;
+}
+/* Spot names (Party Chest, Fortune, Tax, shops…): dark ink under the icon. */
+.cell .spotname,
+.cell .namebelow {
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 0 2px;
+  color: #1c1424;
   font-family: var(--body);
   font-size: 7px;
   font-weight: 800;

@@ -79,6 +79,30 @@ export const GROUP_INK: Record<Group, string> = {
   red: "#e03131",
 };
 
+/** Postcard board band colours: the game's hues pushed brighter and more
+ *  saturated, exactly as in the chosen Postcard mock-up. Used only for the
+ *  price band on board tiles; deal/auction cards keep GROUP_INK. */
+export const GROUP_BAND: Record<Group, string> = {
+  green: "#2eb85c",
+  sky: "#1f9be0",
+  pink: "#f04e98",
+  orange: "#f57d1d",
+  teal: "#12b5a5",
+  brown: "#c47b33",
+  purple: "#9061e8",
+  red: "#ef3f36",
+};
+
+/** Each shop's OWN colour — the exact fills of the little shop icons in
+ *  the game: Aldi yellow, Tesco blue, Waitrose green, M&S dark green.
+ *  `ink` is what stays readable on top of that colour. */
+export const SHOP_COLORS: Record<string, { c: string; ink: string }> = {
+  Aldi: { c: "#f5c400", ink: "#1c1424" },
+  Tesco: { c: "#1a73e8", ink: "#ffffff" },
+  Waitrose: { c: "#b6e23a", ink: "#1c1424" },
+  "M&S": { c: "#1b6b3a", ink: "#ffffff" },
+};
+
 /** Unbiased 1–6. Bytes 252–255 are rejected so each face has exactly 42 values. */
 export function faceFromByte(value: number): number | null {
   if (value < 0 || value > 255 || value >= 252) return null;
@@ -242,7 +266,6 @@ export type Command =
   | { type: "start" }
   | { type: "build"; space: number }
   | { type: "sell"; space: number }
-  | { type: "sellBuilding"; space: number }
   | { type: "roll"; flick?: Flick }
   | { type: "buy" }
   | { type: "pass" }
@@ -280,9 +303,11 @@ export function isChestInstead(value: unknown): value is ChestInstead {
   return value === "fortune" || value === "tax" || value === "gone";
 }
 
-/** 75% of price plus buildings, rounded to the nearest £5. */
+/** 80% of price plus buildings, rounded to the nearest £5. Selling is
+ *  -20% all round: a whole property (price + buildings, annex/summerhouse
+ *  included — they go with the property) sells for 80% of its value. */
 export function saleValue(total: number): number {
-  return Math.round((total * 0.75) / 5) * 5;
+  return Math.round((total * 0.8) / 5) * 5;
 }
 
 export function money(value: number): string {
@@ -496,7 +521,7 @@ export function apply(table: Table, playerId: string, command: Command, now: num
   if (command.type === "godMove") {
     return godMove(table, command, now, rng);
   }
-  if (table.dues.length && table.dues[0]?.from === playerId && (command.type === "sell" || command.type === "sellBuilding")) {
+  if (table.dues.length && table.dues[0]?.from === playerId && command.type === "sell") {
     sell(table, seat, command, now);
     return;
   }
@@ -505,7 +530,7 @@ export function apply(table: Table, playerId: string, command: Command, now: num
   // A Fortune travel is mid-announcement: the token sits on Fortune while
   // "travels to" shows, so no new move until the fly and landing resolve.
   if (table.pendingTravel) throw new BoardError("Travelling…");
-  if (command.type === "build" || command.type === "sell" || command.type === "sellBuilding") sellOrBuild(table, seat, command, now);
+  if (command.type === "build" || command.type === "sell") sellOrBuild(table, seat, command, now);
   else if (command.type === "roll" || command.type === "jailPay" || command.type === "jailCard" || command.type === "jailStay") jailOrRoll(table, seat, command, now, rng, roll);
   else if (command.type === "buy" || command.type === "pass") decideBuy(table, seat, command.type === "buy", now);
   else throw new BoardError("That move isn't available.");
@@ -1030,24 +1055,24 @@ function build(table: Table, seat: Seat, index: number, now: number): void {
 }
 
 function sell(table: Table, seat: Seat, command: Command, now: number): void {
-  if (command.type !== "sell" && command.type !== "sellBuilding") return;
+  if (command.type !== "sell") return;
   const lot = table.lots[command.space];
   const space = SPACES[command.space];
   if (!lot || lot.owner !== seat.id || (space.kind !== "city" && space.kind !== "public")) throw new BoardError("You don't own that.");
-  if (command.type === "sellBuilding") {
-    if (space.kind !== "city" || lot.buildings <= 0) throw new BoardError("No property to sell.");
-    seat.cash += Math.floor(space.build * 0.8);
-    lot.buildings -= 1;
-  } else {
-    const buildings = space.kind === "city" ? lot.buildings * space.build : 0;
-    const paid = saleValue(space.price + buildings);
-    seat.cash += paid;
-    lot.owner = null;
-    lot.buildings = 0;
-    lot.annex = 0;
-    lot.summer = false;
-    pushLog(table, `${seat.name} sells ${space.name} for ${money(paid)}.`, now);
-  }
+  // Whole-thing sale only: 80% of (price + buildings). There is no selling
+  // of individual buildings. The annex/summerhouse go with the property
+  // (they were free fortune extras, so they add no cash value of their own).
+  // The remaining properties of a broken set keep this same sell price and
+  // can no longer be built on — build() and buildChoices() both require
+  // ownsSet, which is false once the set is broken.
+  const buildings = space.kind === "city" ? lot.buildings * space.build : 0;
+  const paid = saleValue(space.price + buildings);
+  seat.cash += paid;
+  lot.owner = null;
+  lot.buildings = 0;
+  lot.annex = 0;
+  lot.summer = false;
+  pushLog(table, `${seat.name} sells ${space.name} for ${money(paid)}.`, now);
   checkGoal(table, seat, now);
   if (table.phase === "debt") settle(table, now);
 }

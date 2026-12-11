@@ -1,3 +1,16 @@
+/** The shop glyph on its own (stroke only, currentColor), for the Postcard
+ *  icon square: the symbol sits on a square of the shop's own colour. */
+export function ShopGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 9l1.2-4h13.6L20 9" />
+      <path d="M4 9h16" />
+      <path d="M5.5 9v10h13V9" />
+      <path d="M9.5 19v-5h5v5" />
+    </svg>
+  );
+}
+
 export function SpaceIcon({ kind, name }: { kind: string; name: string }) {
   if (kind === "start") return <Flag />;
   if (kind === "fortune") return <Question />;

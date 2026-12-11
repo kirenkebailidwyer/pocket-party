@@ -31,8 +31,9 @@
 //     on his phone while this suite said 378 at 390x844).
 //  8. The player bar sits a little above the board now (Kiren
 //     2026-12-11): 7px at full height, 4px at short heights — the bar
-//     used to touch the board (1px / -2px). The avatar initial in the
-//     player bar is white, 800, Nunito, like the receipt avatar. The
+//     used to touch the board (1px / -2px). The avatar in the player
+//     bar is EXACTLY the receipt avatar now (20px disc, 10.5px,
+//     Nunito, 800, white, upright — Kiren 2026-12-11). The
 //     top buttons have no long box around them any more — they float,
 //     each keeping its own border.
 // Screenshots: board-378-2p.png, board-378-5p.png, board-378-6p.png.
@@ -101,7 +102,15 @@ async function measure(page) {
         const el = document.querySelector('[data-testid="standing"] .who i');
         if (!el) return null;
         const cs = getComputedStyle(el);
-        return { color: cs.color, weight: cs.fontWeight, font: cs.fontFamily };
+        const r = el.getBoundingClientRect();
+        return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, color: cs.color, weight: cs.fontWeight, font: cs.fontFamily, size: cs.fontSize, style: cs.fontStyle };
+      })(),
+      receiptAvatar: (() => {
+        const el = document.querySelector(".ledger-row i");
+        if (!el) return null;
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, color: cs.color, weight: cs.fontWeight, font: cs.fontFamily, size: cs.fontSize, style: cs.fontStyle };
       })(),
       ledger: r('[data-testid="receipt-bar"]'),
       hudLine2: !!document.querySelector('[data-testid="hud-line-2"]'),
@@ -137,7 +146,7 @@ async function measure(page) {
   check("Roll button is back to its original 48px", m.rollH === 48, `rollH=${m.rollH}`);
   check("2 players: the single row is bottom-anchored (its bottom is the bar's bottom)", m.rowBottoms.length === 1 && Math.abs(m.rowBottoms[0] - m.standing.bottom) <= 1, `rowBottom=${m.rowBottoms[0]} standingBottom=${m.standing?.bottom}`);
   check("2 players: player bar sits 7px above the board (a little more space, not touching)", m.board && m.standing && m.board.top - m.standing.bottom === 7, `boardTop=${m.board?.top} standingBottom=${m.standing?.bottom}`);
-  check("player-bar avatar initial matches the receipt avatar (white, 800, Nunito)", m.avatar?.color === "rgb(255, 255, 255)" && m.avatar?.weight === "800" && /Nunito/.test(m.avatar?.font ?? ""), JSON.stringify(m.avatar));
+  check("player-bar avatar is EXACTLY the receipt avatar (20px disc, 10.5px, Nunito, 800, white, upright)", m.avatar && m.receiptAvatar && ["w", "h", "color", "weight", "font", "size", "style"].every((k) => m.avatar[k] === m.receiptAvatar[k]), JSON.stringify({ avatar: m.avatar, receipt: m.receiptAvatar }));
   await page.screenshot({ path: `${OUT}/board-378-2p.png` });
   var stackH2 = m.standing?.h ?? 0;
   var boardTop2 = m.board?.top ?? 0;

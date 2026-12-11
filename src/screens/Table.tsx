@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { MutableRefObject } from "react";
 import { ApiError, actTable, leaveRoom, pollTable, roomLink, shareOut, submitChestScore } from "../api.ts";
-import { SpaceIcon } from "../components/board-art.tsx";
+import { ShopGlyph, SpaceIcon } from "../components/board-art.tsx";
 import { Cash, CashLine } from "../components/cash.tsx";
 import { MotionGate, MusicButton, MuteButton } from "../components/ui.tsx";
 import { buzz, press, sfx } from "../feedback.ts";
@@ -12,8 +12,10 @@ import {
   CHEST_PRIZE_HOLD_MS,
   CHEST_SPIN_MS,
   COUNTER_COLORS,
+  GROUP_BAND,
   GROUP_INK,
   REACTIONS,
+  SHOP_COLORS,
   SPACES,
   TURN_MS,
   buildChoices,
@@ -1154,22 +1156,21 @@ function Deeds({
   onSend: (command: Command) => void;
 }) {
   // Selling asks for the price first: tap Sell, see what you will get,
-  // then confirm. Nothing is sold until Confirm is tapped.
-  const [confirm, setConfirm] = useState<{ index: number; kind: "sell" | "sellBuilding" } | null>(null);
+  // then confirm. Nothing is sold until Confirm is tapped. Only the whole
+  // property sells — there is no selling of individual buildings.
+  const [confirm, setConfirm] = useState<{ index: number; kind: "sell" } | null>(null);
   if (owned.length === 0) return null;
   const confirmItem = confirm ? owned.find((item) => item.index === confirm.index) : null;
   const confirmPrice = confirmItem && confirm
-    ? confirm.kind === "sellBuilding"
-      ? confirmItem.space.kind === "city" ? Math.floor(confirmItem.space.build * 0.8) : 0
-      : (confirmItem.space.kind === "city" || confirmItem.space.kind === "public")
-        ? saleValue(confirmItem.space.price + (confirmItem.space.kind === "city" ? (confirmItem.lot?.buildings ?? 0) * confirmItem.space.build : 0))
-        : 0
+    ? (confirmItem.space.kind === "city" || confirmItem.space.kind === "public")
+      ? saleValue(confirmItem.space.price + (confirmItem.space.kind === "city" ? (confirmItem.lot?.buildings ?? 0) * confirmItem.space.build : 0))
+      : 0
     : 0;
   return (
     <div className="deeds">
       {confirmItem && confirm ? (
         <div className="deed">
-          <span>{confirm.kind === "sellBuilding" ? <>Sell a building on {confirmItem.space.name}</> : <>Sell {confirmItem.space.name}</>} for <Cash value={confirmPrice} />?</span>
+          <span>Sell {confirmItem.space.name} for <Cash value={confirmPrice} />?</span>
           <span className="row">
             <button type="button" className="primary" data-testid="sell-confirm" disabled={busy} onClick={() => { press(); onSend({ type: confirm.kind, space: confirm.index }); setConfirm(null); }}>Confirm</button>
             <button type="button" className="ghost" data-testid="sell-cancel" onClick={() => { press(); setConfirm(null); }}>Close</button>
@@ -1182,9 +1183,6 @@ function Deeds({
           <span className="row">
             {build && item.space.kind === "city" && (item.lot?.buildings ?? 0) < 3 ? (
               <button type="button" className="ghost" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: item.index }); }}>Build</button>
-            ) : null}
-            {item.space.kind === "city" && (item.lot?.buildings ?? 0) > 0 ? (
-              <button type="button" className="ghost" disabled={busy} onClick={() => { press(); setConfirm({ index: item.index, kind: "sellBuilding" }); }}>Sell building</button>
             ) : null}
             <button type="button" className="ghost" disabled={busy} onClick={() => { press(); setConfirm({ index: item.index, kind: "sell" }); }}>Sell property</button>
           </span>
@@ -1926,9 +1924,9 @@ function Deal({
   const canBuild = mine && room.table.phase === "turn" && space.kind === "city" && (lot?.buildings ?? 0) < 3 && (me?.cash ?? 0) >= space.build;
   // Selling asks for the price first: tap Sell, see what you will get,
   // then Close or Confirm. Nothing is sold until Confirm is tapped.
+  // Only the whole property sells — never a single building.
   const [sellConfirm, setSellConfirm] = useState(false);
-  const hasBuildings = space.kind === "city" && (lot?.buildings ?? 0) > 0;
-  const sellConfirmPrice = hasBuildings ? Math.floor(space.build * 0.8) : sell;
+  const sellConfirmPrice = sell;
   return (
     <div className="deal" data-testid="space-detail">
       <header style={{ background: space.kind === "city" ? GROUP_INK[space.group] : "#1c1424" }}>{space.name}</header>
@@ -1956,8 +1954,8 @@ function Deal({
         ) : mine && room.table.phase === "turn" ? (
           sellConfirm ? (
             <>
-              <span style={{ gridColumn: "1 / -1", textAlign: "center" }}>{hasBuildings ? <>Sell a building on {space.name}</> : <>Sell {space.name}</>} for <Cash value={sellConfirmPrice} />?</span>
-              <button type="button" className="btn-buy" data-testid="deal-sell-confirm" disabled={busy} onClick={() => { press(); onSend(hasBuildings ? { type: "sellBuilding", space: index } : { type: "sell", space: index }); setSellConfirm(false); }}>Confirm</button>
+              <span style={{ gridColumn: "1 / -1", textAlign: "center" }}>Sell {space.name} for <Cash value={sellConfirmPrice} />?</span>
+              <button type="button" className="btn-buy" data-testid="deal-sell-confirm" disabled={busy} onClick={() => { press(); onSend({ type: "sell", space: index }); setSellConfirm(false); }}>Confirm</button>
               <button type="button" className="btn-pass" data-testid="deal-sell-cancel" onClick={() => { press(); setSellConfirm(false); }}>Close</button>
             </>
           ) : (
@@ -2102,6 +2100,30 @@ export function FlyToken({ fly }: { fly: { seatId: string; from: number; to: num
   );
 }
 
+/** Postcard name fitting (exactly as in the mock-up): each word sits on its
+ *  own line, so PARTY CHEST and HONG KONG stack neatly instead of squeezing
+ *  onto one line. Long single words step down a size (fit7 / fit8) so
+ *  ISTANBUL, GRENOBLE and WAITROSE sit inside the tile with air around
+ *  them. The spaces between the word spans keep the tile's textContent
+ *  reading as the plain name ("PARTY CHEST"). */
+function TileName({ name, className }: { name: string; className?: string }) {
+  const words = name.split(" ");
+  const longest = words.reduce((max, word) => Math.max(max, word.length), 0);
+  const fit = longest >= 8 ? " fit8" : longest === 7 ? " fit7" : "";
+  // The " " text runs between the word spans keep the tile's textContent
+  // reading as the plain name ("PARTY CHEST"); as whitespace-only runs
+  // between flex items they take no space on the tile.
+  return (
+    <span className={`${className ?? "title"}${fit}`}>
+      {words.flatMap((word, i) =>
+        i === 0
+          ? [<span key={i} className="wl">{word}</span>]
+          : [" ", <span key={i} className="wl">{word}</span>],
+      )}
+    </span>
+  );
+}
+
 export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: SavedRoom; positions: Record<string, number>; pulse: Set<number>; flyingId: string | null; onPick: (index: number) => void }) {
   const seats = room.table.seats;
   return (
@@ -2113,26 +2135,37 @@ export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: Save
         const riders = seats.filter((seat) => !seat.out && seat.id !== flyingId && (positions[seat.id] ?? seat.pos) === index);
         const face = faceOf(room.table, index);
         const priced = item.kind === "city" || item.kind === "public";
+        const isShop = item.kind === "public";
+        const shop = isShop ? SHOP_COLORS[item.name] ?? { c: "#1c1424", ink: "#ffffff" } : null;
+        // Owned shop, the chosen Postcard style: the square itself turns
+        // the owner's colour and the real rent sits under the name.
+        const shopSquare = shop && owner ? { background: owner.hue, color: owner.hue === "#f5c400" ? "#1c1424" : "#fff" } : shop ? { background: shop.c, color: shop.ink } : null;
         return (
           <button
             key={item.name + index}
             type="button"
-            className={`${item.kind === "city" ? "cell is-city" : "cell is-spot"}${pulse.has(index) ? " is-pulse" : ""}`}
+            className={`${item.kind === "city" ? "cell is-city" : "cell is-spot"}${isShop && owner ? " shop-owned" : ""}${pulse.has(index) ? " is-pulse" : ""}`}
             data-testid={`space-${index}`}
-            style={{ gridColumn: slot.column, gridRow: slot.row, ["--group" as string]: item.kind === "city" ? GROUP_INK[item.group] : undefined }}
+            style={{ gridColumn: slot.column, gridRow: slot.row, ["--group" as string]: item.kind === "city" ? GROUP_BAND[item.group] : undefined }}
             onClick={() => { press(); onPick(index); }}
           >
-            {owner && priced ? <span className="rent-badge" style={{ background: owner.hue, color: owner.hue === "#f5c400" ? "#1c1424" : "#fff" }}><Cash value={rentAmount(room.table, index)} /></span> : null}
+            {owner && priced && !isShop ? <span className="rent-badge" style={{ background: owner.hue, color: owner.hue === "#f5c400" ? "#1c1424" : "#fff" }}><Cash value={rentAmount(room.table, index)} /></span> : null}
             {face.kind === "tax" ? <span className="price"><Cash value={room.table.tax} /></span> : null}
             {item.kind === "city" ? (
               <>
                 {owner ? null : <span className="price"><Cash value={item.price} /></span>}
-                <span className="title">{item.name}</span>
+                <TileName name={item.name} className="title" />
               </>
-            ) : face.kind === "gone" ? null : (
+            ) : face.kind === "gone" ? null : isShop && shop && shopSquare ? (
+              <>
+                <span className="icon"><span className="sqchip" style={shopSquare}><ShopGlyph /></span></span>
+                <TileName name={face.name} className="namebelow" />
+                {owner ? <span className="ownrent" style={{ color: owner.hue }}><Cash value={rentAmount(room.table, index)} /></span> : null}
+              </>
+            ) : (
               <>
                 <SpaceIcon kind={face.kind} name={face.name} />
-                {face.name ? <b>{face.name}</b> : null}
+                {face.name ? <TileName name={face.name} className="spotname" /> : null}
               </>
             )}
             {riders.length ? (

@@ -169,7 +169,7 @@ seller.locked = false;
 seller.turn = 0;
 apply(seller, "a", { type: "sell", space: 1 }, now, stay);
 assert.equal(seller.lots[1]?.owner, null);
-assert.equal(seller.seats[0]?.cash, 1000 + 115);
+assert.equal(seller.seats[0]?.cash, 1000 + 120); // Brixton £100 + 1 building £50 = £150, sells at 80% = £120.
 
 const chest = table();
 chest.phase = "chest";

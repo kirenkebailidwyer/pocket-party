@@ -74,7 +74,7 @@ export function ControllerScreen({
   const [busy, setBusy] = useState(false);
   const [offset, setOffset] = useState(0);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [sellConfirm, setSellConfirm] = useState<{ index: number; kind: "sell" | "sellBuilding" } | null>(null);
+  const [sellConfirm, setSellConfirm] = useState<{ index: number; kind: "sell" } | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const sent = useRef("");
   const maxRolls = useRef(0);
@@ -228,8 +228,8 @@ function ControllerBody({
   animating: boolean;
   sheet: Sheet;
   setSheet: Dispatch<SetStateAction<Sheet>>;
-  sellConfirm: { index: number; kind: "sell" | "sellBuilding" } | null;
-  setSellConfirm: (value: { index: number; kind: "sell" | "sellBuilding" } | null) => void;
+  sellConfirm: { index: number; kind: "sell" } | null;
+  setSellConfirm: (value: { index: number; kind: "sell" } | null) => void;
   chatOpen: boolean;
   setChatOpen: (open: boolean) => void;
   choice: MotionChoice;
@@ -514,8 +514,8 @@ function DeedSheet({
   index: number;
   kind: "wallet" | "buy" | "view";
   busy: boolean;
-  sellConfirm: { index: number; kind: "sell" | "sellBuilding" } | null;
-  onSellConfirm: (value: { index: number; kind: "sell" | "sellBuilding" } | null) => void;
+  sellConfirm: { index: number; kind: "sell" } | null;
+  onSellConfirm: (value: { index: number; kind: "sell" } | null) => void;
   onSend: (command: Command) => void;
   onClose: () => void;
 }) {
@@ -527,11 +527,10 @@ function DeedSheet({
   const mine = lot?.owner === me.id;
   const buildings = priced.kind === "city" ? (lot?.buildings ?? 0) : 0;
   const sellPrice = saleValue(priced.price + (priced.kind === "city" ? buildings * priced.build : 0));
-  const sellBuildingPrice = priced.kind === "city" ? Math.floor(priced.build * 0.8) : 0;
   const canBuild = kind === "wallet" && mine && table.phase === "turn" && priced.kind === "city" && buildings < 3 && me.cash >= priced.build && buildChoices(table, me.id).includes(index);
   const buying = kind === "buy" && table.phase === "buy";
   const confirmItem = sellConfirm && sellConfirm.index === index ? sellConfirm : null;
-  const confirmPrice = confirmItem ? (confirmItem.kind === "sellBuilding" ? sellBuildingPrice : sellPrice) : 0;
+  const confirmPrice = confirmItem ? sellPrice : 0;
   return (
     <div className="ctrl-sheet-wrap" data-testid="deed-sheet">
       {/* The buy deed is modal: the player must Buy or Pass, not dismiss it. */}
@@ -565,7 +564,7 @@ function DeedSheet({
         </div>
         {confirmItem ? (
           <div className="ctrl-sheet-confirm" data-testid="sell-confirm">
-            <p>Sell {priced.name}{confirmItem.kind === "sellBuilding" ? " building" : ""} for <Cash value={confirmPrice} />?</p>
+            <p>Sell {priced.name} for <Cash value={confirmPrice} />?</p>
             <div className="ctrl-sheet-btns">
               <button type="button" className="ctrl-gold-btn" data-testid="sell-confirm-btn" disabled={busy} onClick={() => { press(); onSend({ type: confirmItem.kind, space: index }); onSellConfirm(null); onClose(); }}>Confirm</button>
               <button type="button" className="ctrl-ghost-btn" data-testid="sell-cancel" onClick={() => { press(); onSellConfirm(null); }}>Cancel</button>
@@ -581,9 +580,6 @@ function DeedSheet({
         ) : kind === "wallet" && mine ? (
           <div className="ctrl-sheet-btns">
             <button type="button" className="ctrl-ghost-btn" data-testid="deed-put-back" onClick={onClose}>Put back</button>
-            {buildings > 0 ? (
-              <button type="button" className="ctrl-ghost-btn" disabled={busy} onClick={() => { press(); onSellConfirm({ index, kind: "sellBuilding" }); }}>Sell building</button>
-            ) : null}
             {canBuild ? (
               <button type="button" className="ctrl-gold-btn" data-testid="deed-build" disabled={busy} onClick={() => { press(); onSend({ type: "build", space: index }); onClose(); }}>Build <Cash value={priced.build} /></button>
             ) : null}

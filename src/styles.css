@@ -1201,6 +1201,15 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   text-align: center;
   padding: 1px 0;
 }
+/* Tax tile (Kiren 2026-12-15): price strip + icon + name are taller
+ * than the tile's inner height at phone size, and the cell's
+ * bottom-aligned, overflow-hidden layout pushed the excess out of
+ * the top, cutting the price off. Anchor the tax tile to the top
+ * and let only its icon shrink to the space left between the price
+ * and the name, so the price sits fully inside the tile. On the
+ * bigger TV board everything fits, so nothing shrinks there. */
+.cell.is-tax { justify-content: flex-start; }
+.cell.is-tax svg { flex: 0 1 auto; min-height: 0; }
 /* Owned city (Kiren 2026-12-15): the price bar keeps its set colour
  * and only a rectangle in the owner's colour sits around the number —
  * the full thickness of the bar, no wider than the rent needs. The

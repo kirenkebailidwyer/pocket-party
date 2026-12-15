@@ -2143,7 +2143,7 @@ export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: Save
           <button
             key={item.name + index}
             type="button"
-            className={`${item.kind === "city" ? "cell is-city" : "cell is-spot"}${isShop && owner ? " shop-owned" : ""}${pulse.has(index) ? " is-pulse" : ""}`}
+            className={`${item.kind === "city" ? "cell is-city" : "cell is-spot"}${face.kind === "tax" ? " is-tax" : ""}${isShop && owner ? " shop-owned" : ""}${pulse.has(index) ? " is-pulse" : ""}`}
             data-testid={`space-${index}`}
             style={{ gridColumn: slot.column, gridRow: slot.row, ["--group" as string]: item.kind === "city" ? GROUP_BAND[item.group] : undefined }}
             onClick={() => { press(); onPick(index); }}

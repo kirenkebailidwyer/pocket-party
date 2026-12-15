@@ -18,7 +18,23 @@
     <title>Monoparty</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="pp-boot" style="position:fixed;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;background:#06323f;color:#fff6e8;font-family:Arial,sans-serif;text-align:center;padding:24px"><div><div style="font-size:44px;font-weight:900;letter-spacing:2px">MONOPARTY</div><p id="pp-boot-msg" style="font-size:20px;line-height:1.5">Loading the game...</p></div></div></div>
+    <script>
+      // Boot watchdog (plain ES5 so even a very old TV browser runs it):
+      // if the game bundle cannot start, say so instead of a blank blue screen.
+      (function () {
+        var failed = false;
+        function showFail() {
+          if (failed) return; failed = true;
+          var m = document.getElementById("pp-boot-msg");
+          if (m) m.innerHTML = "This TV browser could not start the game.<br>Try updating the TV software, then reload this page.<br>Or open this address on a laptop plugged into the TV with HDMI,<br>and use your phones as controllers as normal.";
+        }
+        window.addEventListener("error", function () {
+          setTimeout(function () { if (document.getElementById("pp-boot")) showFail(); }, 1500);
+        }, true);
+        setTimeout(function () { if (document.getElementById("pp-boot")) showFail(); }, 12000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
     <noscript>Monoparty needs JavaScript turned on.</noscript>
   </body>

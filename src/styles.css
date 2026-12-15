@@ -37,7 +37,7 @@
 html, body, #root { height: 100%; margin: 0; }
 body {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   overflow: hidden;
   overscroll-behavior: none;
   background: radial-gradient(ellipse 130% 95% at 50% 58%, #22e6e6 0%, #0c8f9c 42%, #06323f 78%);
@@ -55,7 +55,7 @@ h1, h2, h3, .big-score, .code, .countdown span, .lamp strong {
 }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
-.app { height: 100%; height: 100dvh; display: flex; justify-content: center; }
+.app { height: 100%; height: 100vh; height: 100dvh; display: flex; justify-content: center; }
 .stage {
   width: min(480px, 100%);
   height: 100%;
@@ -77,7 +77,7 @@ h1, h2, h3, .big-score, .code, .countdown span, .lamp strong {
 body[data-mode="menu"] .screen { position: relative; z-index: 1; }
 body[data-mode="board"] .screen { position: relative; z-index: 1; }
 /* Board life: smoke puffs and falling leaves over the Park City background, behind the board */
-.board-life { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.board-life { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .smoke { position: absolute; width: 0; height: 0; }
 .smoke i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 70%); animation: smoke-rise 4.5s ease-out infinite; }
 .smoke i:nth-child(2) { animation-delay: 1.5s; }
@@ -173,7 +173,7 @@ body[data-mode="board"] .screen {
 .ledger-amount.is-none { color: rgba(220, 235, 210, 0.45); border-left-color: transparent; }
 .ledger-row.is-empty { color: rgba(220, 235, 210, 0.5); }
 .board-slot { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
-.board-slot .track { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); max-width: 100%; max-height: 100%; align-self: flex-start; }
+.board-slot .track { width: min(100vw, 100vh); width: min(100cqw, 100cqh); height: min(100vw, 100vh); height: min(100cqw, 100cqh); max-width: 100%; max-height: 100%; align-self: flex-start; }
 /* SHORT PHONES — Kiren's call (2026-12-10): the board is the one thing
    that NEVER changes size (exactly 378x378). On a real iPhone in Safari
    the address bar + toolbar shrink the visible height to ~680px, and the
@@ -424,7 +424,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 @keyframes pop { from { transform: scale(0.7); opacity: 0.4; } to { transform: none; opacity: 1; } }
 
 .play { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.play.is-full { position: fixed; inset: 0; z-index: 30; background: radial-gradient(420px 300px at 50% -60px, rgba(120, 144, 170, 0.20), transparent 70%), linear-gradient(175deg, #232b38 0%, #161c26 46%, #10141c 100%); padding: 18px 14px 24px; overflow-y: auto; }
+.play.is-full { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 30; background: radial-gradient(420px 300px at 50% -60px, rgba(120, 144, 170, 0.20), transparent 70%), linear-gradient(175deg, #232b38 0%, #161c26 46%, #10141c 100%); padding: 18px 14px 24px; overflow-y: auto; }
 /* Party Chest full screen (Job 4): every game runs in the fixed overlay,
    and the game root is the flex child that must fit inside it — it
    stretches to fill the overlay and shrinks (min-height: 0) instead of
@@ -501,7 +501,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 }
 .pop {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   display: grid;
   place-items: center;
   font-family: var(--display);
@@ -645,10 +645,10 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 /* Kuiz Time! — TV game-show stage. Navy is lifted about 18% from the darker mockup. */
 .kuiz-screen {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   z-index: 40;
   width: 100%;
-  height: 100dvh;
+  height: 100vh; height: 100dvh;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -676,11 +676,11 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(8px, 1.7dvh, 16px);
+  gap: clamp(8px, 1.7vh, 16px); gap: clamp(8px, 1.7dvh, 16px);
 }
 .kuiz-title {
   font-family: var(--display);
-  font-size: clamp(30px, 4.8dvh, 40px);
+  font-size: clamp(30px, 4.8vh, 40px); font-size: clamp(30px, 4.8dvh, 40px);
   letter-spacing: 1px;
   line-height: 1;
   background: linear-gradient(180deg, #fff3b0, #ffc72e 55%, #e39a00);
@@ -691,8 +691,8 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   filter: drop-shadow(0 3px 0 #5a3300) drop-shadow(0 0 18px rgba(255, 200, 60, 0.6));
 }
 .kuiz-timer {
-  width: clamp(76px, 12dvh, 104px);
-  height: clamp(76px, 12dvh, 104px);
+  width: clamp(76px, 12vh, 104px); width: clamp(76px, 12dvh, 104px);
+  height: clamp(76px, 12vh, 104px); height: clamp(76px, 12dvh, 104px);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -704,13 +704,13 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 }
 .kuiz-timer .num {
   font-family: var(--display);
-  font-size: clamp(36px, 6dvh, 52px);
+  font-size: clamp(36px, 6vh, 52px); font-size: clamp(36px, 6dvh, 52px);
   line-height: 1;
   color: #fff;
 }
 .kuiz-timer .unit {
   font-family: var(--display);
-  font-size: clamp(16px, 2.6dvh, 24px);
+  font-size: clamp(16px, 2.6vh, 24px); font-size: clamp(16px, 2.6dvh, 24px);
   color: #ffd34d;
   position: relative;
   top: 0.18em;
@@ -726,7 +726,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   font-weight: 900;
   letter-spacing: 2px;
   text-transform: uppercase;
-  font-size: clamp(11px, 1.6dvh, 13px);
+  font-size: clamp(11px, 1.6vh, 13px); font-size: clamp(11px, 1.6dvh, 13px);
 }
 .kuiz-meta .cat {
   color: #ffd34d;
@@ -739,7 +739,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .kuiz-meta .qn { color: #cfd6ff; letter-spacing: 1px; }
 .kuiz-card {
   width: 100%;
-  padding: clamp(12px, 2.2dvh, 22px) 16px;
+  padding: clamp(12px, 2.2vh, 22px) 16px; padding: clamp(12px, 2.2dvh, 22px) 16px;
   border-radius: 18px;
   background: linear-gradient(180deg, #2c3cb0, #1a2874);
   border: 2px solid #d4a72c;
@@ -747,7 +747,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 }
 .kuiz-question {
   font-family: var(--display);
-  font-size: clamp(20px, 3.5dvh, 30px);
+  font-size: clamp(20px, 3.5vh, 30px); font-size: clamp(20px, 3.5dvh, 30px);
   line-height: 1.15;
   color: #fff;
   text-shadow: 0 2px 0 #12163f;
@@ -755,17 +755,17 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .kuiz-answers {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: clamp(8px, 1.4dvh, 12px);
+  gap: clamp(8px, 1.4vh, 12px); gap: clamp(8px, 1.4dvh, 12px);
   width: 100%;
 }
 .kuiz-ans {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: clamp(48px, 8dvh, 74px);
+  min-height: clamp(48px, 8vh, 74px); min-height: clamp(48px, 8dvh, 74px);
   padding: 8px;
   font-family: var(--display);
-  font-size: clamp(16px, 2.5dvh, 22px);
+  font-size: clamp(16px, 2.5vh, 22px); font-size: clamp(16px, 2.5dvh, 22px);
   line-height: 1.1;
   color: #1a1200;
   border-radius: 16px;
@@ -793,7 +793,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   gap: 8px;
   font-family: var(--body);
   font-weight: 800;
-  font-size: clamp(14px, 2dvh, 16px);
+  font-size: clamp(14px, 2vh, 16px); font-size: clamp(14px, 2dvh, 16px);
   color: #fff;
   padding: 6px 16px;
   border-radius: 999px;
@@ -919,7 +919,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .react { flex: none; min-height: 26px; padding: 0 8px; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 999px; background: rgba(20, 10, 30, 0.55); color: var(--cream); font-size: 13px; box-shadow: none; }
 .react:disabled { opacity: 0.4; }
 .react-menu-btn { position: relative; z-index: 41; flex: none; width: 28px; height: 28px; padding: 0; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 50%; background: rgba(20, 10, 30, 0.55); font-size: 16px; line-height: 1; box-shadow: none; }
-.react-menu-backdrop { position: fixed; inset: 0; z-index: 40; background: transparent; border: none; padding: 0; }
+.react-menu-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 40; background: transparent; border: none; padding: 0; }
 .react-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 42; display: flex; flex-wrap: wrap; gap: 3px; max-width: 300px; padding: 6px; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 14px; background: rgba(20, 10, 30, 0.9); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
 /* Chat: one fixed-height bar at the bottom. It never grows, so the board
    never changes size. Messages pop up as a bubble over the board for 3s,
@@ -935,8 +935,8 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .chat-popup-row i { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #1c1424; font-family: var(--display); font-size: 13px; }
 .chat-popup-bubble { max-width: 75vw; padding: 8px 14px; border-radius: 18px; background: #3a3f4a; color: #fff; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 .chat-popup.is-mine .chat-popup-bubble { background: #0a84ff; }
-.chat-sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
-.chat-sheet-backdrop { position: absolute; inset: 0; background: rgba(7, 4, 12, 0.6); border: none; padding: 0; box-shadow: none; }
+.chat-sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
+.chat-sheet-backdrop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; background: rgba(7, 4, 12, 0.6); border: none; padding: 0; box-shadow: none; }
 .chat-sheet-panel { position: relative; display: flex; flex-direction: column; max-height: 72%; background: #241533; border-top: 3px solid var(--line); border-radius: 18px 18px 0 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
 .chat-sheet-head { display: flex; align-items: center; justify-content: space-between; color: var(--cream); font-family: var(--display); font-size: 17px; padding: 2px 4px 8px; }
 .chat-sheet-x { flex: none; width: 30px; height: 30px; padding: 0; border: 2px solid rgba(255, 246, 232, 0.35); border-radius: 50%; background: rgba(20, 10, 30, 0.55); color: var(--cream); font-size: 13px; box-shadow: none; }
@@ -955,7 +955,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .chat-send:disabled { opacity: 0.45; }
 .chest-games-drop { position: relative; }
 .chest-games-btn { position: relative; z-index: 41; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 42px; padding: 0 12px; border: 3px solid var(--line); border-radius: 14px; background: var(--cream); color: var(--ink); font-size: 15px; box-shadow: 0 3px 0 var(--shadow); }
-.chest-games-backdrop { position: fixed; inset: 0; z-index: 40; background: transparent; border: none; padding: 0; }
+.chest-games-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 40; background: transparent; border: none; padding: 0; }
 .chest-games-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 42; padding: 12px; border: 3px solid var(--line); border-radius: 16px; background: var(--cream); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 .end-card { position: relative; overflow: hidden; }
 .end-card > :not(.confetti) { position: relative; z-index: 1; }
@@ -972,7 +972,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 @keyframes worth-draw { to { stroke-dashoffset: 0; } }
 .worth-chart .worth-spike { opacity: 0; animation: worth-pop 0.35s ease forwards; }
 @keyframes worth-pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
-.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: confetti-fall 1.6s linear infinite; }
 .float-card.is-again { padding: 8px; }
 .roll-again { width: 100%; min-height: 68px; font-family: var(--display); font-size: 28px; }
@@ -1076,7 +1076,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
    property cards (the Deal card look) sit side-by-side in the board
    centre. The window never blocks tile taps — properties are picked
    by tapping the pulsing tiles on the ring. */
-.auction-window { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.auction-window { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 5; pointer-events: none; }
 /* Kiren's AUCTION sign, sized to fit exactly over the baked-in MONOPARTY
    sign (left 15.4%, top 16.5%, 69.6% x 11.2% of the board). It is not
    animated — it just appears. Only the cards animate in. */
@@ -1257,7 +1257,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   text-align: center;
   text-transform: uppercase;
 }
-.tokens { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.tokens { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 3; pointer-events: none; }
 .token {
   position: absolute;
   width: 42%;
@@ -1586,7 +1586,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   .turn-gate {
     display: flex;
     position: fixed;
-    inset: 0;
+    top: 0; right: 0; bottom: 0; left: 0; inset: 0;
     z-index: 20;
     background: var(--plum);
     color: var(--cream);
@@ -1764,7 +1764,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .till-tag { font-family: var(--bk-mono); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #241a02; background: linear-gradient(#f3d98a, #c99b1d); border: 1.5px solid #7a5c0e; border-radius: 6px; padding: 6px 10px; box-shadow: 0 2px 0 #6e5310, inset 0 1px 0 rgba(255, 255, 255, 0.6); }
 .till-timer { position: relative; width: 100%; height: 14px; border-radius: 7px; background: #0a0f0c; border: 1.5px solid rgba(217, 171, 45, 0.55); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9); overflow: hidden; }
 .till-timer-fill { display: block; height: 100%; border-radius: 5px; background: linear-gradient(180deg, #fbe98a, #eec93f 55%, #c99b1d); transition: width 0.2s linear; }
-.till-timer::after { content: ""; position: absolute; inset: 0; border-radius: 7px; background: repeating-linear-gradient(90deg, transparent 0 9%, rgba(0, 0, 0, 0.35) 9% 10%); pointer-events: none; }
+.till-timer::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; border-radius: 7px; background: repeating-linear-gradient(90deg, transparent 0 9%, rgba(0, 0, 0, 0.35) 9% 10%); pointer-events: none; }
 .tap-well { position: relative; width: min(92%, 300px); padding: 12px; border-radius: 18px; background: radial-gradient(circle 5px at 14px 14px, #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 5px at calc(100% - 14px) 14px, #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 5px at 14px calc(100% - 14px), #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 5px at calc(100% - 14px) calc(100% - 14px), #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), linear-gradient(165deg, #3a4456, #1d2531 60%, #141a23); border: 2px solid #77683f; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.7), 0 6px 14px rgba(0, 0, 0, 0.45); }
 .register-key { pointer-events: none; display: block; width: 100%; min-height: 148px; border-radius: 22px; border: 0; background: linear-gradient(#fbe98a, #eec93f 45%, #c99b1d); color: #241a02; font-size: 46px; font-weight: 800; letter-spacing: 0.14em; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65), 0 -1px 1px rgba(0, 0, 0, 0.3); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), inset 0 -6px 0 rgba(122, 92, 14, 0.55), inset 0 0 26px rgba(122, 92, 14, 0.35), 0 5px 0 #7a5c0e, 0 10px 16px rgba(0, 0, 0, 0.5); }
 .till-frame { position: relative; padding: 10px; border-radius: 12px; background: radial-gradient(circle 4.5px at 12px 12px, #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 4.5px at calc(100% - 12px) 12px, #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 4.5px at 12px calc(100% - 12px), #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), radial-gradient(circle 4.5px at calc(100% - 12px) calc(100% - 12px), #fdf0a6 30%, #c99b1d 60%, #7a5c0e 90%), linear-gradient(165deg, #3a4456, #1d2531 60%, #141a23); border: 2px solid #77683f; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.7), 0 6px 14px rgba(0, 0, 0, 0.45); }
@@ -1788,7 +1788,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
    band with a thin gold inner edge, so the interior reads as a deep
    recess rather than a flat panel. Paints below the label, rails and
    coins (first child), so nothing is covered. */
-.vault-interior::before { content: ""; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; box-shadow: inset 0 0 0 6px #0c1016, inset 0 0 0 7px rgba(217, 171, 45, 0.3); }
+.vault-interior::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; border-radius: 12px; pointer-events: none; box-shadow: inset 0 0 0 6px #0c1016, inset 0 0 0 7px rgba(217, 171, 45, 0.3); }
 .vault-room.is-lit .vault-interior { background: radial-gradient(ellipse at 50% 62%, rgba(243, 217, 123, 0.3), transparent 65%), radial-gradient(115% 80% at 50% 0%, #2b3749 0%, #1c2531 46%, #0a0e13 82%), linear-gradient(180deg, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.5) 100%); }
 .vault-label { position: absolute; top: 12px; left: 0; right: 0; text-align: center; font-family: var(--bk-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.3em; color: #f3d97b; opacity: 0.9; margin: 0; }
 /* Brass rails mounted on the vault wall. The bright top lip, the dark
@@ -1855,7 +1855,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 /* Time Hold — the mock-up's ridged £ coin, verbatim. The sweep ring circles
    the medal (r136, dasharray 854.5) and fills once over the target duration. */
 .hold-wrap { position: relative; width: 284px; height: 284px; display: grid; place-items: center; }
-.hold-sweep { position: absolute; inset: 0; width: 284px; height: 284px; transform: rotate(-90deg); pointer-events: none; }
+.hold-sweep { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; width: 284px; height: 284px; transform: rotate(-90deg); pointer-events: none; }
 .hold-sweep .hold-track { fill: none; stroke: rgba(217, 171, 45, 0.25); stroke-width: 6; }
 .hold-sweep .hold-arc { fill: none; stroke: var(--bk-gold-pale); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 854.5; stroke-dashoffset: 854.5; animation-name: sweep-fill; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes sweep-fill { to { stroke-dashoffset: 0; } }
@@ -1973,7 +1973,7 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
 .tv-ctrl::before {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   background: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1.4px);
   background-size: 9px 9px;
   opacity: 0.5;
@@ -2062,8 +2062,8 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
 .ctrl-chat-close { align-self: flex-end; font-family: var(--tv-outfit); font-size: 13px; font-weight: 700; color: var(--tv-gold-bright); background: transparent; border: none; box-shadow: none; padding: 2px 4px; }
 
 /* The full title deed, sliding up from the bottom (.48s, same easing). */
-.ctrl-sheet-wrap { position: absolute; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
-.ctrl-scrim { position: absolute; inset: 0; background: rgba(4, 6, 5, 0.62); border: none; padding: 0; box-shadow: none; animation: scrim-in 0.3s ease both; }
+.ctrl-sheet-wrap { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
+.ctrl-scrim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; background: rgba(4, 6, 5, 0.62); border: none; padding: 0; box-shadow: none; animation: scrim-in 0.3s ease both; }
 @keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
 .ctrl-sheet { position: relative; background: linear-gradient(#fffdf4, #f6efdb); border-radius: 16px 16px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5); max-height: 88%; overflow-y: auto; animation: sheet-up 0.48s cubic-bezier(0.32, 1.25, 0.4, 1) both; }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
@@ -2111,12 +2111,12 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
    in here — it stays at its normal main-screen size (378px at a 390px
    viewport), same width as in play, centred behind the panel. */
 .endgame { position: relative; }
-.endgame-board { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.endgame-board { position: fixed; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .endgame-board .track { position: absolute; left: 50%; top: 50%; width: calc(100vw - 12px); aspect-ratio: 1 / 1; transform: translate(-50%, -50%); filter: brightness(0.82); }
 .hub {
   position: relative; z-index: 1;
   width: min(430px, calc(100vw - 32px)); margin: 0 auto;
-  min-height: 100dvh; display: flex; flex-direction: column;
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
   padding: 16px 18px 24px; overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   color: #f4f1e6;
@@ -2148,7 +2148,7 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
 .hub-sticker-frame { margin-top: 12px; width: min(330px, 86vw); background: #fff; border-radius: 20px; padding: 10px; box-shadow: 0 16px 38px rgba(0,0,0,.42); }
 .hub-sticker-frame.hub-pop { animation: hub-sticker-pop .55s cubic-bezier(.2,1.5,.4,1) both; }
 @keyframes hub-sticker-pop { 0% { transform: scale(1.7) rotate(-6deg); opacity: 0; } 60% { transform: scale(.97) rotate(1deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
-.hub-sticker-frame img { display: block; width: 100%; height: auto; max-height: 52dvh; object-fit: contain; border-radius: 12px; }
+.hub-sticker-frame img { display: block; width: 100%; height: auto; max-height: 52vh; max-height: 52dvh; object-fit: contain; border-radius: 12px; }
 .hub-sticker-title { font-size: 26px; font-weight: 800; margin: 14px 6px 0; line-height: 1.15; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
 .hub-sticker-sub { font-size: 14.5px; font-weight: 600; color: #cfe6d8; margin: 6px 10px 0; line-height: 1.4; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
 
@@ -2156,7 +2156,7 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
 .hub-card { background: #fffdf4; color: #26302a; border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.35); padding: 16px 14px 12px; }
 .hub-card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
 .hub-csub { margin: 0 0 8px; font-size: 12.5px; color: #67766c; }
-.hub-card svg { max-height: 44dvh; }
+.hub-card svg { max-height: 44vh; max-height: 44dvh; }
 .hub-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: hub-draw 2.4s ease forwards; }
 @keyframes hub-draw { to { stroke-dashoffset: 0; } }
 .hub-dot { opacity: 0; animation: hub-dot-in .3s ease forwards; }
@@ -2172,7 +2172,7 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
 /* Awards */
 .hub-award-count { text-align: center; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #bfe0cd; margin-bottom: 12px; }
 .hub-deck { position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 4px; }
-.hub-acard { position: absolute; width: min(320px, 88%); height: min(430px, 52dvh); min-height: 300px; background: #fffdf4; color: #26302a; border-radius: 14px; box-shadow: 0 16px 38px rgba(0,0,0,.42); overflow: hidden; display: flex; flex-direction: column; transition: transform .55s cubic-bezier(.5,0,.8,.4), opacity .55s ease; }
+.hub-acard { position: absolute; width: min(320px, 88%); height: min(430px, 52vh); height: min(430px, 52dvh); min-height: 300px; background: #fffdf4; color: #26302a; border-radius: 14px; box-shadow: 0 16px 38px rgba(0,0,0,.42); overflow: hidden; display: flex; flex-direction: column; transition: transform .55s cubic-bezier(.5,0,.8,.4), opacity .55s ease; }
 .hub-acard.behind1 { transform: translateY(14px) rotate(1.6deg) scale(.965); }
 .hub-acard.behind2 { transform: translateY(28px) rotate(-1.8deg) scale(.93); }
 .hub-acard.hub-deal { animation: hub-deal-in .45s cubic-bezier(.2,1.3,.4,1) both; }
@@ -2241,7 +2241,7 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
    still grow past min-height and scrolls in the stage, as before. */
 .hub-phone {
   margin: 2px auto 0;
-  min-height: calc(100dvh - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100vh - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: calc(100dvh - 86px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   border: 3px solid rgba(255, 215, 94, 0.35);
   border-radius: 20px;
 }
@@ -2288,11 +2288,11 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
    as the phone Hub. The endgame column is a flex column on the TV so
    the panel centres vertically; the sticker stage keeps its white
    frame, as before. */
-body[data-tv="1"] .endgame { display: flex; flex-direction: column; gap: 14px; min-height: calc(100dvh - 28px); }
+body[data-tv="1"] .endgame { display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 28px); min-height: calc(100dvh - 28px); }
 .hub-tv {
   width: min(1080px, calc(100vw - 32px));
   min-height: 0;
-  height: min(720px, calc(100dvh - 84px));
+  height: min(720px, calc(100vh - 84px)); height: min(720px, calc(100dvh - 84px));
   margin: auto;
   border: 3px solid rgba(255, 215, 94, 0.35);
   border-radius: 20px;
@@ -2352,7 +2352,7 @@ body[data-tv="1"] .endgame { display: flex; flex-direction: column; gap: 14px; m
 .hub-tv .hub-stage[data-testid="hub-graph"] .hub-card { width: min(720px, 100%); margin: 0 auto; }
 .hub-tv .hub-stage[data-testid="hub-graph"] .hub-card svg { max-height: 340px; }
 /* Awards stage: a slightly larger card for the wide panel. */
-.hub-tv .hub-acard { width: min(360px, 88%); height: min(460px, 56dvh); }
+.hub-tv .hub-acard { width: min(360px, 88%); height: min(460px, 56vh); height: min(460px, 56dvh); }
 .hub-tv .hub-award-count { margin-bottom: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2364,35 +2364,35 @@ body[data-tv="1"] .endgame { display: flex; flex-direction: column; gap: 14px; m
    Only deviation: rail green backgrounds super translucent. */
 body[data-tv="1"][data-mode="board"] .stage { width: 100%; padding: 0; }
 .tv-c { position: relative; flex: 1; min-height: 0; container-type: inline-size; font-family: Archivo, system-ui, sans-serif; color: #f6efdd; overflow: hidden; }
-.tv-rail-l { position: absolute; top: 0; bottom: 0; left: 0; width: 23.5%; z-index: 5; display: flex; flex-direction: column; padding: 1.5cqw 1.3cqw; background: linear-gradient(180deg, rgba(20,48,31,.48), rgba(13,36,23,.44)); border-right: .3cqw solid #e8c15a; color: #f6efdd; }
-.tv-rail-r { position: absolute; top: 0; bottom: 0; right: 0; width: 19.5%; z-index: 5; display: flex; flex-direction: column; padding: 1.5cqw 1.3cqw; background: linear-gradient(180deg, rgba(13,36,23,.48), rgba(10,28,18,.44)); border-left: .3cqw solid #e8c15a; color: #f6efdd; }
+.tv-rail-l { position: absolute; top: 0; bottom: 0; left: 0; width: 23.5%; z-index: 5; display: flex; flex-direction: column; padding: 1.5vw 1.3vw; padding: 1.5cqw 1.3cqw; background: linear-gradient(180deg, rgba(20,48,31,.48), rgba(13,36,23,.44)); border-right: .3vw solid #e8c15a; border-right: .3cqw solid #e8c15a; color: #f6efdd; }
+.tv-rail-r { position: absolute; top: 0; bottom: 0; right: 0; width: 19.5%; z-index: 5; display: flex; flex-direction: column; padding: 1.5vw 1.3vw; padding: 1.5cqw 1.3cqw; background: linear-gradient(180deg, rgba(13,36,23,.48), rgba(10,28,18,.44)); border-left: .3vw solid #e8c15a; border-left: .3cqw solid #e8c15a; color: #f6efdd; }
 .tv-c .board-slot { position: absolute; top: 0; bottom: 0; left: 23.5%; right: 19.5%; z-index: 3; display: flex; align-items: center; justify-content: center; }
-.tv-c .board-slot .track { width: min(100cqw, 92cqh); height: auto; aspect-ratio: 1; max-width: 100%; max-height: 92%; align-self: center; }
-.tv-timerbox { text-align: center; margin-bottom: 1.1cqw; flex: none; }
-.tv-clock { font-family: "Barlow Condensed", sans-serif; font-size: 3.4cqw; font-weight: 700; line-height: .9; color: #e8c15a; text-shadow: 0 2px 8px rgba(0,0,0,.45); }
-.tv-goal { font-size: 1.02cqw; font-weight: 700; color: #cfe0cf; line-height: 1.35; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
+.tv-c .board-slot .track { width: min(100vw, 92vh); width: min(100cqw, 92cqh); height: min(100vw, 92vh); height: auto; aspect-ratio: 1; max-width: 100%; max-height: 92%; align-self: center; }
+.tv-timerbox { text-align: center; margin-bottom: 1.1vw; margin-bottom: 1.1cqw; flex: none; }
+.tv-clock { font-family: "Barlow Condensed", sans-serif; font-size: 3.4vw; font-size: 3.4cqw; font-weight: 700; line-height: .9; color: #e8c15a; text-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.tv-goal { font-size: 1.02vw; font-size: 1.02cqw; font-weight: 700; color: #cfe0cf; line-height: 1.35; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
 .tv-goal b { color: #fff; }
-.tv-players { display: flex; flex-direction: column; gap: .85cqw; flex: 1; min-height: 0; }
-.tv-pcard { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; background: rgba(246,239,221,.08); border: 1px solid rgba(246,239,221,.22); border-radius: .9cqw; padding: .8cqw .9cqw; overflow: hidden; }
-.tv-pcard.is-turn { background: #f6efdd; color: #1d2a1e; box-shadow: 0 0 0 .3cqw #e8c15a; }
-.tv-prow { display: flex; align-items: center; gap: .8cqw; }
-.tv-prow > i { width: 2.5cqw; height: 2.5cqw; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 1.3cqw; font-weight: 900; }
-.tv-prow strong { font-size: 1.65cqw; font-weight: 900; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tv-go-tag { margin-left: auto; white-space: nowrap; background: #e23b2e; color: #fff; font-weight: 900; font-size: .8cqw; letter-spacing: .06em; padding: .25cqw .65cqw; border-radius: 2cqw; }
-.tv-pnums { display: flex; justify-content: space-between; align-items: end; margin-top: .55cqw; font-weight: 800; }
-.tv-cash { font-size: 2cqw; line-height: 1; }
-.tv-worth { font-size: 1.1cqw; color: #7ee2a0; white-space: nowrap; }
+.tv-players { display: flex; flex-direction: column; gap: .85vw; gap: .85cqw; flex: 1; min-height: 0; }
+.tv-pcard { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; background: rgba(246,239,221,.08); border: 1px solid rgba(246,239,221,.22); border-radius: .9vw; border-radius: .9cqw; padding: .8vw .9vw; padding: .8cqw .9cqw; overflow: hidden; }
+.tv-pcard.is-turn { background: #f6efdd; color: #1d2a1e; box-shadow: 0 0 0 .3vw #e8c15a; box-shadow: 0 0 0 .3cqw #e8c15a; }
+.tv-prow { display: flex; align-items: center; gap: .8vw; gap: .8cqw; }
+.tv-prow > i { width: 2.5vw; width: 2.5cqw; height: 2.5vw; height: 2.5cqw; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 1.3vw; font-size: 1.3cqw; font-weight: 900; }
+.tv-prow strong { font-size: 1.65vw; font-size: 1.65cqw; font-weight: 900; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tv-go-tag { margin-left: auto; white-space: nowrap; background: #e23b2e; color: #fff; font-weight: 900; font-size: .8vw; font-size: .8cqw; letter-spacing: .06em; padding: .25vw .65vw; padding: .25cqw .65cqw; border-radius: 2vw; border-radius: 2cqw; }
+.tv-pnums { display: flex; justify-content: space-between; align-items: end; margin-top: .55vw; margin-top: .55cqw; font-weight: 800; }
+.tv-cash { font-size: 2vw; font-size: 2cqw; line-height: 1; }
+.tv-worth { font-size: 1.1vw; font-size: 1.1cqw; color: #7ee2a0; white-space: nowrap; }
 .tv-pcard.is-turn .tv-worth { color: #2e7d46; }
-.tv-pmeta { font-size: .98cqw; font-weight: 700; opacity: .8; margin-top: .3cqw; display: flex; align-items: center; gap: .5cqw; }
-.tv-pips { display: inline-flex; gap: .28cqw; flex-wrap: wrap; }
-.tv-pips i { width: .85cqw; height: .85cqw; border-radius: .22cqw; display: block; }
-.tv-feed-head { font-size: 1.05cqw; letter-spacing: .14em; text-transform: uppercase; color: #e8c15a; margin: 0 0 .7cqw; font-weight: 800; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
-.tv-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55cqw; }
-.tv-feed li { display: flex; gap: .7cqw; align-items: flex-start; font-size: 1.08cqw; line-height: 1.3; font-weight: 600; text-shadow: 0 1px 5px rgba(0,0,0,.55); }
-.tv-feed li > i { width: 1.55cqw; height: 1.55cqw; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: .85cqw; font-weight: 900; margin-top: .1cqw; }
-.tv-roomblock { margin-top: auto; font-size: 1cqw; font-weight: 700; color: #cfe0cf; line-height: 1.5; text-shadow: 0 1px 5px rgba(0,0,0,.55); }
-.tv-roomblock b { color: #e8c15a; font-size: 1.5cqw; letter-spacing: .12em; }
-.tv-controls-line { font-size: .92cqw; opacity: .85; display: flex; align-items: center; gap: .35cqw; flex-wrap: wrap; }
+.tv-pmeta { font-size: .98vw; font-size: .98cqw; font-weight: 700; opacity: .8; margin-top: .3vw; margin-top: .3cqw; display: flex; align-items: center; gap: .5vw; gap: .5cqw; }
+.tv-pips { display: inline-flex; gap: .28vw; gap: .28cqw; flex-wrap: wrap; }
+.tv-pips i { width: .85vw; width: .85cqw; height: .85vw; height: .85cqw; border-radius: .22vw; border-radius: .22cqw; display: block; }
+.tv-feed-head { font-size: 1.05vw; font-size: 1.05cqw; letter-spacing: .14em; text-transform: uppercase; color: #e8c15a; margin: 0 0 .7vw; margin: 0 0 .7cqw; font-weight: 800; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
+.tv-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55vw; gap: .55cqw; }
+.tv-feed li { display: flex; gap: .7vw; gap: .7cqw; align-items: flex-start; font-size: 1.08vw; font-size: 1.08cqw; line-height: 1.3; font-weight: 600; text-shadow: 0 1px 5px rgba(0,0,0,.55); }
+.tv-feed li > i { width: 1.55vw; width: 1.55cqw; height: 1.55vw; height: 1.55cqw; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: .85vw; font-size: .85cqw; font-weight: 900; margin-top: .1vw; margin-top: .1cqw; }
+.tv-roomblock { margin-top: auto; font-size: 1vw; font-size: 1cqw; font-weight: 700; color: #cfe0cf; line-height: 1.5; text-shadow: 0 1px 5px rgba(0,0,0,.55); }
+.tv-roomblock b { color: #e8c15a; font-size: 1.5vw; font-size: 1.5cqw; letter-spacing: .12em; }
+.tv-controls-line { font-size: .92vw; font-size: .92cqw; opacity: .85; display: flex; align-items: center; gap: .35vw; gap: .35cqw; flex-wrap: wrap; }
 .tv-controls-line button, .tv-controls-line .icon-btn { background: transparent !important; border: none; box-shadow: none; color: inherit; font: inherit; padding: 0; border-radius: 0; text-shadow: inherit; cursor: pointer; }
-.tv-c .tv-chest-note { position: absolute; z-index: 6; left: 23.5%; right: 19.5%; top: 2cqw; margin: 0 auto; }
-.tv-c-error { position: absolute; z-index: 7; left: 23.5%; right: 19.5%; top: 1cqw; text-align: center; }
+.tv-c .tv-chest-note { position: absolute; z-index: 6; left: 23.5%; right: 19.5%; top: 2vw; top: 2cqw; margin: 0 auto; }
+.tv-c-error { position: absolute; z-index: 7; left: 23.5%; right: 19.5%; top: 1vw; top: 1cqw; text-align: center; }

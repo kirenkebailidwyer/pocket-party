@@ -19,7 +19,7 @@ function playerId(): string {
     sessionStorage.setItem(key, id);
     return id;
   } catch {
-    return crypto.randomUUID();
+    try { return crypto.randomUUID(); } catch { return `p-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`; }
   }
 }
 

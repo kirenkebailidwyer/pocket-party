@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isMuted, isMusicOn, press, setMuted, setMusicOn, unlockAudio } from "../feedback.ts";
+import { isMuted, isMusicOn, isMusicPlaying, press, setMuted, setMusicOn, startMusic, subscribeMusicState, unlockAudio } from "../feedback.ts";
 import { requestMotionPermission, type MotionChoice } from "../motion.ts";
 
 export function MuteButton({ symbol = false }: { symbol?: boolean }) {
@@ -44,6 +44,33 @@ export function MusicButton({ symbol = false }: { symbol?: boolean }) {
       }}
     >
       {symbol ? "♪" : (on ? "Music ON" : "Music OFF")}
+    </button>
+  );
+}
+
+/**
+ * TV only: music toggle is ON but the browser has not actually started
+ * it (autoplay blocked on the TV browser). Any remote OK / click unlocks
+ * via the global listeners; this pill says so and is itself clickable.
+ * Hidden while music is genuinely playing or toggled off.
+ */
+export function MusicPrompt() {
+  const [, setTick] = useState(0);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => subscribeMusicState(() => setTick((t) => t + 1)), []);
+  useEffect(() => {
+    const id = window.setTimeout(() => setWaited(true), 1200);
+    return () => window.clearTimeout(id);
+  }, []);
+  if (!waited || !isMusicOn() || isMusicPlaying()) return null;
+  return (
+    <button
+      type="button"
+      className="tv-music-prompt"
+      data-testid="music-prompt"
+      onClick={() => { unlockAudio(); startMusic(); }}
+    >
+      ♪ Press OK / click for music
     </button>
   );
 }

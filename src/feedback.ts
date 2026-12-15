@@ -20,18 +20,72 @@ export function setMuted(next: boolean): void {
   }
 }
 
+// Music playback state, so the TV can show a "press OK for music" prompt
+// when the toggle is ON but the browser has not actually started it.
+let musicPlaying = false;
+const musicListeners = new Set<() => void>();
+
+function notifyMusic(): void {
+  musicListeners.forEach((listener) => {
+    try { listener(); } catch { /* ignore */ }
+  });
+}
+
+function setMusicPlaying(next: boolean): void {
+  if (musicPlaying === next) return;
+  musicPlaying = next;
+  notifyMusic();
+}
+
+export function isMusicPlaying(): boolean {
+  return musicPlaying;
+}
+
+export function subscribeMusicState(listener: () => void): () => void {
+  musicListeners.add(listener);
+  return () => { musicListeners.delete(listener); };
+}
+
 /** Call from the first tap or key so Safari will allow audio later. */
 export function unlockAudio(): void {
   const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return;
-  if (!ctx) ctx = new AudioCtx();
-  if (ctx.state === "suspended") {
-    void ctx.resume().then(() => {
+  if (!AudioCtx) {
+    if (musicOn) startMusic(); // HTMLAudio fallback path
+    return;
+  }
+  try {
+    if (!ctx) ctx = new AudioCtx();
+  } catch {
+    if (musicOn) startMusic();
+    return;
+  }
+  if (ctx.state === "running") {
+    if (musicOn) startMusic();
+    return;
+  }
+  // Suspended / interrupted / anything else: try to resume. Older TV
+  // browsers (Hisense VIDAA Chromium) may return undefined from resume()
+  // instead of a Promise — calling .then on it used to throw here and
+  // music silently never started even though the toggle said ON.
+  const afterResume = () => {
+    if (ctx && ctx.state === "running") {
       playUnlockBlip();
       if (musicOn) startMusic();
-    }).catch(() => undefined);
-  } else if (musicOn) {
-    startMusic();
+    } else if (musicOn) {
+      // Context still will not run: fall back to an <audio> element,
+      // attempted while we may still be inside the user gesture.
+      startMusic();
+    }
+  };
+  try {
+    const resumed = ctx.resume() as Promise<void> | undefined;
+    if (resumed && typeof resumed.then === "function") {
+      void resumed.then(afterResume).catch(() => { if (musicOn) startMusic(); });
+    } else {
+      window.setTimeout(afterResume, 60);
+    }
+  } catch {
+    if (musicOn) startMusic();
   }
 }
 
@@ -53,7 +107,10 @@ function attachUnlockListeners(): void {
     window.addEventListener("touchend", handler, { passive: true });
     window.addEventListener("pointerdown", handler, { passive: true });
     window.addEventListener("mousedown", handler);
+    window.addEventListener("click", handler);
+    // TV remotes send keydown (arrows / OK = Enter) and often a click.
     window.addEventListener("keydown", handler);
+    window.addEventListener("keyup", handler);
   } catch {
     /* ignore */
   }
@@ -105,23 +162,52 @@ try {
 let musicBuffer: AudioBuffer | null = null;
 let musicLoading: Promise<AudioBuffer | null> | null = null;
 let musicSource: AudioBufferSourceNode | null = null;
+let musicElement: HTMLAudioElement | null = null;
+let musicStarting = false;
+
+/**
+ * decodeAudioData in older browsers (TV Chromium / old WebKit) only
+ * supports the callback form and returns undefined. Awaiting that gave
+ * an undefined buffer, music silently never played, and the cached
+ * loading promise meant it never retried. Support both forms.
+ */
+function decodeAudio(context: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
+  return new Promise<AudioBuffer>((resolve, reject) => {
+    let settled = false;
+    const ok = (buf: AudioBuffer) => { if (!settled) { settled = true; resolve(buf); } };
+    const bad = (err: unknown) => { if (!settled) { settled = true; reject(err instanceof Error ? err : new Error("decode failed")); } };
+    try {
+      const maybePromise = context.decodeAudioData(data, ok, bad) as unknown as Promise<AudioBuffer> | undefined;
+      if (maybePromise && typeof maybePromise.then === "function") {
+        maybePromise.then(ok, bad);
+      }
+    } catch (err) {
+      bad(err);
+    }
+  });
+}
 
 function loadMusic(): Promise<AudioBuffer | null> {
   if (musicBuffer) return Promise.resolve(musicBuffer);
   if (musicLoading) return musicLoading;
-  musicLoading = (async () => {
+  let loading: Promise<AudioBuffer | null> = Promise.resolve(null);
+  loading = (async (): Promise<AudioBuffer | null> => {
     try {
       const res = await fetch("/cafe-jazz.mp3");
       if (!res.ok || !ctx) return null;
       const arr = await res.arrayBuffer();
-      const buf = await ctx.decodeAudioData(arr);
+      const buf = await decodeAudio(ctx, arr);
       musicBuffer = buf;
       return buf;
     } catch {
       return null;
+    } finally {
+      // Never cache a failure: the next gesture must be able to retry.
+      if (musicLoading === loading) musicLoading = null;
     }
   })();
-  return musicLoading;
+  musicLoading = loading;
+  return loading;
 }
 
 export function isMusicOn(): boolean {
@@ -135,15 +221,70 @@ export function setMusicOn(next: boolean): void {
   } catch {
     /* private mode */
   }
-  if (next) startMusic();
-  else stopMusic();
+  if (next) {
+    unlockAudio();
+    startMusic();
+  } else {
+    stopMusic();
+  }
+  notifyMusic();
+}
+
+/** HTMLAudio fallback for browsers where WebAudio decode/resume fails. */
+function startMusicElement(): void {
+  if (!musicOn || musicPlaying || musicStarting) return;
+  musicStarting = true;
+  try {
+    if (!musicElement) {
+      musicElement = new Audio("/cafe-jazz.mp3");
+      musicElement.loop = true;
+      musicElement.volume = 0.4;
+      musicElement.preload = "auto";
+      musicElement.addEventListener("playing", () => { musicStarting = false; setMusicPlaying(true); });
+      musicElement.addEventListener("pause", () => { if (musicElement && musicElement.paused) setMusicPlaying(false); });
+      musicElement.addEventListener("error", () => { musicStarting = false; setMusicPlaying(false); });
+    }
+    const played = musicElement.play() as Promise<void> | undefined;
+    if (played && typeof played.then === "function") {
+      void played.then(() => {
+        musicStarting = false;
+        if (musicElement && !musicElement.paused) setMusicPlaying(true);
+      }).catch(() => {
+        musicStarting = false;
+        setMusicPlaying(false);
+        notifyMusic();
+      });
+    } else {
+      window.setTimeout(() => {
+        musicStarting = false;
+        if (musicElement && !musicElement.paused) setMusicPlaying(true);
+        else notifyMusic();
+      }, 80);
+    }
+  } catch {
+    musicStarting = false;
+    setMusicPlaying(false);
+    notifyMusic();
+  }
 }
 
 export function startMusic(): void {
-  if (!musicOn || !ctx || musicSource) return;
-  if (ctx.state !== "running") return; // unlockAudio retries once resumed
+  if (!musicOn || musicPlaying || musicStarting || musicSource) return;
+  if (!ctx || ctx.state !== "running") {
+    // No running WebAudio context (autoplay blocked / old TV browser):
+    // try the element; if that is blocked too the TV prompt stays up
+    // and the next remote OK / click retries via unlockAudio.
+    startMusicElement();
+    return;
+  }
+  musicStarting = true;
   void loadMusic().then((buf) => {
-    if (!buf || !ctx || !musicOn || musicSource || ctx.state !== "running") return;
+    musicStarting = false;
+    if (!musicOn || musicPlaying || musicSource) return;
+    if (!buf || !ctx || ctx.state !== "running") {
+      startMusicElement();
+      return;
+    }
     try {
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -152,21 +293,36 @@ export function startMusic(): void {
       gain.gain.value = 0.4;
       src.connect(gain);
       gain.connect(ctx.destination);
+      src.onended = () => {
+        if (musicSource === src) {
+          musicSource = null;
+          setMusicPlaying(false);
+        }
+      };
       src.start();
       musicSource = src;
+      setMusicPlaying(true);
     } catch {
-      /* ignore */
+      startMusicElement();
     }
   });
 }
 
 export function stopMusic(): void {
+  musicStarting = false;
   try {
     musicSource?.stop();
   } catch {
     /* ignore */
   }
   musicSource = null;
+  try {
+    musicElement?.pause();
+  } catch {
+    /* ignore */
+  }
+  setMusicPlaying(false);
+  notifyMusic();
 }
 
 /** One short, quiet click. No music. */
@@ -219,18 +375,22 @@ let moneyLoading: Promise<AudioBuffer | null> | null = null;
 function loadMoney(): Promise<AudioBuffer | null> {
   if (moneyBuffer) return Promise.resolve(moneyBuffer);
   if (moneyLoading) return moneyLoading;
-  moneyLoading = (async () => {
+  let loading: Promise<AudioBuffer | null> = Promise.resolve(null);
+  loading = (async (): Promise<AudioBuffer | null> => {
     try {
       const res = await fetch("/money.mp3");
       if (!res.ok || !ctx) return null;
       const arr = await res.arrayBuffer();
-      const buf = await ctx.decodeAudioData(arr);
+      const buf = await decodeAudio(ctx, arr);
       moneyBuffer = buf;
       return buf;
     } catch {
       return null;
+    } finally {
+      if (moneyLoading === loading) moneyLoading = null;
     }
   })();
+  moneyLoading = loading;
   return moneyLoading;
 }
 

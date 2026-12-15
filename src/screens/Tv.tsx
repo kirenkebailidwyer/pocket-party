@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, actTable, leaveRoom, pollTable, roomLink, shareOut } from "../api.ts";
 import { CashLine } from "../components/cash.tsx";
-import { MusicButton, MuteButton } from "../components/ui.tsx";
+import { MusicButton, MusicPrompt, MuteButton } from "../components/ui.tsx";
 import { press, sfx } from "../feedback.ts";
 import {
   GROUP_BAND,
@@ -134,6 +134,7 @@ function TvRails({ room, table, turnSeat, timer, code, onClose }: {
             <button type="button" className="tv-ctrl-link" onClick={onClose}>Close room</button>
             {" · "}<MusicButton />{" · "}<MuteButton />
           </p>
+          <MusicPrompt />
         </div>
       </aside>
     </>
@@ -325,6 +326,7 @@ export function TvScreen({
             <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Close room</button>
             <span className="hud-btns"><MusicButton /><MuteButton /></span>
           </div>
+          <MusicPrompt />
           {error ? <p className="error"><CashLine text={error} /></p> : null}
           <Lobby room={room} me={playerId} busy={busy} note={note} onSend={(command) => void send(command)} onShare={(mode) => void onShare(mode)} />
         </div>
@@ -339,6 +341,7 @@ export function TvScreen({
             <span />
             <span className="hud-btns"><MusicButton /><MuteButton /></span>
           </div>
+          <MusicPrompt />
           {error ? <p className="error"><CashLine text={error} /></p> : null}
           <EndFlow table={table} meId={playerId} tv busy={busy} onPlayAgain={() => { press(); void send({ type: "again" }); }} onHome={() => { press(); onExit(); }} />
         </div>

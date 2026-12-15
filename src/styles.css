@@ -1201,20 +1201,18 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   text-align: center;
   padding: 1px 0;
 }
-/* The live game's owned-city treatment, unchanged: the price is hidden
- * and a small rent pill sits at the top of the tile in the owner's
- * colour (dark text if the owner is yellow, white otherwise). */
-.rent-badge {
-  width: auto;
-  align-self: center;
-  margin-top: 1px;
+/* Owned city (Kiren 2026-12-15): the price bar keeps its set colour
+ * and only a rectangle in the owner's colour sits around the number —
+ * the full thickness of the bar, no wider than the rent needs. The
+ * number is the current rent (dark text if the owner is yellow, white
+ * otherwise, set inline). No padding on the owned bar, so the
+ * rectangle stretches the bar's full height. */
+.cell.is-city .price.is-owned { padding: 0; }
+.cell.is-city .rent-rect {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
   padding: 0 3px;
-  border-radius: 3px;
-  border: 1px solid #1c1424;
-  color: #fff;
-  font-size: 7px;
-  font-weight: 800;
-  line-height: 1.3;
 }
 .cell.is-city .title {
   flex: 1;

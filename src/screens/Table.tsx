@@ -2134,7 +2134,6 @@ export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: Save
         const owner = seats.find((seat) => seat.id === lot?.owner && !seat.out);
         const riders = seats.filter((seat) => !seat.out && seat.id !== flyingId && (positions[seat.id] ?? seat.pos) === index);
         const face = faceOf(room.table, index);
-        const priced = item.kind === "city" || item.kind === "public";
         const isShop = item.kind === "public";
         const shop = isShop ? SHOP_COLORS[item.name] ?? { c: "#1c1424", ink: "#ffffff" } : null;
         // Owned shop, the chosen Postcard style: the square itself turns
@@ -2149,11 +2148,20 @@ export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: Save
             style={{ gridColumn: slot.column, gridRow: slot.row, ["--group" as string]: item.kind === "city" ? GROUP_BAND[item.group] : undefined }}
             onClick={() => { press(); onPick(index); }}
           >
-            {owner && priced && !isShop ? <span className="rent-badge" style={{ background: owner.hue, color: owner.hue === "#f5c400" ? "#1c1424" : "#fff" }}><Cash value={rentAmount(room.table, index)} /></span> : null}
             {face.kind === "tax" ? <span className="price"><Cash value={room.table.tax} /></span> : null}
             {item.kind === "city" ? (
               <>
-                {owner ? null : <span className="price"><Cash value={item.price} /></span>}
+                {/* Owned city (Kiren 2026-12-15): the bar keeps its set
+                    colour; only a rectangle in the owner's colour, the
+                    full thickness of the bar, sits around the number,
+                    and the number is the current rent. */}
+                {owner ? (
+                  <span className="price is-owned">
+                    <span className="rent-rect" style={{ background: owner.hue, color: owner.hue === "#f5c400" ? "#1c1424" : "#fff" }}><Cash value={rentAmount(room.table, index)} /></span>
+                  </span>
+                ) : (
+                  <span className="price"><Cash value={item.price} /></span>
+                )}
                 <TileName name={item.name} className="title" />
               </>
             ) : face.kind === "gone" ? null : isShop && shop && shopSquare ? (

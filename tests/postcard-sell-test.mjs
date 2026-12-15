@@ -6,8 +6,9 @@
 // Part B (Playwright, needs the server on :3000): a god-mode game buys
 // Delhi (city) and Aldi (shop) and the board shows the Postcard look —
 // cream tiles, set-colour price band, shop square in the owner's colour
-// with the real rent under the name, owned city with the rent pill and
-// the price hidden, extended fade background — at exactly 378x378.
+// with the real rent under the name, owned city keeping its set-colour
+// bar with only an owner-colour rectangle (full bar thickness) around
+// the rent, extended fade background — at exactly 378x378.
 // Run: PORT=3000 npm start, then
 //   node --experimental-strip-types tests/postcard-sell-test.mjs
 import { chromium } from "playwright";
@@ -188,9 +189,9 @@ const tile = async (index) => page.evaluate((idx) => {
     priceColor: style(".price", "color"),
     nameColor: style(".title, .spotname, .namebelow", "color"),
     nameWeight: style(".title, .spotname, .namebelow", "fontWeight"),
-    badge: text(".rent-badge"),
-    badgeBg: style(".rent-badge", "backgroundColor"),
-    badgeColor: style(".rent-badge", "color"),
+    badge: text(".rent-rect"),
+    badgeBg: style(".rent-rect", "backgroundColor"),
+    badgeColor: style(".rent-rect", "color"),
     chipBg: style(".sqchip", "backgroundColor"),
     ownrent: text(".ownrent"),
     ownrentColor: style(".ownrent", "color"),
@@ -213,9 +214,9 @@ const ownerHue = (index) => {
 
 const delhi = await tile(3);
 check("owned city tile is cream #fff6dd", delhi?.bg === "rgb(255, 246, 221)", delhi?.bg);
-check("owned city hides the price", delhi?.price === null, `price=${delhi?.price}`);
-check("owned city shows the rent pill (real rent)", delhi?.badge === `£${rentAmount(live.table, 3)}`, `badge=${delhi?.badge} expected=£${rentAmount(live.table, 3)}`);
-check("owned city rent pill is the owner's colour", delhi?.badgeBg === ownerHue(3), `badgeBg=${delhi?.badgeBg} owner=${ownerHue(3)}`);
+check("owned city bar keeps its set colour", delhi?.priceBg === hexRgb(GROUP_BAND.green), `priceBg=${delhi?.priceBg}`);
+check("owned city rectangle shows the real rent", delhi?.badge === `£${rentAmount(live.table, 3)}`, `rect=${delhi?.badge} expected=£${rentAmount(live.table, 3)}`);
+check("owned city rent rectangle is the owner's colour", delhi?.badgeBg === ownerHue(3), `rectBg=${delhi?.badgeBg} owner=${ownerHue(3)}`);
 check("owned city name is dark ink, weight 900", delhi?.nameColor === "rgb(28, 20, 36)" && delhi?.nameWeight === "900", `${delhi?.nameColor}/${delhi?.nameWeight}`);
 
 const aldi = await tile(5);
@@ -223,7 +224,7 @@ check("owned shop tile is cream #fff6dd", aldi?.bg === "rgb(255, 246, 221)", ald
 check("owned shop square turned the owner's colour", aldi?.chipBg === ownerHue(5), `chipBg=${aldi?.chipBg} owner=${ownerHue(5)}`);
 check("owned shop shows the real rent under the name", aldi?.ownrent === `£${rentAmount(live.table, 5)}`, `ownrent=${aldi?.ownrent} expected=£${rentAmount(live.table, 5)}`);
 check("owned shop rent is in the owner's colour", aldi?.ownrentColor === ownerHue(5), `ownrentColor=${aldi?.ownrentColor} owner=${ownerHue(5)}`);
-check("owned shop has no rent pill (square + rent instead)", aldi?.badge === null, `badge=${aldi?.badge}`);
+check("owned shop has no rent rectangle (square + rent instead)", aldi?.badge === null, `badge=${aldi?.badge}`);
 
 const chest = await tile(2);
 check("Party Chest tile text still reads as one name", (chest?.text?.toUpperCase().includes("PARTY CHEST")) ?? false, chest?.text);

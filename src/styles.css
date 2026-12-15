@@ -2003,12 +2003,6 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
 .ctrl-turn { text-align: center; font-family: var(--tv-playfair); font-weight: 700; font-size: 23px; color: var(--tv-gold-bright); margin: 0; }
 .ctrl-turn .ctrl-clock { font-family: var(--tv-oswald); font-weight: 500; font-size: 17px; color: rgba(243, 234, 214, 0.7); margin-left: 10px; }
 
-/* Latest on the board — gold label, rows with the player's initial. */
-.ctrl-feed { flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
-.ctrl-feed-head { font-family: var(--tv-oswald); font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tv-gold-bright); opacity: 0.85; margin: 8px 0 0; }
-.ctrl-feed-row { display: flex; align-items: center; gap: 9px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 11px; padding: 9px 11px; margin: 0; font-size: 13px; line-height: 1.4; word-spacing: 0.12em; }
-.ctrl-feed-row i { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--tv-oswald); font-size: 11px; font-weight: 600; box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.18); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
-.ctrl-feed-row b { font-weight: 700; }
 .ctrl-main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }
 .ctrl-note { text-align: center; font-size: 15px; line-height: 1.5; color: var(--tv-cream); margin: auto 0; }
 .ctrl-jail { display: flex; flex-direction: column; gap: 10px; margin: auto 0; }
@@ -2367,7 +2361,7 @@ body[data-tv="1"][data-mode="board"] .stage { width: 100%; padding: 0; }
 .tv-rail-l { position: absolute; top: 0; bottom: 0; left: 0; width: 23.5%; z-index: 5; display: flex; flex-direction: column; padding: 1.5vw 1.3vw; padding: 1.5cqw 1.3cqw; background: linear-gradient(180deg, rgba(20,48,31,.48), rgba(13,36,23,.44)); border-right: .3vw solid #e8c15a; border-right: .3cqw solid #e8c15a; color: #f6efdd; }
 .tv-rail-r { position: absolute; top: 0; bottom: 0; right: 0; width: 19.5%; z-index: 5; display: flex; flex-direction: column; padding: 1.5vw 1.3vw; padding: 1.5cqw 1.3cqw; background: linear-gradient(180deg, rgba(13,36,23,.48), rgba(10,28,18,.44)); border-left: .3vw solid #e8c15a; border-left: .3cqw solid #e8c15a; color: #f6efdd; }
 .tv-c .board-slot { position: absolute; top: 0; bottom: 0; left: 23.5%; right: 19.5%; z-index: 3; display: flex; align-items: center; justify-content: center; }
-.tv-c .board-slot .track { width: min(100vw, 92vh); width: min(100cqw, 92cqh); height: min(100vw, 92vh); height: auto; aspect-ratio: 1; max-width: 100%; max-height: 92%; align-self: center; }
+.tv-c .board-slot .track { width: 92vh; width: min(57vw, 92vh); width: min(100cqw, 92cqh); height: 92vh; height: min(57vw, 92vh); height: min(100cqw, 92cqh); aspect-ratio: 1; max-width: 100%; max-height: 92%; align-self: center; flex: none; }
 .tv-timerbox { text-align: center; margin-bottom: 1.1vw; margin-bottom: 1.1cqw; flex: none; }
 .tv-clock { font-family: "Barlow Condensed", sans-serif; font-size: 3.4vw; font-size: 3.4cqw; font-weight: 700; line-height: .9; color: #e8c15a; text-shadow: 0 2px 8px rgba(0,0,0,.45); }
 .tv-goal { font-size: 1.02vw; font-size: 1.02cqw; font-weight: 700; color: #cfe0cf; line-height: 1.35; text-shadow: 0 1px 5px rgba(0,0,0,.5); }
@@ -2399,3 +2393,58 @@ body[data-tv="1"][data-mode="board"] .stage { width: 100%; padding: 0; }
 /* Music blocked prompt (TV): same dark pill + gold as the TV rails. */
 .tv-music-prompt { display: block; margin: .7vw auto 0; margin: .7cqw auto 0; width: fit-content; max-width: 100%; background: rgba(20, 10, 30, 0.72); color: #e8c15a; border: 1px solid rgba(232, 193, 90, 0.65); border-radius: 999px; padding: .45vw 1vw; padding: .45cqw 1cqw; font: inherit; font-size: 1vw; font-size: 1cqw; font-weight: 800; letter-spacing: .02em; text-shadow: 0 1px 4px rgba(0,0,0,.6); cursor: pointer; animation: tv-turn-in 0.5s ease both; }
 .tv-roomblock .tv-music-prompt { margin-left: 0; margin-right: 0; }
+
+/* --- TV five fixes (2026-12-15): card stacks, feed, no scroll --- */
+/* TV feed: more lines, fills the rail, never pushes room block out. */
+.tv-feed { flex: 1; min-height: 0; overflow: hidden; }
+.tv-feed li { flex: none; }
+.tv-roomblock { flex: none; padding-top: .8vw; padding-top: .8cqw; }
+/* Controller: never scrolls. Main area gives/shrinks, never scrolls. */
+.tv-ctrl { height: 100%; min-height: 0; }
+.ctrl-main { overflow: hidden; }
+.ctrl-roll { width: min(196px, 30vh); height: min(196px, 30vh); min-height: 0; flex: none; }
+.ctrl-auction, .ctrl-card { flex: 1; min-height: 0; margin: 0; }
+.ctrl-pick-list { flex: 1; min-height: 0; overflow: hidden; }
+.ctrl-pick-row { flex: 1; min-height: 0; max-height: 52px; }
+.ctrl-sheet { overflow: hidden; }
+.ctrl-chat { max-height: 62%; }
+.ctrl-chat .chat-bar { flex: none; }
+/* Colour stacks along the bottom. */
+.ctrl-props { position: relative; }
+.ctrl-stacks { overflow: hidden; display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 86px; padding: 0 2px; }
+.ctrl-stack { position: relative; flex: 1 1 0; min-width: 0; max-width: 92px; height: 86px; background: transparent; border: none; padding: 0; box-shadow: none; cursor: pointer; }
+.ctrl-stack-card { left: 50%; bottom: -34px; width: 72px; height: 96px; margin-left: -36px; pointer-events: none; }
+.ctrl-stack-card .ctrl-mini-name { font-size: 10.5px; }
+.ctrl-stack-count { position: absolute; top: 2px; right: 2px; z-index: 5; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--tv-gold); color: var(--tv-ink); font-family: var(--tv-oswald); font-size: 12px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.ctrl-stack-set { position: absolute; top: 2px; left: 0; z-index: 5; background: #2e9e5b; color: #fff; font-size: 8.5px; font-weight: 900; letter-spacing: .12em; padding: 2px 5px; border-radius: 999px; }
+.ctrl-stack.is-full-set .ctrl-stack-card { box-shadow: inset 0 0 0 2px var(--tv-gold-bright), inset 0 0 0 5px #fffdf4, 0 -4px 16px rgba(0,0,0,.4); }
+.ctrl-stack.is-open .ctrl-stack-card { filter: brightness(1.07); }
+.ctrl-stack-expanded { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 4px); z-index: 20; background: rgba(10,18,13,.96); border: 1px solid rgba(201,164,92,.55); border-radius: 16px; padding: 8px 10px 10px; box-shadow: 0 -10px 34px rgba(0,0,0,.55); animation: sheet-up .32s cubic-bezier(.32,1.25,.4,1) both; }
+.ctrl-stack-close { display: block; margin: 0 auto 6px; background: transparent; border: none; box-shadow: none; color: var(--tv-gold-bright); font-family: var(--tv-oswald); font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 2px 8px; }
+.ctrl-stack-cards { display: flex; justify-content: center; gap: 10px; }
+.ctrl-mini-deed.is-expanded-card { position: relative; bottom: auto; width: 82px; height: 104px; flex: none; border-radius: 8px; }
+@media (max-height: 700px) {
+  .tv-ctrl { gap: 6px; padding-top: 6px; }
+  .ctrl-head-card { padding: 7px 11px; }
+  .ctrl-me i { width: 32px; height: 32px; }
+  .ctrl-standings { margin-top: 4px; }
+  .ctrl-chip { padding: 4px 2px 3px; }
+  .ctrl-chip i { width: 18px; height: 18px; }
+  .ctrl-turn { font-size: 19px; }
+  .ctrl-roll-area { gap: 8px; padding: 2px 0; }
+  .ctrl-dice { min-height: 46px; }
+  .ctrl-dice .die { width: 46px; height: 46px; }
+  .ctrl-roll { width: min(148px, 26vh); height: min(148px, 26vh); font-size: 27px; }
+  .ctrl-turn-banner { margin-top: 4px; padding: 7px; }
+  .ctrl-props-head { margin: 2px 0 4px; }
+  .ctrl-stacks { height: 68px; }
+  .ctrl-stack { height: 68px; }
+  .ctrl-stack-card { bottom: -38px; }
+  .ctrl-sheet { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); gap: 8px; max-height: 96%; }
+  .ctrl-deed-band { padding: 6px 10px 5px; }
+  .ctrl-deed-band strong { font-size: 20px; }
+  .ctrl-deed-body { padding: 7px 12px 8px; gap: 5px; }
+  .ctrl-rents td { padding: 1.5px 0; }
+  .ctrl-auction h2, .ctrl-card h2 { font-size: 20px; }
+  .ctrl-pick-band { height: 26px; }
+}

@@ -328,7 +328,12 @@ export function stopMusic(): void {
 /** One short, quiet click. No music. */
 export function click(freq = 540): void {
   try {
-    playClick(freq);
+    unlockAudio();
+    if (ctx && ctx.state === "running") playClick(freq);
+    else window.setTimeout(() => {
+      if (ctx && ctx.state === "running") playClick(freq);
+      else playSfxElement("tick");
+    }, 320);
   } catch {
     /* ignore */
   }
@@ -342,7 +347,7 @@ function playClick(freq: number): void {
   osc.type = "sine";
   osc.frequency.setValueAtTime(freq, t);
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(0.035, t + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.09, t + 0.008);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
   osc.connect(gain);
   gain.connect(ctx.destination);
@@ -395,7 +400,16 @@ function loadMoney(): Promise<AudioBuffer | null> {
 }
 
 function playMoney(): void {
-  if (muted || !ctx || ctx.state !== "running") return;
+  if (muted) return;
+  if (!ctx || ctx.state !== "running") {
+    try {
+      const el = new Audio("/money.mp3");
+      el.volume = 0.9;
+      const played = el.play() as Promise<void> | undefined;
+      if (played && typeof played.catch === "function") void played.catch(() => undefined);
+    } catch { /* ignore */ }
+    return;
+  }
   void loadMoney().then((buf) => {
     if (!buf || !ctx || ctx.state !== "running") return;
     try {
@@ -413,12 +427,96 @@ function playMoney(): void {
 }
 
 export function sfx(kind: Sfx): void {
+  if (muted) return;
   unlockAudio();
   try {
-    playSfx(kind);
+    if (ctx && ctx.state === "running") {
+      playSfx(kind);
+      return;
+    }
+    // TV browsers: the context may still be suspended (music can be
+    // playing via the HTMLAudio fallback while WebAudio never runs).
+    // Give resume a brief chance, then play the same notes through an
+    // <audio> element so effects are never silently dropped.
+    window.setTimeout(() => {
+      try {
+        if (muted) return;
+        if (ctx && ctx.state === "running") playSfx(kind);
+        else playSfxElement(kind);
+      } catch { /* ignore */ }
+    }, 320);
   } catch {
     /* ignore */
   }
+}
+
+type Note = { at: number; freq: number; dur: number; type: OscillatorType };
+const SFX_NOTES: Record<Exclude<Sfx, "money">, Note[]> = {
+  roll: [{at:0,freq:420,dur:.05,type:"square"},{at:.07,freq:300,dur:.05,type:"square"},{at:.14,freq:220,dur:.08,type:"square"}],
+  hop: [{at:0,freq:680,dur:.04,type:"triangle"}],
+  buy: [{at:0,freq:520,dur:.07,type:"triangle"},{at:.08,freq:680,dur:.07,type:"triangle"},{at:.16,freq:880,dur:.1,type:"triangle"}],
+  rent: [{at:0,freq:980,dur:.04,type:"square"},{at:.06,freq:1320,dur:.06,type:"square"}],
+  start: [{at:0,freq:440,dur:.08,type:"triangle"},{at:.09,freq:660,dur:.1,type:"triangle"}],
+  jail: [{at:0,freq:110,dur:.18,type:"sawtooth"}],
+  fortune: [{at:0,freq:740,dur:.06,type:"sine"},{at:.07,freq:990,dur:.08,type:"sine"}],
+  chest: [{at:0,freq:392,dur:.07,type:"triangle"},{at:.08,freq:523,dur:.07,type:"triangle"},{at:.16,freq:659,dur:.1,type:"triangle"}],
+  win: [523,659,784,1046].map((freq,i)=>({at:i*.09,freq,dur:.1,type:"triangle" as OscillatorType})),
+  lose: [392,330,262,196].map((freq,i)=>({at:i*.16,freq,dur:.16,type:"sine" as OscillatorType})),
+  bust: [{at:0,freq:300,dur:.1,type:"sawtooth"},{at:.1,freq:180,dur:.16,type:"sawtooth"}],
+  tick: [{at:0,freq:880,dur:.025,type:"square"}],
+  ding: [{at:0,freq:880,dur:.08,type:"sine"},{at:.09,freq:1320,dur:.16,type:"sine"}],
+  chime: [{at:0,freq:660,dur:.08,type:"triangle"},{at:.09,freq:880,dur:.12,type:"triangle"}],
+  coin: [{at:0,freq:988,dur:.05,type:"square"},{at:.06,freq:1318,dur:.08,type:"square"}],
+  pay: [{at:0,freq:392,dur:.09,type:"sine"}],
+  till: [{at:0,freq:1560,dur:.035,type:"square"},{at:.04,freq:1960,dur:.035,type:"square"},{at:.09,freq:1240,dur:.09,type:"triangle"}],
+  shuffle: [1250,980,1420,880,1180,760].map((freq,i)=>({at:i*.055,freq,dur:.03,type:"square" as OscillatorType})),
+};
+
+const sfxElementUrls = new Map<string, string>();
+function sfxWavUrl(kind: Exclude<Sfx, "money">): string {
+  const cached = sfxElementUrls.get(kind);
+  if (cached) return cached;
+  const notes = SFX_NOTES[kind];
+  const rate = 22050;
+  const seconds = Math.max(...notes.map((n) => n.at + n.dur)) + 0.05;
+  const frames = Math.ceil(rate * seconds);
+  const data = new Int16Array(frames);
+  for (const note of notes) {
+    const start = Math.floor(note.at * rate);
+    const count = Math.floor(note.dur * rate);
+    for (let i = 0; i < count && start + i < frames; i++) {
+      const phase = (i / rate) * note.freq;
+      const frac = phase - Math.floor(phase);
+      let wave = Math.sin(2 * Math.PI * phase);
+      if (note.type === "square") wave = frac < 0.5 ? 0.65 : -0.65;
+      else if (note.type === "sawtooth") wave = frac * 2 - 1;
+      else if (note.type === "triangle") wave = frac < 0.5 ? frac * 4 - 1 : 3 - frac * 4;
+      const env = Math.min(1, i / (rate * 0.01)) * Math.max(0, 1 - i / count);
+      data[start + i] += Math.round(wave * env * 0.32 * 32767);
+    }
+  }
+  const buffer = new ArrayBuffer(44 + frames * 2);
+  const view = new DataView(buffer);
+  const writeText = (offset: number, text: string) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)); };
+  writeText(0, "RIFF"); view.setUint32(4, 36 + frames * 2, true); writeText(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  writeText(36, "data"); view.setUint32(40, frames * 2, true);
+  for (let i = 0; i < frames; i++) view.setInt16(44 + i * 2, Math.max(-32767, Math.min(32767, data[i])), true);
+  const url = URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+  sfxElementUrls.set(kind, url);
+  return url;
+}
+
+function playSfxElement(kind: Sfx): void {
+  if (muted) return;
+  if (kind === "money") { playMoney(); return; }
+  try {
+    const el = new Audio(sfxWavUrl(kind));
+    el.volume = 0.9;
+    const played = el.play() as Promise<void> | undefined;
+    if (played && typeof played.catch === "function") void played.catch(() => undefined);
+  } catch { /* ignore */ }
 }
 
 function playSfx(kind: Sfx): void {
@@ -508,7 +606,7 @@ function blip(time: number, freq: number, dur: number, type: OscillatorType): vo
   osc.type = type;
   osc.frequency.setValueAtTime(freq, time);
   gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.exponentialRampToValueAtTime(0.05, time + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.16, time + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
   osc.connect(gain);
   gain.connect(ctx.destination);

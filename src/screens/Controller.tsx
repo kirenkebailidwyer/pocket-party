@@ -18,6 +18,7 @@ import {
   buildChoices,
   cardTargets,
   netWorth,
+  ownsSet,
   propertyCount,
   saleValue,
   type Command,
@@ -247,6 +248,29 @@ function ControllerBody({
     (item): item is { space: Priced; index: number; lot: Lot } =>
       item.lot?.owner === me.id && (item.space.kind === "city" || item.space.kind === "public"),
   );
+  const [expandedStack, setExpandedStack] = useState<string | null>(null);
+  // Card flutter: deeds stack by set colour (shops together as one
+  // gold stack); tapping a stack expands it, tapping a card opens it.
+  const stacks: { key: string; label: string; colour: string; items: typeof owned; fullSet: boolean }[] = [];
+  for (const item of owned) {
+    const key = item.space.kind === "city" ? item.space.group : "shops";
+    let stack = stacks.find((entry) => entry.key === key);
+    if (!stack) {
+      stack = {
+        key,
+        label: key === "shops" ? "Shops" : `${key[0].toUpperCase()}${key.slice(1)} set`,
+        colour: deedBand(item.space),
+        items: [],
+        fullSet: false,
+      };
+      stacks.push(stack);
+    }
+    stack.items.push(item);
+  }
+  for (const stack of stacks) {
+    stack.fullSet = stack.key !== "shops" && stack.items.some((item) => ownsSet(table, me.id, item.index));
+  }
+  const expanded = stacks.find((stack) => stack.key === expandedStack) ?? null;
   const canRoll = !animating && table.phase === "turn" && myTurn && me.jail === 0 && canAct(table, me.id) && !table.locked && !table.pendingTravel;
   const jailed = me.justJailed && me.jail > 0 && !table.locked;
   const buyIndex = table.phase === "buy" && myTurn && canAct(table, me.id) ? me.pos : null;
@@ -390,43 +414,81 @@ function ControllerBody({
         )}
       </div>
 
-      {/* Latest on the board — the last few log lines, exactly as mocked:
-          the player's coloured initial, their name bold, £ amounts bold. */}
-      <Feed table={table} />
-
-      {/* Property deeds, fanned and tucked along the bottom edge. */}
+      {/* Property deeds stacked by colour along the bottom edge.
+          Tap a stack to expand it; tap a card to lift it out. */}
       {owned.length > 0 && (table.phase === "turn" || table.phase === "debt") && !me.out ? (
         <div className="ctrl-props" data-testid="ctrl-props">
           <div className="ctrl-props-head">
             <span>Your properties · {owned.length}</span>
-            <span>{myTurn ? "Tap a card to lift it out" : "Safe while you wait"}</span>
+            <span>{expanded ? "Tap a card to lift it out" : "Tap a colour stack"}</span>
           </div>
-        <div className="ctrl-fan" data-testid="ctrl-fan">
-          {owned.map((item, i) => {
-            const spread = i - (owned.length - 1) / 2;
-            return (
-              <button
-                key={item.index}
-                type="button"
-                className="ctrl-mini-deed"
-                data-testid={`mini-deed-${item.index}`}
-                style={{ left: `calc(50% + ${spread * 76 - 48}px)`, transform: `rotate(${spread * 5}deg) translateY(${Math.abs(spread) * 5}px)` }}
-                onClick={() => openWallet(item.index)}
-              >
-                <span className="ctrl-mini-band" style={{ background: deedBand(item.space) }}>
-                  <span className="ctrl-mini-deed-label">TITLE DEED</span>
-                  <span className="ctrl-mini-name">{item.space.name}</span>
-                </span>
-                <span className="ctrl-mini-price"><Cash value={item.space.price} /></span>
-                {item.lot && item.lot.buildings > 0 ? (
-                  <span className="ctrl-mini-houses" aria-label={`${item.lot.buildings} building${item.lot.buildings === 1 ? "" : "s"}`}>
-                    {Array.from({ length: Math.min(3, item.lot.buildings) }, (_, h) => <i key={h} />)}
-                  </span>
-                ) : null}
+          {expanded ? (
+            <div className="ctrl-stack-expanded" data-testid={`stack-expanded-${expanded.key}`}>
+              <button type="button" className="ctrl-stack-close" data-testid="stack-close" onClick={() => { press(); setExpandedStack(null); }}>
+                {expanded.label}{expanded.fullSet ? " · full set" : ""} ×
               </button>
-            );
-          })}
-        </div>
+              <div className="ctrl-stack-cards">
+                {expanded.items.map((item) => (
+                  <button
+                    key={item.index}
+                    type="button"
+                    className="ctrl-mini-deed is-expanded-card"
+                    data-testid={`mini-deed-${item.index}`}
+                    onClick={() => openWallet(item.index)}
+                  >
+                    <span className="ctrl-mini-band" style={{ background: deedBand(item.space) }}>
+                      <span className="ctrl-mini-deed-label">TITLE DEED</span>
+                      <span className="ctrl-mini-name">{item.space.name}</span>
+                    </span>
+                    <span className="ctrl-mini-price"><Cash value={item.space.price} /></span>
+                    {item.lot && item.lot.buildings > 0 ? (
+                      <span className="ctrl-mini-houses" aria-label={`${item.lot.buildings} building${item.lot.buildings === 1 ? "" : "s"}`}>
+                        {Array.from({ length: Math.min(3, item.lot.buildings) }, (_, h) => <i key={h} />)}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div className="ctrl-fan ctrl-stacks" data-testid="ctrl-fan">
+            {stacks.map((stack) => {
+              const top = stack.items[stack.items.length - 1];
+              const isOpen = expandedStack === stack.key;
+              return (
+                <button
+                  key={stack.key}
+                  type="button"
+                  className={`ctrl-stack${isOpen ? " is-open" : ""}${stack.fullSet ? " is-full-set" : ""}`}
+                  data-testid={`card-stack-${stack.key}`}
+                  data-count={stack.items.length}
+                  aria-expanded={isOpen}
+                  aria-label={`${stack.label}, ${stack.items.length} ${stack.items.length === 1 ? "card" : "cards"}${stack.fullSet ? ", full set" : ""}`}
+                  onClick={() => {
+                    press();
+                    if (stack.items.length === 1) openWallet(top.index);
+                    else setExpandedStack(isOpen ? null : stack.key);
+                  }}
+                >
+                  {stack.items.slice(0, 3).map((item, i) => (
+                    <span
+                      key={item.index}
+                      className="ctrl-mini-deed ctrl-stack-card"
+                      style={{ transform: `translate(${i * 4 - 4}px, ${-i * 3}px) rotate(${(i - 1) * 3}deg)`, zIndex: i }}
+                    >
+                      <span className="ctrl-mini-band" style={{ background: deedBand(item.space) }}>
+                        <span className="ctrl-mini-deed-label">TITLE DEED</span>
+                        <span className="ctrl-mini-name">{i === Math.min(3, stack.items.length) - 1 ? top.space.name : ""}</span>
+                      </span>
+                      {i === Math.min(3, stack.items.length) - 1 ? <span className="ctrl-mini-price"><Cash value={top.space.price} /></span> : null}
+                    </span>
+                  ))}
+                  <span className="ctrl-stack-count">{stack.items.length}</span>
+                  {stack.fullSet ? <span className="ctrl-stack-set">SET</span> : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
       ) : null}
 
@@ -455,48 +517,6 @@ function ControllerBody({
           onClose={() => { press(); setSheet(null); }}
         />
       ) : null}
-    </div>
-  );
-}
-
-// Latest on the board — the last few log lines. The player's coloured
-// initial on the left; their name bold and every £ amount bold, as mocked.
-function Feed({ table }: { table: SavedRoom["table"] }) {
-  // Latest 3 meaningful events, exactly as mocked: every row is a player
-  // action with their coloured initial. System lines ("Waiting for
-  // players.", "Party Chest: …") have no player, so they are left out —
-  // otherwise the row has no avatar. Plain roll lines ("rolled 5.") are
-  // left out too; doubles ("rolled a double — … goes again.") stay.
-  const lines = (table.log ?? []).filter((line) => {
-    const seat = table.seats.find((item) => line.startsWith(item.name));
-    if (!seat) return false;
-    if (/^.+ rolled [\d +]+\.$/.test(line)) return false;
-    return true;
-  }).slice(0, 3);
-  if (lines.length === 0) return null;
-  return (
-    <div className="ctrl-feed" data-testid="ctrl-feed">
-      <p className="ctrl-feed-head">LATEST ON THE BOARD</p>
-      {lines.map((line, i) => {
-        const seat = table.seats.filter((item) => line.startsWith(item.name)).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
-        const name = seat?.name ?? "";
-        // The space after the bold name is a non-breaking space
-        // rendered between the elements, and .ctrl-feed-row carries
-        // word-spacing: Outfit's own space is only ~2px at 13px, so
-        // the line read as one word ("Kirenbought Grenoble"). Trim
-        // the line's leading space so it isn't doubled.
-        const rest = name ? line.slice(name.length).replace(/^\s+/, "") : line;
-        const tokens = rest.split(/(£[\d,]+|\$[\d,]+)/g);
-        return (
-          <p key={`${i}:${line}`} className="ctrl-feed-row">
-            {seat ? <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i> : null}
-            <span>
-              {name ? <><b className="ctrl-feed-name">{name}</b>{"\u00A0"}</> : null}
-              {tokens.map((token, j) => (token.startsWith("£") || token.startsWith("$") ? <b key={j}>{token.replace("$", "£")}</b> : <span key={j}>{token}</span>))}
-            </span>
-          </p>
-        );
-      })}
     </div>
   );
 }

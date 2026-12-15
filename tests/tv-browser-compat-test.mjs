@@ -22,7 +22,7 @@ async function oldPage(viewport){
   });
   await page.route("**/*.css", async(route)=>{
     const res=await route.fetch(); let css=await res.text();
-    css=css.replace(/cqw/g,"cqx").replace(/cqh/g,"cqy").replace(/dvh/g,"dvx").replace(/svh/g,"svx");
+    css=css.replace(/aspect-ratio\s*:[^;}]+;?/g,"").replace(/cqw/g,"cqx").replace(/cqh/g,"cqy").replace(/dvh/g,"dvx").replace(/svh/g,"svx");
     await route.fulfill({response:res, body:css});
   });
   return page;

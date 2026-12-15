@@ -71,7 +71,7 @@ function TvRails({ room, table, turnSeat, timer, code, onClose }: {
     if (!seat) return false;
     if (/^.+ rolled [\d +]+\.$/.test(line)) return false;
     return true;
-  }).slice(0, 4);
+  }).slice(0, 10);
   void room;
   return (
     <>
@@ -116,7 +116,7 @@ function TvRails({ room, table, turnSeat, timer, code, onClose }: {
       </aside>
       <aside className="tv-rail-r" data-testid="tv-rail-right">
         <h3 className="tv-feed-head">Latest on the board</h3>
-        <ul className="tv-feed">
+        <ul className="tv-feed" data-testid="tv-feed">
           {feed.map((line, i) => {
             const seat = table.seats.filter((item) => line.startsWith(item.name)).sort((a, b) => b.name.length - a.name.length)[0];
             return (

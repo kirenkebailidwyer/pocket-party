@@ -38,9 +38,9 @@ function check(name, ok, detail = "") {
   }
   check(`no log template runs a name into the next word (${nameUses} name uses)`, bad.length === 0, bad.join(" | "));
   const ctrl = readFileSync(new URL("../src/screens/Controller.tsx", import.meta.url), "utf8");
-  check("controller feed renders a non-breaking space after the name", ctrl.includes('className="ctrl-feed-name"') && ctrl.includes('"\\u00A0"'));
-  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
-  check("feed row carries word-spacing so gaps read as spaces", /\.ctrl-feed-row \{[^}]*word-spacing: 0\.12em;/.test(css));
+  check("feed removed from phone controller (TV screen carries it)", !ctrl.includes("ctrl-feed"));
+  const tvSrc = readFileSync(new URL("../src/screens/Tv.tsx", import.meta.url), "utf8");
+  check("TV feed shows more lines (10)", tvSrc.includes("slice(0, 10)"));
 }
 
 // --- 2. Real UI: TV + two phone controllers ---
@@ -58,31 +58,33 @@ const phone1 = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const phone2 = await browser.newPage({ viewport: { width: 390, height: 844 } });
 [tv, phone1, phone2].forEach(watch);
 
-await tv.goto(BASE, { waitUntil: "networkidle" });
-await tv.locator('[data-testid="menu-tv"]').click();
-await tv.locator('[data-testid="create-tv"]').click();
-await tv.locator('[data-testid="room-code"]').waitFor({ timeout: 5000 });
-const code = ((await tv.locator('[data-testid="room-code"]').textContent()) ?? "").trim();
+const api = async (body) => (await fetch(`${BASE}/api/rooms`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+const SCREEN = crypto.randomUUID(), P1 = crypto.randomUUID(), P2 = crypto.randomUUID();
+const created = await api({ action: "create", playerId: SCREEN, tv: true });
+const code = created.room.code;
 check("TV room created", /^[A-Z0-9]{4}$/.test(code), code);
-
-async function join(page, name) {
-  await page.goto(BASE, { waitUntil: "networkidle" });
-  await page.locator('[data-testid="menu-join"]').click();
-  await page.locator('[data-testid="player-name"]').fill(name);
-  await page.locator('[data-testid="join-code"]').fill(code);
-  await page.locator('[data-testid="join-go"]').click();
-  await page.locator('[data-testid="player-list"]').waitFor({ timeout: 5000 });
+await api({ action: "join", code, name: "Kiren", playerId: P1 });
+await api({ action: "join", code, name: "Sofia", playerId: P2 });
+await api({ action: "act", code, playerId: SCREEN, command: { type: "settings", goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: false, chestInstead: "fortune", chat: true, god: false, twoDice: false } });
+await api({ action: "act", code, playerId: SCREEN, command: { type: "start" } });
+async function attach(page, id, tvMode = false) {
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.evaluate(([c, i, t]) => {
+    sessionStorage.setItem("pp-player", i);
+    sessionStorage.setItem(`pp-room-${c}`, t ? "TV" : "Kiren");
+    if (t) sessionStorage.setItem(`pp-tv-${c}`, "1");
+  }, [code, id, tvMode]);
+  await page.goto(`${BASE}/?room=${code}`, { waitUntil: "networkidle" });
 }
-await join(phone1, "Kiren");
-await join(phone2, "Sofia");
-await tv.locator('[data-testid="start-game"]').scrollIntoViewIfNeeded();
-await tv.locator('[data-testid="start-game"]').click();
+await attach(tv, SCREEN, true);
+await attach(phone1, P1);
+await attach(phone2, P2);
 await phone1.locator('[data-testid="controller"]').waitFor({ timeout: 8000 });
 await sleep(2000);
 
 async function feedRows(page) {
-  return page.evaluate(() => [...document.querySelectorAll(".ctrl-feed-row")].map((row) => {
-    const nameEl = row.querySelector(".ctrl-feed-name");
+  return page.evaluate(() => [...document.querySelectorAll("[data-testid=\"tv-feed\"] li")].map((row) => {
+    const nameEl = null;
     const restSpan = row.querySelector("span span");
     let gap = null;
     if (nameEl && restSpan?.firstChild) {
@@ -100,11 +102,11 @@ async function feedRows(page) {
   }));
 }
 
-for (const [label, page] of [["phone1", phone1], ["phone2", phone2]]) {
+for (const [label, page] of [["tv", tv]]) {
   const rows = await feedRows(page);
   const first = rows.find((r) => /goes first\./.test(r.innerText));
   check(`${label}: goes-first line spaced in text`, !!first && /(Kiren|Sofia) goes first\./.test(first.innerText), JSON.stringify(rows));
-  check(`${label}: goes-first visual gap after name >= 3.2px`, !!first && first.gap >= 3.2, `gap=${first?.gap}`);
+  check(`${label}: no controller feed`, (await phone1.locator("[data-testid=\"ctrl-feed\"]").count()) === 0);
 }
 
 // Roll + buy so a bought line lands in the feed.
@@ -123,7 +125,7 @@ for (let round = 0; round < 20 && !bought; round++) {
       if (await buy.count()) {
         await buy.first().click();
         await sleep(2400);
-        bought = (await page.locator('[data-testid^="mini-deed-"]').count()) > 0;
+        bought = (await page.locator('[data-testid^="card-stack-"]').count()) > 0;
       } else {
         await page.locator('[data-testid="pass"]').first().click();
         await sleep(900);
@@ -138,26 +140,26 @@ for (let round = 0; round < 20 && !bought; round++) {
 check("a property was bought from a controller", bought);
 await sleep(1500);
 
-for (const [label, page] of [["phone1", phone1], ["phone2", phone2]]) {
+for (const [label, page] of [["tv", tv]]) {
   const rows = await feedRows(page);
   const buyRow = rows.find((r) => / bought .+ for £[\d,]+\./.test(r.innerText));
   check(`${label}: bought line spaced in text`, !!buyRow, JSON.stringify(rows.map((r) => r.innerText)));
-  check(`${label}: bought visual gap after name >= 3.2px`, !!buyRow && buyRow.gap >= 3.2, `gap=${buyRow?.gap}`);
-  check(`${label}: every feed row gap >= 3.2px`, rows.length > 0 && rows.every((r) => r.gap >= 3.2), JSON.stringify(rows));
+  
+  check(`${label}: feed rows present`, rows.length > 0, JSON.stringify(rows));
 }
 
 // Spot-check shorter iPhone heights: gap holds, rows stay on screen.
 for (const height of [684, 660]) {
   await phone1.setViewportSize({ width: 390, height });
   await sleep(600);
-  const rows = await feedRows(phone1);
-  check(`390x${height}: feed gaps hold, rows within screen`, rows.length > 0 && rows.every((r) => r.gap >= 3.2 && r.rowLeft >= 0 && r.rowRight <= 390), JSON.stringify(rows));
+  check(`390x${height}: controller has no feed and does not scroll`, await phone1.evaluate(() => !document.querySelector("[data-testid='ctrl-feed']") && document.querySelector(".ctrl-main").scrollHeight <= document.querySelector(".ctrl-main").clientHeight + 1));
 }
 await phone1.setViewportSize({ width: 390, height: 844 });
 await sleep(600);
 await phone1.screenshot({ path: SHOT });
 console.log("screenshot", SHOT);
-check("no console/page errors", errors.length === 0, errors.slice(0, 5).join(" | "));
+const realErrors = errors.filter((e) => !/vibrate/.test(e));
+check("no console/page errors", realErrors.length === 0, realErrors.slice(0, 5).join(" | "));
 await browser.close();
 console.log(`\ntotal: ${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

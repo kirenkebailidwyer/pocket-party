@@ -1261,6 +1261,10 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .token {
   position: absolute;
   width: 42%;
+  /* Explicit height (tiles are square): older TV browsers have no
+     aspect-ratio, so the token collapsed to a 4px sliver and the
+     player's colour vanished between the white borders. */
+  height: 42%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--face);
@@ -1279,6 +1283,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   position: absolute;
   z-index: 5;
   width: 4.7%;
+  height: 4.7%;
   aspect-ratio: 1;
   border-radius: 50%;
   border: 2.5px solid #fff;
@@ -1303,6 +1308,17 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .tokens.n-3 .token:nth-child(2), .tokens.n-4 .token:nth-child(2) { left: 52%; top: 6%; }
 .tokens.n-3 .token:nth-child(3), .tokens.n-4 .token:nth-child(3) { left: 6%; top: 52%; }
 .tokens.n-4 .token:nth-child(4) { left: 52%; top: 52%; }
+/* 5-6 on one tile (TV mode): smaller discs in a grid so every player's
+   colour stays visible instead of stacking exactly on top of each other. */
+.tokens.n-5 .token, .tokens.n-6 .token { width: 31%; height: 31%; }
+.tokens.n-5 .token:nth-child(1), .tokens.n-6 .token:nth-child(1) { left: 3%; top: 14%; }
+.tokens.n-5 .token:nth-child(2), .tokens.n-6 .token:nth-child(2) { left: 35%; top: 14%; }
+.tokens.n-5 .token:nth-child(3), .tokens.n-6 .token:nth-child(3) { left: 67%; top: 14%; }
+.tokens.n-6 .token:nth-child(4) { left: 3%; top: 54%; }
+.tokens.n-6 .token:nth-child(5) { left: 35%; top: 54%; }
+.tokens.n-5 .token:nth-child(4) { left: 19%; top: 54%; }
+.tokens.n-5 .token:nth-child(5) { left: 51%; top: 54%; }
+.tokens.n-6 .token:nth-child(6) { left: 67%; top: 54%; }
 @keyframes counter-hop { 0% { transform: translateY(40%); } 55% { transform: translateY(-22%); } 100% { transform: none; } }
 .swatch { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 0 #d5dee8, 2px 3px 0 rgba(96, 108, 122, 0.35); display: inline-block; margin-right: 6px; vertical-align: -2px; }
 .bubble {

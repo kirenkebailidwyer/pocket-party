@@ -2177,7 +2177,7 @@ export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: Save
               </>
             )}
             {riders.length ? (
-              <span className={`tokens n-${Math.min(4, riders.length)}`}>
+              <span className={`tokens n-${Math.min(6, riders.length)}`}>
                 {riders.map((seat) => (
                   <span key={seat.id} className="token" data-testid={`token-${seat.id}`} style={{ ["--face" as string]: seat.hue }} />
                 ))}

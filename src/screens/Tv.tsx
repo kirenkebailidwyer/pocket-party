@@ -2,14 +2,18 @@
 // with the big room code, then the board — no Roll button, no chat, no
 // deeds. The phones are the controllers. The TV only watches: it polls the
 // room and never acts (except settings/start/play-again as the host).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, actTable, leaveRoom, pollTable, roomLink, shareOut } from "../api.ts";
 import { CashLine } from "../components/cash.tsx";
 import { MusicButton, MuteButton } from "../components/ui.tsx";
 import { press, sfx } from "../feedback.ts";
 import {
+  GROUP_BAND,
+  SHOP_COLORS,
   SPACES,
   TURN_MS,
+  netWorth,
+  propertyCount,
   type Command,
   type SavedRoom,
 } from "../shared/board.ts";
@@ -20,13 +24,121 @@ import {
   FlyToken,
   Lobby,
   SpaceBubble,
-  Standing,
   SwapAnim,
   TableErrorBoundary,
   Tiles,
   useBoardView,
 } from "./Table.tsx";
 import { EndFlow } from "./GameHub.tsx";
+
+
+// UI C "Two Rails" — exactly as mocked in the TV UI Options space, with
+// Kiren's two changes: rail backgrounds super translucent, and the left
+// rail is the leaderboard (players move up/down by net worth).
+function TvRails({ room, table, turnSeat, timer, code, onClose }: {
+  room: SavedRoom;
+  table: SavedRoom["table"];
+  turnSeat: SavedRoom["table"]["seats"][number] | null;
+  timer: number | null;
+  code: string;
+  onClose: () => void;
+}) {
+  const ranked = table.seats
+    .map((seat, index) => ({ seat, index, worth: netWorth(table, seat) }))
+    .sort((a, b) => b.worth - a.worth || a.index - b.index);
+  const orderKey = ranked.map((r) => r.seat.id).join("|");
+  const cardRefs = useRef(new Map<string, HTMLElement>());
+  const prevTops = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const tops = new Map<string, number>();
+    for (const [id, el] of cardRefs.current) tops.set(id, el.offsetTop);
+    for (const [id, el] of cardRefs.current) {
+      const before = prevTops.current.get(id);
+      const nowTop = tops.get(id) ?? 0;
+      if (before != null && before !== nowTop) {
+        el.animate(
+          [{ transform: `translateY(${before - nowTop}px)` }, { transform: "translateY(0)" }],
+          { duration: 600, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" },
+        );
+      }
+    }
+    prevTops.current = tops;
+  }, [orderKey]);
+  const secs = timer == null ? null : Math.max(0, Math.ceil(timer * (TURN_MS / 1000)));
+  const clock = secs == null ? "–:––" : `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const feed = (table.log ?? []).filter((line) => {
+    const seat = table.seats.find((item) => line.startsWith(item.name));
+    if (!seat) return false;
+    if (/^.+ rolled [\d +]+\.$/.test(line)) return false;
+    return true;
+  }).slice(0, 4);
+  void room;
+  return (
+    <>
+      <aside className="tv-rail-l" data-testid="tv-rail-left">
+        <div className="tv-timerbox">
+          <div className="tv-clock" data-testid="turn-clock">{clock}</div>
+          <p className="tv-goal">Round {table.lap + 1} · first to <b>£{table.settings.goal.toLocaleString("en-GB")}</b> net worth</p>
+        </div>
+        <div className="tv-players" data-testid="standing">
+          {ranked.map(({ seat, worth }) => {
+            const count = propertyCount(table, seat.id);
+            const pips = table.lots.flatMap((lot, i) => {
+              if (lot.owner !== seat.id) return [];
+              const space = SPACES[i];
+              if (space.kind === "city") return [GROUP_BAND[space.group]];
+              if (space.kind === "public") return [SHOP_COLORS[space.name]?.c ?? "#e8c15a"];
+              return [];
+            });
+            const isTurn = turnSeat?.id === seat.id;
+            return (
+              <div
+                key={seat.id}
+                ref={(el) => { if (el) cardRefs.current.set(seat.id, el); else cardRefs.current.delete(seat.id); }}
+                className={`tv-pcard${isTurn ? " is-turn" : ""}`}
+                data-testid={`tv-player-${seat.id}`}
+                data-worth={worth}
+              >
+                <div className="tv-prow">
+                  <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i>
+                  <strong>{seat.name}{seat.out ? " · out" : ""}</strong>
+                  {isTurn ? <span className="tv-go-tag" data-testid="tv-turn">{seat.name.toUpperCase()}’S GO</span> : null}
+                </div>
+                <div className="tv-pnums">
+                  <span className="tv-cash" data-testid={`cash-${seat.id}`}>£{seat.cash.toLocaleString("en-GB")}</span>
+                  <span className="tv-worth" data-testid={`worth-${seat.id}`}>worth £{worth.toLocaleString("en-GB")}</span>
+                </div>
+                <p className="tv-pmeta">{count} {count === 1 ? "property" : "properties"}{pips.length ? <>{"  "}<span className="tv-pips">{pips.map((c, i) => <i key={i} style={{ background: c }} />)}</span></> : null}</p>
+              </div>
+            );
+          })}
+        </div>
+      </aside>
+      <aside className="tv-rail-r" data-testid="tv-rail-right">
+        <h3 className="tv-feed-head">Latest on the board</h3>
+        <ul className="tv-feed">
+          {feed.map((line, i) => {
+            const seat = table.seats.filter((item) => line.startsWith(item.name)).sort((a, b) => b.name.length - a.name.length)[0];
+            return (
+              <li key={`${i}:${line}`}>
+                {seat ? <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i> : null}
+                <span><CashLine text={line} /></span>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="tv-roomblock">
+          <p>Join on your phone</p>
+          <p>Room code <b>{code}</b></p>
+          <p className="tv-controls-line">
+            <button type="button" className="tv-ctrl-link" onClick={onClose}>Close room</button>
+            {" · "}<MusicButton />{" · "}<MuteButton />
+          </p>
+        </div>
+      </aside>
+    </>
+  );
+}
 
 export function TvScreen({
   code,
@@ -231,29 +343,9 @@ export function TvScreen({
           <EndFlow table={table} meId={playerId} tv busy={busy} onPlayAgain={() => { press(); void send({ type: "again" }); }} onHome={() => { press(); onExit(); }} />
         </div>
       ) : (
-        <div className="fit tv-board">
-          <div className="tv-top">
-            <Standing
-              hold={view.animating}
-              room={{ ...room, table: { ...table, reacts: room.table.reacts ?? [] } }}
-              activeId={turnSeat?.id ?? ""}
-              now={Date.now() + offset}
-              timer={turnTimer}
-            />
-            <span className="hud-btns tv-top-btns">
-              <button type="button" className="text-link" onClick={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }}>Close room</button>
-              <MusicButton /><MuteButton />
-            </span>
-          </div>
-          {error ? <p className="error"><CashLine text={error} /></p> : null}
-          {/* Whose go it is, every round. */}
-          {table.phase !== "chest" && turnSeat ? (
-            <p className="tv-turn" key={`${table.turn}:${table.lap}:${table.rolls}`} data-testid="tv-turn">
-              <span style={{ background: turnSeat.hue }}>{turnSeat.name.slice(0, 1)}</span>
-              {turnSeat.name}&rsquo;s go
-            </p>
-          ) : null}
-          {/* Party Chest plays on the phones — the TV just says so. */}
+        <div className="fit tv-board tv-c" data-testid="tv-c">
+          <TvRails room={room} table={table} turnSeat={table.phase === "chest" ? turnSeat : turnSeat} timer={turnTimer} code={code} onClose={() => { press(); void leaveRoom(code, playerId).catch(() => undefined).finally(onExit); }} />
+          {error ? <p className="error tv-c-error"><CashLine text={error} /></p> : null}
           {table.phase === "chest" && table.chest ? (
             <p className="tv-chest-note" data-testid="tv-chest-note">Party Chest — look at your phone!</p>
           ) : null}
@@ -281,7 +373,6 @@ export function TvScreen({
               {view.animating || room.table.phase === "auction" ? null : <SpaceBubble table={room.table} />}
             </div>
           </div>
-          <p className="tv-foot">Playing on your phone · {SPACES[turnSeat?.pos ?? 0]?.name ?? ""}</p>
         </div>
       )}
       </div>

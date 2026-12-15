@@ -245,9 +245,10 @@ for (const height of [684, 660]) {
   await openRoom(page, { playerId: screenId, name: "TV", code, tv: true });
   const m = await measure(page);
   console.log("6p (TV):", JSON.stringify(m));
-  check("6 players: all six names stack in the bar", m.halves.length === 6, `halves=${m.halves.length}`);
-  check("6 players: six seats stack as 3 rows of pairs", m.whoRows === 3, `rows=${m.whoRows}`);
-  check("6 players: TV player bar untouched (still 116px, roomy rows)", m.standing?.h === 116, `stackH=${m.standing?.h}`);
+  // UI C (2026-12-15): TV left rail is the leaderboard — six cards.
+  const tvCards = await page.evaluate(() => [...document.querySelectorAll(".tv-pcard")].map((el) => el.querySelector("strong")?.textContent));
+  check("6 players: all six names in TV leaderboard rail", tvCards.length === 6, `cards=${tvCards.length} ${tvCards.join(",")}`);
+  check("6 players: TV board present beside rails", !!m.board, JSON.stringify(m.board));
   await page.close();
   // Screenshot at TV width: the TV layout is built for a wide screen, so
   // at 390px its top row overlaps — the 390px measurements above are the

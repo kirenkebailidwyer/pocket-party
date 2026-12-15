@@ -20,6 +20,12 @@ import "@fontsource/outfit/latin-600.css";
 import "@fontsource/outfit/latin-700.css";
 import "@fontsource/outfit/latin-800.css";
 import { GAME_NAME } from "./shared/party.ts";
+import "@fontsource/archivo/latin-500.css";
+import "@fontsource/archivo/latin-700.css";
+import "@fontsource/archivo/latin-800.css";
+import "@fontsource/archivo/latin-900.css";
+import "@fontsource/barlow-condensed/latin-600.css";
+import "@fontsource/barlow-condensed/latin-700.css";
 import "./styles.css";
 import App from "./App.tsx";
 

@@ -1,4 +1,4 @@
-// TV UI C "Two Rails" (2026-12-15): exact mock layout, super-translucent
+// TV UI C "Two Rails" (2026-12-15): exact mock layout, translucent
 // rails, left rail = leaderboard sorted by net worth with FLIP movement.
 // Run: PORT=3000 npm start, then node tests/tv-ui-c-test.mjs
 import { chromium } from "playwright";
@@ -65,7 +65,7 @@ check("720p left rail 23.5% (301px)", Math.abs(m.left.w - 301) <= 2, JSON.string
 check("720p right rail 19.5% (250px)", Math.abs(m.right.w - 250) <= 2, JSON.stringify(m.right));
 check("720p board 662px (92% height)", Math.abs(m.board.w - 662) <= 3 && Math.abs(m.board.h - 662) <= 3, JSON.stringify(m.board));
 check("board between rails, no overlap", m.board.x >= m.left.right - 1 && m.board.right <= m.right.x + 1, JSON.stringify(m));
-check("rails super translucent (alpha <= .25)", /rgba\(20, 48, 31, 0\.22\)/.test(m.leftBg) && /rgba\(13, 36, 23, 0\.22\)/.test(m.rightBg), `${m.leftBg} | ${m.rightBg}`);
+check("rails translucent, readable (alpha .48)", /rgba\(20, 48, 31, 0\.48\)/.test(m.leftBg) && /rgba\(13, 36, 23, 0\.48\)/.test(m.rightBg), `${m.leftBg} | ${m.rightBg}`);
 check("leaderboard sorted by net worth desc", m.cards.length === 2 && m.cards[0].worth >= m.cards[1].worth && m.cards[0].top < m.cards[1].top, JSON.stringify(m.cards));
 check("feed heading exact", m.feedHead === "Latest on the board", m.feedHead);
 check("goal line exact form", /^Round 1 · first to £3,000 net worth$/.test(m.goal ?? ""), m.goal);

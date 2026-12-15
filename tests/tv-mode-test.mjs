@@ -219,7 +219,7 @@ if (process.argv.includes("--ui")) {
   await phone1.locator('[data-testid="controller"]').waitFor({ timeout: 8000 });
   check("phones become controllers when the game starts", await phone1.locator('[data-testid="controller"]').isVisible() && await phone2.locator('[data-testid="controller"]').isVisible());
   check("TV goes to the board with no Roll button", await tv.locator('[data-testid="board"]').isVisible() && (await tv.locator('[data-testid="roll"]').count()) === 0);
-  check("TV shows whose go it is", ((await tv.locator('[data-testid="tv-turn"]').textContent()) ?? "").includes("’s go"));
+  check("TV shows whose go it is", ((await tv.locator('[data-testid="tv-turn"]').textContent()) ?? "").toLowerCase().includes("’s go"));
   await tv.screenshot({ path: `${OUT}/tv-board.png` });
   await phone1.screenshot({ path: `${OUT}/tv-controller.png` });
 
@@ -262,8 +262,8 @@ if (process.argv.includes("--ui")) {
           // so the bought deed tucks to the bottom ~1.6s after the tap,
           // not at once — wait past that before looking for it.
           await sleep(2200);
-          bought = (await page.locator('[data-testid^="mini-deed-"]').count()) > 0;
-          check("buying slides the deed up, then tucks it at the bottom", bought);
+          bought = (await page.locator('[data-testid^="card-stack-"]').count()) > 0;
+          check("buying slides the deed up, then tucks it in a colour stack at the bottom", bought);
           await page.screenshot({ path: `${OUT}/tv-controller-deed.png` });
         } else {
           // Can't afford it: pass, and keep playing.

@@ -2006,7 +2006,7 @@ body[data-tv="1"] .screen .note { width: fit-content; margin-left: auto; margin-
 /* Latest on the board — gold label, rows with the player's initial. */
 .ctrl-feed { flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
 .ctrl-feed-head { font-family: var(--tv-oswald); font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--tv-gold-bright); opacity: 0.85; margin: 8px 0 0; }
-.ctrl-feed-row { display: flex; align-items: center; gap: 9px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 11px; padding: 9px 11px; margin: 0; font-size: 13px; line-height: 1.4; }
+.ctrl-feed-row { display: flex; align-items: center; gap: 9px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 11px; padding: 9px 11px; margin: 0; font-size: 13px; line-height: 1.4; word-spacing: 0.12em; }
 .ctrl-feed-row i { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-family: var(--tv-oswald); font-size: 11px; font-weight: 600; box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.18); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 .ctrl-feed-row b { font-weight: 700; }
 .ctrl-main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; }

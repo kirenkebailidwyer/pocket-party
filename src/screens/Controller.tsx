@@ -480,13 +480,18 @@ function Feed({ table }: { table: SavedRoom["table"] }) {
       {lines.map((line, i) => {
         const seat = table.seats.filter((item) => line.startsWith(item.name)).sort((a, b) => b.name.length - a.name.length)[0] ?? null;
         const name = seat?.name ?? "";
-        const rest = name ? line.slice(name.length) : line;
+        // The space after the bold name is a non-breaking space
+        // rendered between the elements, and .ctrl-feed-row carries
+        // word-spacing: Outfit's own space is only ~2px at 13px, so
+        // the line read as one word ("Kirenbought Grenoble"). Trim
+        // the line's leading space so it isn't doubled.
+        const rest = name ? line.slice(name.length).replace(/^\s+/, "") : line;
         const tokens = rest.split(/(£[\d,]+|\$[\d,]+)/g);
         return (
           <p key={`${i}:${line}`} className="ctrl-feed-row">
             {seat ? <i style={{ background: seat.hue }}>{seat.name.slice(0, 1)}</i> : null}
             <span>
-              {name ? <b>{name}</b> : null}
+              {name ? <><b className="ctrl-feed-name">{name}</b>{"\u00A0"}</> : null}
               {tokens.map((token, j) => (token.startsWith("£") || token.startsWith("$") ? <b key={j}>{token.replace("$", "£")}</b> : <span key={j}>{token}</span>))}
             </span>
           </p>

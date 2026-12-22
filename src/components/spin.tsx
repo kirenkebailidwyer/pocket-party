@@ -10,16 +10,16 @@ import { sfx } from "../feedback";
 // dark outline, translucent so the board scene shows through, with a
 // clear gap between the box and the property tiles all round.
 const WHEEL_ORDER = [4, 5, 6, 1, 2, 3, 0]; // gold top, then alternating red/white
-const SYMBOLS = ["+£350", "£50→", "×2", "🐾", "★", "×2↓", "⌂+"];
-const SHORT = ["CASH", "PAY EACH", "×2 RENT", "WALKIES", "GOLD", "×2 PAID", "FREE BUILD"];
+const SYMBOLS = ["£350", "£50→", "×2", "🐾", "★", "×2↓", "⌂+"];
+const SHORT: string[][] = [["CASH"], ["PAY", "EACH"], ["RENT", "×2"], ["WALKIES"], ["GOLD"], ["RENT", "PAID"], ["FREE", "BUILD"]];
 // Gold section shows the selected prize, not just "GOLD".
-const GOLD_FACE: Record<string, { symbol: string; label: string }> = {
-  rentShield: { symbol: "🛡", label: "RENT SHIELD 5" },
-  cash500: { symbol: "+£500", label: "GOLD CASH" },
-  super: { symbol: "★+250", label: "SUPER EXT." },
-  stealShield: { symbol: "🛡", label: "STEAL SHIELD 5" },
-  cash1000: { symbol: "+£1,000", label: "GOLD CASH" },
-  walkiesCard: { symbol: "🐾", label: "WALKIES CARD" },
+const GOLD_FACE: Record<string, { symbol: string; label: string[] }> = {
+  rentShield: { symbol: "🛡", label: ["RENT", "SHIELD 5"] },
+  cash500: { symbol: "+£500", label: ["GOLD", "CASH"] },
+  super: { symbol: "★+250", label: ["SUPER", "EXT."] },
+  stealShield: { symbol: "🛡", label: ["STEAL", "SHIELD 5"] },
+  cash1000: { symbol: "+£1,000", label: ["GOLD", "CASH"] },
+  walkiesCard: { symbol: "🐾", label: ["WALKIES", "CARD"] },
 };
 const BULBS = 21; // three per section, all the way round the rim
 const ARROW_MS = 1400; // one arrow revolution; bulbs chase in sync
@@ -79,7 +79,7 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
             </p>
             <div className={`spin-reel${stage === "gold" ? " is-revealing" : ""}`} data-testid="spin-reel">
               <div className="spin-reel-window">
-                <span key={stage === "choice" ? cycle : "gold"}>{shownGold.label}</span>
+                <span key={stage === "choice" ? cycle : "gold"} style={shownGold.label.length > 12 ? { fontSize: "clamp(13px,3.9cqw,40px)" } : undefined}>{shownGold.label}</span>
               </div>
               <small>{stage === "choice" ? "top prize" : gold.detail}</small>
             </div>
@@ -109,17 +109,30 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
                 const section = SPIN_SECTIONS[sectionIndex];
                 const a0 = -Math.PI / 2 + (pos - 0.5) * ((2 * Math.PI) / 7);
                 const a1 = -Math.PI / 2 + (pos + 0.5) * ((2 * Math.PI) / 7);
-                const mid = (a0 + a1) / 2;
-                const tx = 100 + 60 * Math.cos(mid);
-                const ty = 100 + 60 * Math.sin(mid);
                 const fill = section.kind === "gold" ? "url(#spin-gold)" : section.kind === "red" ? "url(#spin-red)" : "url(#spin-cream)";
                 const ink = section.kind === "red" ? "#fff6dd" : "#1c1424";
-                const face = section.kind === "gold" ? (GOLD_FACE[gold.id] ?? { symbol: "★", label: "GOLD" }) : null;
+                const face = section.kind === "gold" ? (GOLD_FACE[gold.id] ?? { symbol: "★", label: ["GOLD"] }) : null;
+                const symbol = face ? face.symbol : SYMBOLS[sectionIndex];
+                const lines = face ? face.label : SHORT[sectionIndex];
+                const longSymbol = symbol.length >= 4;
                 return (
                   <g key={section.id} data-testid={section.kind === "gold" ? "gold-section" : undefined} data-gold-prize={section.kind === "gold" ? gold.id : undefined}>
                     <path d={wedge(100, 100, 89, a0, a1)} fill={fill} stroke="#1c1424" strokeWidth="3" strokeLinejoin="round" />
-                    <text x={tx} y={ty - 3} textAnchor="middle" fontSize={face && face.symbol.length > 4 ? "11.5" : "15"} fontWeight="900" fill={ink}>{face ? face.symbol : SYMBOLS[sectionIndex]}</text>
-                    <text x={tx} y={ty + 11} textAnchor="middle" fontSize={face && face.label.length > 9 ? "6.4" : "7.6"} fontWeight="900" letterSpacing="0.4" fill={ink}>{face ? face.label : SHORT[sectionIndex]}</text>
+                    {/* Face drawn at the top, rotated into its wedge:
+                        symbol in a sticker disc/pill near the rim, label
+                        in two short lines nearer the hub. Everything
+                        stays inside its own wedge, sleek and aligned. */}
+                    <g transform={`rotate(${(pos * 360) / 7} 100 100)`}>
+                      {longSymbol ? (
+                        <rect className="spin-face-disc" x="82" y="20" width="36" height="18" rx="9" />
+                      ) : (
+                        <circle className="spin-face-disc" cx="100" cy="29" r="11.5" />
+                      )}
+                      <text className="spin-face-symbol" x="100" y={longSymbol ? 32.6 : 33.6} textAnchor="middle" fontSize={longSymbol ? "10" : "13"} fill="#1c1424">{symbol}</text>
+                      {lines.map((line, li) => (
+                        <text key={line} className="spin-face-label" x="100" y={lines.length === 1 ? 55 : li === 0 ? 50 : 60.5} textAnchor="middle" fontSize="7.4" fill={ink}>{line}</text>
+                      ))}
+                    </g>
                   </g>
                 );
               })}

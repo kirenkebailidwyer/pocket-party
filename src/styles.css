@@ -2550,3 +2550,23 @@ body[data-tv="1"][data-mode="board"] .stage { width: 100%; padding: 0; }
 .ctrl-detail .body{padding:12px;font-weight:800}
 .ctrl-detail .row{display:flex;gap:10px;padding:0 12px 12px}
 .ctrl-detail .row button{flex:1}
+/* TV tile text at mobile proportions (Kiren 2026-12-22): tile text was
+   a fixed 7px on every board, so on the 662px/994px TV board names sat
+   at roughly half/third of their mobile proportion. Mobile board is
+   378px with 7px names (1.85% of board); TV board is 92vh, so names,
+   prices and icons scale at 1.7vh (=1.85% of board; min() caps it
+   when width, not height, limits the board — vh first for the old TV
+   browser). Board and tile sizes unchanged; mobile untouched. */
+.tv-board-slot .cell{font-size:1.7vh;font-size:min(1.06vw,1.7vh);border-width:.49vh;border-width:min(.3vw,.49vh);border-radius:1.7vh;border-radius:min(1.06vw,1.7vh);padding:.24vh;padding:min(.15vw,.24vh)}
+.tv-board-slot .cell.is-city .title,.tv-board-slot .cell .spotname,.tv-board-slot .cell .shopname,.tv-board-slot .cell.is-city .price,.tv-board-slot .cell.is-spot .price{font-size:1.7vh;font-size:min(1.06vw,1.7vh)}
+.tv-board-slot .cell.is-city .price,.tv-board-slot .cell.is-spot .price{padding:.24vh 0;padding:min(.15vw,.24vh) 0}
+.tv-board-slot .cell .price.is-owned{padding:0}
+.tv-board-slot .cell .rent-rect{padding:0 .73vh;padding:0 min(.45vw,.73vh)}
+.tv-board-slot .cell svg{width:4.38vh;height:4.38vh;width:min(2.73vw,4.38vh);height:min(2.73vw,4.38vh)}
+.tv-board-slot .cell img.space-dog{width:5.84vh;height:5.84vh;width:min(3.64vw,5.84vh);height:min(3.64vw,5.84vh)}
+.tv-board-slot .cell .spotname,.tv-board-slot .cell .shopname{padding:.24vh 0 .49vh;padding:min(.15vw,.24vh) 0 min(.3vw,.49vh)}
+/* Cash or Spin wheel labels: symbol in a sticker disc, label split over
+   two short lines so every wedge reads clean with no overlap. */
+.spin-wheel .spin-face-disc{fill:rgba(255,246,221,.92);stroke:#1c1424;stroke-width:2.4}
+.spin-wheel .spin-face-symbol{font-weight:900}
+.spin-wheel .spin-face-label{font-weight:900;letter-spacing:.05em}

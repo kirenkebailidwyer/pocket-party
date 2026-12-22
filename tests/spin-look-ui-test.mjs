@@ -170,7 +170,7 @@ check("non-TV wheel + STOP on phone", await soloPage.locator(".spin-wheel").coun
 
 // Gold section symbol per selected prize (all six) + screenshots
 await tv.setViewportSize({ width: 1280, height: 720 });
-const GOLD_EXPECT = [["rentShield","RENT SHIELD 5"],["cash500","+£500"],["super","SUPER EXT."],["stealShield","STEAL SHIELD 5"],["cash1000","+£1,000"],["walkiesCard","WALKIES CARD"]];
+const GOLD_EXPECT = [["rentShield","SHIELD 5"],["cash500","+£500"],["super","SUPER"],["stealShield","SHIELD 5"],["cash1000","+£1,000"],["walkiesCard","WALKIES"]];
 for (let gi = 0; gi < 6; gi++) {
   mutate = spinStage("wheel", { gold: gi });
   await sleep(1400);

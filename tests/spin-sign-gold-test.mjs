@@ -47,10 +47,10 @@ check("default round10 choice", rollPastGo(game(9)) === "choice");
 {
   const src = readFileSync(new URL("../src/components/spin.tsx", import.meta.url), "utf8");
   for (const [id, sym, label] of [
-    ["rentShield", "🛡", "RENT SHIELD 5"], ["cash500", "+£500", "GOLD CASH"],
-    ["super", "★+250", "SUPER EXT."], ["stealShield", "🛡", "STEAL SHIELD 5"],
-    ["cash1000", "+£1,000", "GOLD CASH"], ["walkiesCard", "🐾", "WALKIES CARD"],
-  ]) check(`gold face ${id}`, src.includes(`${id}: { symbol: "${sym}", label: "${label}" }`));
+    ["rentShield", "🛡", '["RENT", "SHIELD 5"]'], ["cash500", "+£500", '["GOLD", "CASH"]'],
+    ["super", "★+250", '["SUPER", "EXT."]'], ["stealShield", "🛡", '["STEAL", "SHIELD 5"]'],
+    ["cash1000", "+£1,000", '["GOLD", "CASH"]'], ["walkiesCard", "🐾", '["WALKIES", "CARD"]'],
+  ]) check(`gold face ${id}`, src.includes(`${id}: { symbol: "${sym}", label: ${label} }`));
   check("gold section testid + prize attr", src.includes('data-testid={section.kind === "gold" ? "gold-section"') && src.includes("data-gold-prize"));
 }
 // Sign coverage: baked MONOPARTY red bbox 15.43-85.06 x 16.48-28.83.

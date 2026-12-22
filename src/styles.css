@@ -1164,31 +1164,25 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
 .cell .fit8 { font-size: .76em; letter-spacing: -.015em; }
 .cell svg { width: 18px; height: 18px; flex: none; }
 .cell img.space-dog { width: 24px; height: 24px; object-fit: contain; flex: none; }
-/* Postcard shop square: the shop symbol on a square of the shop's own
- * colour (or the owner's colour once bought); the name sits below it. */
-.cell .icon { flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.cell .sqchip { width: 2.55em; height: 2.55em; border-radius: .55em; display: grid; place-items: center; }
-.cell .sqchip svg { width: 55%; height: 55%; max-width: none; max-height: none; }
-.cell.is-spot.shop-owned .sqchip { width: 2.05em; height: 2.05em; }
-.cell .ownrent { flex: none; padding-bottom: .25em; font-size: 7px; font-weight: 900; }
-.cell.is-city { justify-content: flex-start; padding: 0; background: #fff6dd; }
-/* Postcard price band: the set colour fills the band on top with the
- * price in white inside it. */
+/* Screenshot tile style (Kiren 2026-12-22, restored from the
+ * pre-Postcard board): city tiles have a pale tint of the set colour
+ * across the top with the price in dark text, and the set colour
+ * filling the body below with the name in white capitals. Shops are
+ * cream tiles with the shop icon in its own colour and the name in
+ * dark text underneath. */
+.cell.is-city { justify-content: flex-start; padding: 0; background: var(--group); }
 .cell.is-city .price {
   width: 100%;
-  flex: 0 0 36%;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--group);
-  color: #fff;
-  font-size: 1.05em;
+  background: var(--group-pale);
+  color: #1c1424;
+  font-size: 7px;
   font-weight: 800;
-  letter-spacing: .02em;
   text-align: center;
-  padding: 2px 0;
-  border-bottom: .24em solid rgba(28, 20, 36, .30);
-  text-shadow: 0 1px 1px rgba(28, 20, 36, .25);
+  padding: 1px 0;
 }
 /* Tax price strip on spot tiles. */
 .cell.is-spot .price {
@@ -1201,6 +1195,11 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   text-align: center;
   padding: 1px 0;
 }
+/* Owned shop: gold rent rectangle in a strip across the top of the
+ * cream tile; icon and name stay as they are below it. */
+.cell.is-spot .price.shop-price { background: transparent; padding: 0; }
+.cell.is-spot.shop-owned { justify-content: flex-start; padding: 0; }
+.cell.is-spot.shop-owned svg { flex: 0 1 auto; min-height: 0; margin-top: auto; }
 /* Tax tile (Kiren 2026-12-15): price strip + icon + name are taller
  * than the tile's inner height at phone size, and the cell's
  * bottom-aligned, overflow-hidden layout pushed the excess out of
@@ -1210,18 +1209,18 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
  * bigger TV board everything fits, so nothing shrinks there. */
 .cell.is-tax { justify-content: flex-start; }
 .cell.is-tax svg { flex: 0 1 auto; min-height: 0; }
-/* Owned city (Kiren 2026-12-15): the price bar keeps its set colour
- * and only a rectangle in the owner's colour sits around the number —
- * the full thickness of the bar, no wider than the rent needs. The
- * number is the current rent (dark text if the owner is yellow, white
- * otherwise, set inline). No padding on the owned bar, so the
- * rectangle stretches the bar's full height. */
-.cell.is-city .price.is-owned { padding: 0; }
-.cell.is-city .rent-rect {
+/* Owned property/shop (Kiren 2026-12-22): the current rent sits in a
+ * GOLD rectangle — the game's gold, dark text — the full thickness
+ * of the top bar, no wider than the rent needs. No padding on the
+ * owned bar, so the rectangle stretches the bar's full height. */
+.cell .price.is-owned { padding: 0; }
+.cell .rent-rect {
   align-self: stretch;
   display: flex;
   align-items: center;
   padding: 0 3px;
+  background: var(--gold);
+  color: #1c1424;
 }
 .cell.is-city .title {
   flex: 1;
@@ -1231,17 +1230,16 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   align-items: center;
   justify-content: center;
   padding: 1px;
-  color: #1c1424;
+  color: #fff;
   font-family: var(--body);
   font-size: 7px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.05;
   text-align: center;
   text-transform: uppercase;
 }
-/* Spot names (Party Chest, Fortune, Tax, shops…): dark ink under the icon. */
-.cell .spotname,
-.cell .namebelow {
+/* Spot names (Party Chest, Fortune, Tax…): dark ink under the icon. */
+.cell .spotname {
   flex: none;
   width: 100%;
   display: flex;
@@ -1256,6 +1254,22 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   line-height: 1.05;
   text-align: center;
   text-transform: uppercase;
+}
+/* Shop names keep their title case (Tesco, Aldi, Waitrose, M&S). */
+.cell .shopname {
+  flex: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 0 2px;
+  color: #1c1424;
+  font-family: var(--body);
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
 }
 .tokens { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 3; pointer-events: none; }
 .token {

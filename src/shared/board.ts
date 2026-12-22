@@ -93,6 +93,21 @@ export const GROUP_BAND: Record<Group, string> = {
   red: "#ef3f36",
 };
 
+/** Pale tint of each set colour for the top price bar on city tiles
+ *  (screenshot style, Kiren 2026-12-22): exactly color-mix(in srgb,
+ *  GROUP_INK 38%, white), precomputed because older TV browsers have
+ *  no color-mix support. */
+export const GROUP_PALE: Record<Group, string> = {
+  green: "#aadec0",
+  sky: "#a8d4ef",
+  pink: "#f6b8cf",
+  orange: "#f9cca5",
+  teal: "#a3dad8",
+  brown: "#e1c6b1",
+  purple: "#d3bcef",
+  red: "#f3b1b1",
+};
+
 /** Each shop's OWN colour — the exact fills of the little shop icons in
  *  the game: Aldi yellow, Tesco blue, Waitrose green, M&S dark green.
  *  `ink` is what stays readable on top of that colour. */

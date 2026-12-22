@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { MutableRefObject } from "react";
 import { ApiError, actTable, leaveRoom, pollTable, roomLink, shareOut, submitChestScore } from "../api.ts";
-import { ShopGlyph, SpaceIcon } from "../components/board-art.tsx";
+import { SpaceIcon } from "../components/board-art.tsx";
 import { Cash, CashLine } from "../components/cash.tsx";
 import { MotionGate, MusicButton, MuteButton } from "../components/ui.tsx";
 import { buzz, press, sfx } from "../feedback.ts";
@@ -12,10 +12,9 @@ import {
   CHEST_PRIZE_HOLD_MS,
   CHEST_SPIN_MS,
   COUNTER_COLORS,
-  GROUP_BAND,
   GROUP_INK,
+  GROUP_PALE,
   REACTIONS,
-  SHOP_COLORS,
   SPACES,
   TURN_MS,
   buildChoices,
@@ -2135,40 +2134,44 @@ export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: Save
         const riders = seats.filter((seat) => !seat.out && seat.id !== flyingId && (positions[seat.id] ?? seat.pos) === index);
         const face = faceOf(room.table, index);
         const isShop = item.kind === "public";
-        const shop = isShop ? SHOP_COLORS[item.name] ?? { c: "#1c1424", ink: "#ffffff" } : null;
-        // Owned shop, the chosen Postcard style: the square itself turns
-        // the owner's colour and the real rent sits under the name.
-        const shopSquare = shop && owner ? { background: owner.hue, color: owner.hue === "#f5c400" ? "#1c1424" : "#fff" } : shop ? { background: shop.c, color: shop.ink } : null;
         return (
           <button
             key={item.name + index}
             type="button"
             className={`${item.kind === "city" ? "cell is-city" : "cell is-spot"}${face.kind === "tax" ? " is-tax" : ""}${isShop && owner ? " shop-owned" : ""}${pulse.has(index) ? " is-pulse" : ""}`}
             data-testid={`space-${index}`}
-            style={{ gridColumn: slot.column, gridRow: slot.row, ["--group" as string]: item.kind === "city" ? GROUP_BAND[item.group] : undefined }}
+            style={{ gridColumn: slot.column, gridRow: slot.row, ["--group" as string]: item.kind === "city" ? GROUP_INK[item.group] : undefined, ["--group-pale" as string]: item.kind === "city" ? GROUP_PALE[item.group] : undefined }}
             onClick={() => { press(); onPick(index); }}
           >
             {face.kind === "tax" ? <span className="price"><Cash value={room.table.tax} /></span> : null}
             {item.kind === "city" ? (
               <>
-                {/* Owned city (Kiren 2026-12-15): the bar keeps its set
-                    colour; only a rectangle in the owner's colour, the
-                    full thickness of the bar, sits around the number,
-                    and the number is the current rent. */}
+                {/* Screenshot style (Kiren 2026-12-22): pale tint of the
+                    set colour on top with the price in dark text, set
+                    colour filling the body below. Owned: the current
+                    rent sits in a GOLD rectangle, the full thickness
+                    of the top bar. */}
                 {owner ? (
                   <span className="price is-owned">
-                    <span className="rent-rect" style={{ background: owner.hue, color: owner.hue === "#f5c400" ? "#1c1424" : "#fff" }}><Cash value={rentAmount(room.table, index)} /></span>
+                    <span className="rent-rect"><Cash value={rentAmount(room.table, index)} /></span>
                   </span>
                 ) : (
                   <span className="price"><Cash value={item.price} /></span>
                 )}
                 <TileName name={item.name} className="title" />
               </>
-            ) : face.kind === "gone" ? null : isShop && shop && shopSquare ? (
+            ) : face.kind === "gone" ? null : isShop ? (
               <>
-                <span className="icon"><span className="sqchip" style={shopSquare}><ShopGlyph /></span></span>
-                <TileName name={face.name} className="namebelow" />
-                {owner ? <span className="ownrent" style={{ color: owner.hue }}><Cash value={rentAmount(room.table, index)} /></span> : null}
+                {/* Shops as in the screenshot: cream tile, shop icon in
+                    its own colour, name in dark text underneath. Owned:
+                    gold rent rectangle in a strip across the top. */}
+                {owner ? (
+                  <span className="price shop-price is-owned">
+                    <span className="rent-rect"><Cash value={rentAmount(room.table, index)} /></span>
+                  </span>
+                ) : null}
+                <SpaceIcon kind={face.kind} name={face.name} />
+                <TileName name={face.name} className="shopname" />
               </>
             ) : (
               <>

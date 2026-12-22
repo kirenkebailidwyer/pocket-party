@@ -23,6 +23,8 @@ import {
   faceOf,
   fortuneTitle,
   saleValue,
+  spaceBand,
+  spinChoices,
   netWorth,
   ownsSet,
   rentAmount,
@@ -44,6 +46,7 @@ import { ACTIVE_IDS, GAMES, type GameId } from "../shared/party.ts";
 import { loadQuizSeen, loadSeen } from "../shared/quiz.ts";
 import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
 import { ControllerScreen } from "./Controller.tsx";
+import { SpinCentre, effectChips } from "../components/spin.tsx";
 import { EndFlow } from "./GameHub.tsx";
 
 const BoardDie = DICE_3D
@@ -409,8 +412,9 @@ export function TableScreen({
             ) : (
               <div className={view.resetting ? "track board-reset" : "track"} data-testid="board">
                 {!view.animating && room.table.phase === "auction" && room.table.auction ? <AuctionWindow room={room} /> : null}
+                {!view.animating && room.table.phase === "spin" && room.table.spin ? <SpinCentre table={room.table} /> : null}
                 {swapAnim ? <SwapAnim left={swapAnim.left} right={swapAnim.right} /> : null}
-                {room.table.phase === "auction" || (DICE_3D && view.toss) ? null : room.table.settings.twoDice ? (
+                {room.table.phase === "auction" || room.table.phase === "spin" || (DICE_3D && view.toss) ? null : room.table.settings.twoDice ? (
                   <div className="dice-pair" data-testid="dice-pair">
                     <Die face={view.dieFace} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} />
                     <Die face={view.dieFace2} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} testId="die-2" />
@@ -428,13 +432,17 @@ export function TableScreen({
                     />
                   </Suspense>
                 ) : null}
-                {view.animating || room.table.phase === "auction" ? null : <BankBubble table={table} />}
+                {view.animating || room.table.phase === "auction" || room.table.phase === "spin" ? null : <BankBubble table={table} />}
                 <Tiles
                   room={{ ...room, table }}
                   positions={view.positions}
                   flyingId={view.fly?.seatId ?? null}
-                  pulse={new Set(view.animating ? [] : room.table.phase === "card" ? cardTargets(room.table) : room.table.phase === "auction" && room.table.auction ? auctionPulse(room.table) : me ? buildChoices(room.table, me.id) : [])}
+                  pulse={new Set(view.animating ? [] : room.table.phase === "card" ? cardTargets(room.table) : room.table.phase === "spin" && room.table.spin?.stage === "pick" && room.table.spin.pickKind && me && room.table.spin.seatId === me.id ? spinChoices(room.table, me, room.table.spin.pickKind) : room.table.phase === "auction" && room.table.auction ? auctionPulse(room.table) : me ? buildChoices(room.table, me.id) : [])}
                   onPick={(index) => {
+                    if (room.table.phase === "spin" && room.table.spin?.stage === "pick" && me && room.table.spin.seatId === me.id) {
+                      void send({ type: "spinPick", space: index });
+                      return;
+                    }
                     const auction = room.table.auction;
                     if (room.table.phase === "card" && me && cardTargets(room.table).includes(index) && canAct(room.table, me.id)) {
                       void send({ type: "cardPick", space: index });
@@ -465,7 +473,7 @@ export function TableScreen({
                   }}
                 />
                 {view.fly ? <FlyToken fly={view.fly} /> : null}
-                {view.animating || room.table.phase === "auction" ? null : <SpaceBubble table={table} />}
+                {view.animating || room.table.phase === "auction" || room.table.phase === "spin" ? null : <SpaceBubble table={table} />}
                 {view.animating || cardHold || room.table.phase === "auction" ? null : (
                   <FloatCard
                     room={{ ...room, table }}
@@ -485,7 +493,26 @@ export function TableScreen({
             )}
           </div>
           <div className="roll-dock">
-            {room.table.phase === "auction" && room.table.auction ? (
+            {room.table.phase === "spin" && room.table.spin && me && room.table.spin.seatId === me.id && !view.animating ? (
+              room.table.spin.stage === "choice" ? (
+                <div className="spin-buttons">
+                  <button type="button" className="spin-btn-spin" data-testid="spin-spin" disabled={busy} onClick={() => { press(); void send({ type: "spinSpin" }); }}>SPIN</button>
+                  <button type="button" className="spin-btn-cash" data-testid="spin-cash" disabled={busy} onClick={() => { press(); void send({ type: "spinCash" }); }}>CASH £200</button>
+                </div>
+              ) : room.table.spin.stage === "wheel" ? (
+                <div className="spin-buttons">
+                  <button type="button" className="spin-btn-stop" data-testid="spin-stop" disabled={busy} onClick={() => { press(); void send({ type: "spinStop" }); }}>STOP</button>
+                </div>
+              ) : room.table.spin.stage === "pick" && room.table.spin.pickKind ? (
+                <div className="spin-buttons spin-pick-list">
+                  {spinChoices(room.table, me, room.table.spin.pickKind).map((index) => (
+                    <button key={index} type="button" style={{ background: spaceBand(SPACES[index]), color: "#fff" }} disabled={busy} onClick={() => { press(); void send({ type: "spinPick", space: index }); }}>{SPACES[index].name}</button>
+                  ))}
+                </div>
+              ) : (
+                <button type="button" className="primary" disabled aria-hidden="true" tabIndex={-1} style={{ visibility: "hidden" }}>Roll</button>
+              )
+            ) : room.table.phase === "auction" && room.table.auction ? (
               <AuctionDock room={room} me={me?.id ?? ""} busy={busy} onSend={(command) => void send(command)} />
             ) : me && room.table.settings.god !== true && room.table.phase === "turn" && !view.animating && me.jail === 0 && canAct(room.table, me.id) && Date.now() >= speakUntil ? (
               <button type="button" className={room.table.held ? "primary roll-again is-pulse" : "primary is-pulse"} data-testid="roll" disabled={busy} onClick={() => { press(); void send(DICE_3D ? { type: "roll", flick: randomFlick() } : { type: "roll" }); }}>{room.table.held ? "Roll again" : "Roll"}</button>
@@ -678,6 +705,7 @@ export function Standing({ room, activeId = "", now = 0, timer = null, pickIds =
         <span className="money" data-testid={`cash-${seat.id}`}><Cash value={hold && prev.current?.[seat.id] != null ? prev.current[seat.id] : seat.cash} /></span>
         <span className="worth" data-testid={`worth-${seat.id}`}><Cash value={netWorth(room.table, seat)} /></span>
         {pop ? <em key={pop.key} className={pop.amount > 0 ? "pop up" : "pop down"} data-testid="cash-pop">{pop.amount > 0 ? "+" : ""}<Cash value={pop.amount} /></em> : null}
+        {effectChips(room.table, seat.id).length ? <span className="effect-chips">{effectChips(room.table, seat.id).map((chip) => <span key={chip}>{chip}</span>)}</span> : null}
         {saying ? <span key={saying.at} className="say" data-testid="react-bubble">{saying.text}</span> : null}
       </span>
     );
@@ -954,6 +982,7 @@ export function Lobby({
       chestGames: settings.chestGames ?? [...ACTIVE_IDS],
       chat: settings.chat !== false,
       twoDice: settings.twoDice ?? false,
+      spinCash: settings.spinCash !== false,
       ...patch,
     });
   };
@@ -1088,6 +1117,11 @@ export function Lobby({
           <div className="chips">
             <button type="button" className={settings.chat !== false ? "chip is-on" : "chip"} data-testid="chat-on" onClick={() => save({ chat: true })}>On</button>
             <button type="button" className={settings.chat === false ? "chip is-on" : "chip"} data-testid="chat-off" onClick={() => save({ chat: false })}>Off</button>
+          </div>
+          <p>Spin or Cash</p>
+          <div className="chips">
+            <button type="button" className={settings.spinCash !== false ? "chip is-on" : "chip"} data-testid="spin-cash-on" onClick={() => save({ spinCash: true })}>On</button>
+            <button type="button" className={settings.spinCash === false ? "chip is-on" : "chip"} data-testid="spin-cash-off" onClick={() => save({ spinCash: false })}>Off</button>
           </div>
           <p>Two dice</p>
           <div className="chips">
@@ -1748,6 +1782,8 @@ const SOLD_BOX = {
 
 function announcerFor(line: string, table: Table): { src: string; sold?: { color: string; box: { x: number; y: number; w: number; h: number } } } | null {
   const file = (name: string) => `/announcer/${name}.webp`;
+  if (line.startsWith("Spin or Cash:")) return null; // spin overlay shows the sticker
+  if (line.includes("super extension")) return { src: file("01") };
   if (line.includes("built a house on ")) {
     const name = line.slice(line.indexOf("built a house on ") + "built a house on ".length).split(" — ")[0] ?? "";
     const index = SPACES.findIndex((space) => space.name === name);
@@ -1887,7 +1923,7 @@ function ShopBuy({ pick, busy, onSend }: { pick: number | null; busy: boolean; o
   }
   return (
     <div className="deal" data-testid="shop-confirm">
-      <header style={{ background: priced.kind === "city" ? GROUP_INK[priced.group] : "#1c1424" }}>{priced.name}</header>
+      <header style={{ background: spaceBand(priced) }}>{priced.name}</header>
       <p className="deal-cost">Buy for <b><Cash value={priced.price} /></b></p>
       <div className="deal-actions">
         <button type="button" className="btn-pass" data-testid="card-pass" disabled={busy} onClick={() => { press(); onSend({ type: "cardPass" }); }}>Pass</button>
@@ -1928,7 +1964,7 @@ function Deal({
   const sellConfirmPrice = sell;
   return (
     <div className="deal" data-testid="space-detail">
-      <header style={{ background: space.kind === "city" ? GROUP_INK[space.group] : "#1c1424" }}>{space.name}</header>
+      <header style={{ background: spaceBand(space) }}>{space.name}</header>
       <div className="deal-cols">
         <p><small>Price</small><b><Cash value={space.price} /></b></p>
         <p><small>Rent</small><b><Cash value={rent} /></b></p>
@@ -2009,7 +2045,7 @@ function AuctionCard({ index, testid }: { index: number | null; testid: string }
   }
   const space = SPACES[index];
   if (!space || (space.kind !== "city" && space.kind !== "public")) return null;
-  const color = space.kind === "city" ? GROUP_INK[space.group] : "#1c1424";
+  const color = spaceBand(space);
   return (
     <div className="auction-card" data-testid={testid}>
       <header style={{ background: color }}>{space.name}</header>

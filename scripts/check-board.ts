@@ -122,6 +122,9 @@ const loop = table();
 loop.seats[0]!.pos = 30;
 apply(loop, "a", { type: "roll" }, now, () => 1 / 6);
 assert.equal(loop.seats[0]?.pos, 0);
+assert.equal(loop.phase, "spin"); // Go pause: lands on Go before collecting
+assert.equal(loop.seats[0]?.cash, 1000);
+tick(loop, now + 4000, []);
 assert.equal(loop.seats[0]?.cash, 1200);
 
 const six = table();
@@ -227,6 +230,7 @@ goal.settings.goal = 3000;
 goal.seats[0]!.cash = 2800;
 goal.seats[0]!.pos = 30;
 apply(goal, "a", { type: "roll" }, now, () => 1 / 6);
+tick(goal, now + 4000, []); // Go pause collects, then goal ends it
 assert.equal(goal.phase, "over");
 assert.equal(goal.winnerId, "a");
 

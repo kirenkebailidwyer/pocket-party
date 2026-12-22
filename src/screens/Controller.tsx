@@ -11,7 +11,6 @@ import { Cash, CashLine } from "../components/cash.tsx";
 import { press } from "../feedback.ts";
 import type { MotionChoice, MotionSample } from "../motion.ts";
 import {
-  GROUP_INK,
   PUBLIC_RENT,
   SPACES,
   TURN_MS,
@@ -19,8 +18,10 @@ import {
   cardTargets,
   netWorth,
   ownsSet,
-  propertyCount,
   saleValue,
+  spaceBand,
+  spinChoices,
+  tradeableCount,
   type Command,
   type Lot,
   type SavedRoom,
@@ -30,23 +31,11 @@ import {
 import { loadQuizSeen, loadSeen } from "../shared/quiz.ts";
 import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
 import { ChatBar, ChestPlay, Die, ScoreReveal, canAct, useBoardView } from "./Table.tsx";
+import { effectChips } from "../components/spin.tsx";
 
-// Deed band colours, exactly as mocked: Monopoly-style colours per
-// property (London and Radlett are dark blue, like Mayfair and Park Lane).
-// Anything the mock-up didn't draw falls back to the board's group colour,
-// and publics fall back to the mock-up's gold.
-const DEED_BAND: Record<string, string> = {
-  Tokyo: "#c1272d",
-  Paris: "#1e7a46",
-  "Hong Kong": "#e07b24",
-  London: "#20386e",
-  Radlett: "#20386e",
-  "M&S": "#d9a514",
-};
+// Card colours match the board exactly: one shared source (spaceBand).
 function deedBand(space: Space): string {
-  if (DEED_BAND[space.name]) return DEED_BAND[space.name];
-  if (space.kind === "city") return GROUP_INK[space.group];
-  return "#d9a514";
+  return spaceBand(space);
 }
 
 type Priced = Extract<Space, { kind: "city" | "public" }>;
@@ -171,7 +160,7 @@ export function ControllerScreen({
 
   return (
     <ControllerBody
-      room={{ ...room, table }}
+      room={{ ...room, table: room.table.phase === "spin" ? room.table : table }}
       me={me}
       playerId={playerId}
       code={code}
@@ -330,6 +319,7 @@ function ControllerBody({
         {clock ? <span className="ctrl-clock">{clock}</span> : null}
       </p>
 
+      {effectChips(table, me.id).length ? <p className="effect-chips">{effectChips(table, me.id).map((chip) => <span key={chip}>{chip}</span>)}</p> : null}
       {error ? <p className="error"><CashLine text={error} /></p> : null}
 
       <div className="ctrl-main">
@@ -362,6 +352,36 @@ function ControllerBody({
             {table.chest?.prize ? <p data-testid="chest-prize">Prize: <Cash value={table.chest.prize} /></p> : null}
             <ScoreReveal table={table} />
             <button type="button" className="ctrl-gold-btn" data-testid="chest-next" disabled={busy} onClick={() => { press(); onSend({ type: "chestNext" }); }}>Back to the board</button>
+          </div>
+        ) : room.table.phase === "spin" && room.table.spin ? (
+          <div className="ctrl-auction" data-testid="spin-panel">
+            <p className="eyebrow">Spin or Cash — look at the TV</p>
+            {room.table.spin?.seatId !== me.id ? (
+              <p className="ctrl-note">{table.seats.find((seat) => seat.id === room.table.spin?.seatId)?.name ?? "Someone"} is on Go… watch the TV.</p>
+            ) : room.table.spin?.stage === "choice" ? (
+              <div className="stacked">
+                <button type="button" className="spin-btn-spin" data-testid="spin-spin" disabled={busy} onClick={() => { press(); onSend({ type: "spinSpin" }); }}>SPIN</button>
+                <button type="button" className="spin-btn-cash" data-testid="spin-cash" disabled={busy} onClick={() => { press(); onSend({ type: "spinCash" }); }}>CASH £200</button>
+              </div>
+            ) : room.table.spin?.stage === "wheel" ? (
+              <div className="stacked">
+                <button type="button" className="spin-btn-stop" data-testid="spin-stop" disabled={busy} onClick={() => { press(); onSend({ type: "spinStop" }); }}>STOP</button>
+              </div>
+            ) : room.table.spin?.stage === "pick" && room.table.spin.pickKind ? (
+              <>
+                <h3>Choose a property</h3>
+                <div className="spin-pick-list">
+                  {spinChoices(room.table, me, room.table.spin.pickKind).map((index) => (
+                    <button key={index} type="button" className="ctrl-prop-row" data-testid={`spin-pick-${index}`} disabled={busy} onClick={() => { press(); onSend({ type: "spinPick", space: index }); }}>
+                      <span><span className="ctrl-pick-band" style={{ background: deedBand(SPACES[index]), display: "inline-block", width: 14, height: 14, marginRight: 8 }} />{SPACES[index].name}</span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="ctrl-note">{room.table.spin?.message} Look at the TV.</p>
+            )}
+            {room.table.spin?.stage === "result" ? <p className="ctrl-note" data-testid="spin-result-note">{room.table.spin.message}</p> : null}
           </div>
         ) : table.phase === "auction" && table.auction ? (
           <AuctionPanel room={room} me={me} busy={busy} onSend={onSend} onViewDeed={(index) => { press(); setSheet({ kind: "view", index }); }} />
@@ -583,6 +603,7 @@ function DeedSheet({
             {priced.kind === "city" ? (
               <p className="ctrl-deed-costs">Each building costs <b><Cash value={priced.build} /></b>{buildings > 0 ? <> · {buildings} built</> : null}</p>
             ) : null}
+            {(table.lots[index]?.super ?? 0) > 0 ? <p className="ctrl-deed-costs">★ Super extension <b>+£250 rent</b></p> : null}
             <p className="ctrl-deed-costs">Mortgage value <b><Cash value={Math.floor(priced.price / 2)} /></b></p>
             <p className="ctrl-deed-fine">Owning the full set raises the rent. Rent is charged when another player lands here.</p>
           </div>
@@ -620,10 +641,10 @@ function DeedSheet({
   );
 }
 
-// The auction on the lander's phone: their cards with prices and Pass,
-// then the other players' cards grouped under each name, then Player B's
-// Accept/Decline. (In TV Mode the lander picks both sides, like a forced
-// auction, and the partner decides the swap.)
+// TV auction, Kiren's simple flow: Auction/Pass stacked, pick your own
+// card from the colour stacks, player list (left-rail card look, dots +
+// count), colour box, property, detail card Pass/Confirm, then the other
+// player gets Pass/Confirm.
 function AuctionPanel({
   room,
   me,
@@ -639,6 +660,10 @@ function AuctionPanel({
 }) {
   const table = room.table;
   const auction = table.auction;
+  const [personId, setPersonId] = useState<string | null>(null);
+  const [colour, setColour] = useState<string | null>(null);
+  const [detail, setDetail] = useState<number | null>(null);
+  const [openStack, setOpenStack] = useState<string | null>(null);
   if (!auction) return null;
   const lander = table.seats.find((seat) => seat.id === auction.landerId);
   const partner = auction.partnerId ? table.seats.find((seat) => seat.id === auction.partnerId) : null;
@@ -646,56 +671,71 @@ function AuctionPanel({
     (item): item is { space: Priced; index: number; lot: Lot } =>
       item.lot?.owner === seatId && (item.space.kind === "city" || item.space.kind === "public"),
   );
-  const rivals = table.seats.filter((seat) => seat.id !== auction.landerId && !seat.out && seat.jail <= 0 && propertyCount(table, seat.id) > 0);
+  const rivals = table.seats.filter((seat) => seat.id !== auction.landerId && !seat.out);
   const iAmLander = auction.landerId === me.id;
   const iAmPartner = auction.partnerId === me.id;
-  const pickRow = (item: { space: Space; index: number; lot: { owner: string | null; buildings: number } | undefined }, selected: boolean, onPick: () => void) => (
-    <button
-      key={item.index}
-      type="button"
-      className={`ctrl-pick-row${selected ? " is-pick" : ""}`}
-      data-testid={`auction-pick-${item.index}`}
-      onClick={() => { press(); onPick(); }}
-    >
-      <span className="ctrl-pick-band" style={{ background: deedBand(item.space) }} />
-      <span className="ctrl-pick-name">{item.space.name}</span>
-      {item.lot && item.lot.buildings > 0 ? <span className="ctrl-pick-builds">{item.lot.buildings}▲</span> : null}
-      <span className="ctrl-pick-price"><Cash value={item.space.kind === "city" || item.space.kind === "public" ? item.space.price : 0} /></span>
-    </button>
-  );
+  const groupKey = (space: Priced) => (space.kind === "city" ? space.group : "shops");
+  const groupLabel = (key: string) => (key === "shops" ? "Shops" : `${key[0].toUpperCase()}${key.slice(1)} set`);
+  const propRow = (item: { space: Priced; index: number; lot: Lot }, ownerId: string, onPick: () => void) => {
+    const fullSet = ownsSet(table, ownerId, item.index);
+    return (
+      <button
+        key={item.index}
+        type="button"
+        className={`ctrl-prop-row${fullSet ? " is-greyed" : ""}`}
+        data-testid={`auction-pick-${item.index}`}
+        disabled={busy || fullSet}
+        onClick={() => { press(); onPick(); }}
+      >
+        <span>
+          <span className="ctrl-pick-band" style={{ background: deedBand(item.space), display: "inline-block", width: 14, height: 14, marginRight: 8 }} />
+          {item.space.name}{item.lot.buildings > 0 ? ` ${item.lot.buildings}▲` : ""}
+          {fullSet ? <small>Complete set — can't trade</small> : null}
+        </span>
+        <span><Cash value={item.space.price} /></span>
+      </button>
+    );
+  };
 
-  if (auction.step === "who") {
-    if (!iAmLander) return <div className="ctrl-note">{lander?.name ?? "Someone"} is choosing who to trade with…</div>;
+  if (auction.step === "offer") {
+    if (!iAmLander) return <div className="ctrl-note" data-testid="auction-panel">{lander?.name ?? "Someone"} landed on Auction…</div>;
+    const canAuction = tradeableCount(table, me.id) > 0;
     return (
       <div className="ctrl-auction" data-testid="auction-panel">
         <p className="eyebrow">Auction</p>
-        <h2>Trade with who?</h2>
-        <div className="ctrl-pick-list">
-          {rivals.map((seat) => (
-            <button key={seat.id} type="button" className="ctrl-pick-row" data-testid={`auction-who-${seat.id}`} onClick={() => { press(); onSend({ type: "auctionWho", playerId: seat.id }); }}>
-              <span className="ctrl-pick-band" style={{ background: seat.hue }} />
-              <span className="ctrl-pick-name">{seat.name}</span>
-              <span className="ctrl-pick-price">{propertyCount(table, seat.id)} owned</span>
-            </button>
-          ))}
+        <h3>{canAuction ? "Swap a property?" : "Nothing to auction — your properties are in complete sets, or you own none yet."}</h3>
+        <div className="stacked">
+          {canAuction ? <button type="button" className="is-auction" data-testid="auction-start" disabled={busy} onClick={() => { press(); onSend({ type: "auctionStart" }); }}>Auction</button> : null}
+          <button type="button" className="is-pass" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
         </div>
-        <button type="button" className="ctrl-ghost-btn" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
       </div>
     );
   }
 
   if (auction.step === "lander") {
-    if (!iAmLander) return <div className="ctrl-note">{lander?.name ?? "Someone"} is choosing a property to put up…</div>;
+    if (!iAmLander) return <div className="ctrl-note" data-testid="auction-panel">{lander?.name ?? "Someone"} is choosing a property to put up…</div>;
     const mine = ownedBy(me.id);
+    const stacks = [...new Set(mine.map((item) => groupKey(item.space)))];
     return (
       <div className="ctrl-auction" data-testid="auction-panel">
         <p className="eyebrow">Auction</p>
-        <h2>Put one up</h2>
-        <p className="ctrl-note">Tap one of your properties, then confirm.</p>
-        <div className="ctrl-pick-list">
-          {mine.map((item) => pickRow(item, auction.pick === item.index, () => onSend({ type: "auctionSelect", space: item.index })))}
+        <h3>Pick your card</h3>
+        <div className="spin-pick-list">
+          {stacks.map((key) => {
+            const items = mine.filter((item) => groupKey(item.space) === key);
+            const open = openStack === key || stacks.length === 1;
+            return (
+              <div key={key} className="ctrl-colour-box">
+                <button type="button" style={{ background: deedBand(items[0].space) }} data-testid={`auction-stack-${key}`} onClick={() => { press(); setOpenStack(open && stacks.length > 1 ? null : key); }}>
+                  <span>{groupLabel(key)}</span><span>{items.length} {open ? "▾" : "▸"}</span>
+                </button>
+                {open ? items.map((item) => propRow(item, me.id, () => onSend({ type: "auctionSelect", space: item.index }))) : null}
+              </div>
+            );
+          })}
         </div>
         <div className="ctrl-sheet-btns">
+          <button type="button" className="ctrl-ghost-btn" data-testid="auction-back" disabled={busy} onClick={() => { press(); onSend({ type: "auctionBack" }); }}>Back</button>
           <button type="button" className="ctrl-ghost-btn" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
           <button type="button" className="ctrl-gold-btn" data-testid="auction-confirm" disabled={busy || auction.pick == null} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm</button>
         </div>
@@ -703,41 +743,86 @@ function AuctionPanel({
     );
   }
 
-  if (auction.step === "partner") {
-    // Forced-style: the lander picks a rival's property (which sets the
-    // partner). In a normal auction the partner picks their own.
-    const picking = auction.forced === true ? iAmLander : iAmPartner;
-    if (!picking) {
-      return <div className="ctrl-note">{auction.forced === true ? `${lander?.name ?? "Someone"} is choosing a property…` : `${partner?.name ?? "Someone"} is choosing a property…`}</div>;
+  if (auction.step === "who" || auction.step === "partner") {
+    if (!iAmLander) return <div className="ctrl-note" data-testid="auction-panel">{lander?.name ?? "Someone"} is choosing who to trade with…</div>;
+    const person = personId ? table.seats.find((seat) => seat.id === personId) : null;
+    if (person && detail != null) {
+      const space = SPACES[detail];
+      if (space.kind === "city" || space.kind === "public") {
+        return (
+          <div className="ctrl-auction" data-testid="auction-panel">
+            <p className="eyebrow">Auction</p>
+            <div className="ctrl-detail" data-testid="auction-detail">
+              <header style={{ background: deedBand(space) }}>{space.name}</header>
+              <div className="body">
+                <p>{person.name}’s property · <Cash value={space.price} /></p>
+                <p>Swap for your {auction.landerSpace != null ? SPACES[auction.landerSpace].name : "property"}? You both collect £100.</p>
+              </div>
+              <div className="row">
+                <button type="button" className="is-pass big-btn" data-testid="auction-detail-pass" disabled={busy} onClick={() => { press(); setDetail(null); }}>Pass</button>
+                <button type="button" className="is-confirm big-btn" data-testid="auction-detail-confirm" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPickPartner", playerId: person.id, space: detail }); }}>Confirm</button>
+              </div>
+            </div>
+          </div>
+        );
+      }
     }
-    const groups = auction.forced === true
-      ? rivals.map((seat) => ({ seat, items: ownedBy(seat.id) })).filter((group) => group.items.length > 0)
-      : [{ seat: me, items: ownedBy(me.id) }];
+    if (person) {
+      const items = ownedBy(person.id);
+      const colours = [...new Set(items.map((item) => groupKey(item.space)))];
+      return (
+        <div className="ctrl-auction" data-testid="auction-panel">
+          <p className="eyebrow">Auction</p>
+          <h3>{person.name}’s properties</h3>
+          {items.length === 0 ? <p className="ctrl-note">{person.name} owns no properties.</p> : null}
+          <div className="spin-pick-list">
+            {colours.map((key) => {
+              const groupItems = items.filter((item) => groupKey(item.space) === key);
+              const open = colour === key || colours.length === 1;
+              return (
+                <div key={key} className="ctrl-colour-box">
+                  <button type="button" style={{ background: deedBand(groupItems[0].space) }} data-testid={`auction-colour-${key}`} onClick={() => { press(); setColour(open && colours.length > 1 ? null : key); }}>
+                    <span>{groupLabel(key)}</span><span>{groupItems.length} {open ? "▾" : "▸"}</span>
+                  </button>
+                  {open ? groupItems.map((item) => propRow(item, person.id, () => setDetail(item.index))) : null}
+                </div>
+              );
+            })}
+          </div>
+          <div className="ctrl-sheet-btns">
+            <button type="button" className="ctrl-ghost-btn" data-testid="auction-back" disabled={busy} onClick={() => { press(); setPersonId(null); setColour(null); }}>Back</button>
+            <button type="button" className="ctrl-ghost-btn" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="ctrl-auction" data-testid="auction-panel">
         <p className="eyebrow">Auction</p>
-        <h2>{auction.forced === true ? "Pick one of theirs" : "Pick one of yours"}</h2>
-        <p className="ctrl-note">{auction.forced === true ? "Tap a card to see it, then confirm the swap." : "Tap one of your properties, then confirm."}</p>
-        {groups.map((group) => (
-          <div key={group.seat.id}>
-            <p className="ctrl-group-name"><span style={{ background: group.seat.hue }} />{group.seat.name}</p>
-            <div className="ctrl-pick-list">
-              {group.items.map((item) => pickRow(item, auction.pick === item.index, () => {
-                onSend({ type: "auctionSelect", space: item.index });
-                onViewDeed(item.index);
-              }))}
-            </div>
-          </div>
-        ))}
+        <h3>Trade with who?</h3>
+        <div className="spin-pick-list">
+          {rivals.map((seat) => {
+            const items = ownedBy(seat.id);
+            return (
+              <button key={seat.id} type="button" className="ctrl-player-card" data-testid={`auction-who-${seat.id}`} disabled={busy} onClick={() => { press(); setPersonId(seat.id); setColour(null); setDetail(null); }}>
+                <i style={{ background: seat.hue, width: 34, height: 34, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, color: "#fff" }}>{seat.name.slice(0, 1)}</i>
+                <span className="who">
+                  <b>{seat.name}{seat.jail > 0 ? " · Walkies" : ""}</b>
+                  <span className="dots">{items.map((item) => <i key={item.index} style={{ background: deedBand(item.space) }} />)}</span>
+                </span>
+                <span>{items.length} {items.length === 1 ? "property" : "properties"}</span>
+              </button>
+            );
+          })}
+        </div>
         <div className="ctrl-sheet-btns">
+          <button type="button" className="ctrl-ghost-btn" data-testid="auction-back" disabled={busy} onClick={() => { press(); onSend({ type: "auctionBack" }); }}>Back</button>
           <button type="button" className="ctrl-ghost-btn" data-testid="auction-pass" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
-          <button type="button" className="ctrl-gold-btn" data-testid="auction-confirm" disabled={busy || auction.pick == null} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm swap</button>
         </div>
       </div>
     );
   }
 
-  // Accept step: the two properties side by side, and the decider.
   const landerSpace = auction.landerSpace != null ? SPACES[auction.landerSpace] : null;
   const partnerSpace = auction.partnerSpace != null ? SPACES[auction.partnerSpace] : null;
   const deciderIsPartner = auction.acceptBy === "partner";
@@ -746,7 +831,7 @@ function AuctionPanel({
   return (
     <div className="ctrl-auction" data-testid="auction-panel">
       <p className="eyebrow">Auction</p>
-      <h2>Swap?</h2>
+      <h3>Swap?</h3>
       <div className="ctrl-swap" data-testid="auction-swap">
         <button type="button" className="ctrl-swap-card" onClick={() => { if (auction.landerSpace != null) onViewDeed(auction.landerSpace); }}>
           <span className="ctrl-swap-band" style={{ background: landerSpace ? deedBand(landerSpace) : "#888" }} />
@@ -763,12 +848,12 @@ function AuctionPanel({
         </button>
       </div>
       {iDecide ? (
-        <div className="ctrl-sheet-btns">
-          <button type="button" className="ctrl-ghost-btn" data-testid="auction-decline" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Decline</button>
-          <button type="button" className="ctrl-gold-btn" data-testid="auction-accept" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Accept swap</button>
+        <div className="stacked">
+          <button type="button" className="is-confirm" data-testid="auction-accept" disabled={busy} onClick={() => { press(); onSend({ type: "auctionConfirm" }); }}>Confirm</button>
+          <button type="button" className="is-pass" data-testid="auction-decline" disabled={busy} onClick={() => { press(); onSend({ type: "auctionPass" }); }}>Pass</button>
         </div>
       ) : (
-        <p className="ctrl-note">Waiting for {decider?.name ?? "the other player"} to accept or decline…</p>
+        <p className="ctrl-note">Waiting for {decider?.name ?? "the other player"} to confirm or pass…</p>
       )}
     </div>
   );

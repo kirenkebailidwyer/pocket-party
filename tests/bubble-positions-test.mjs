@@ -198,7 +198,7 @@ check("LEFT: bubble centre ~30%/42% of the board", near(m.cxPct, 30, 4) && near(
 check("LEFT: bubble tilted about -18deg", near(m.angle, -18, 3), `angle=${m.angle}`);
 check("LEFT: bubble ~38% of the board wide", near(m.wPct, 38, 6), `w=${m.wPct}%`);
 check("LEFT: exactly one bubble at a time", m.count === 1, `count=${m.count}`);
-check("LEFT: no tail on the side bubble", m.tail === false, `tail=${m.tail}`);
+check("LEFT: tail toward bank on side bubble", m.tail === true, `tail=${m.tail}`);
 check("LEFT: SF Pro font kept", /SF Pro/.test(m.font ?? ""), m.font ?? "");
 const moverLeft = /^(\w+) moves/.exec(m.text ?? "")?.[1];
 const nameLeft = (m.names ?? []).find((n) => n.text === moverLeft);
@@ -220,7 +220,7 @@ check("RIGHT: bubble centre ~70%/44% of the board", near(m.cxPct, 70, 4) && near
 check("RIGHT: bubble tilted about +18deg", near(m.angle, 18, 3), `angle=${m.angle}`);
 check("RIGHT: bubble ~38% of the board wide", near(m.wPct, 38, 6), `w=${m.wPct}%`);
 check("RIGHT: exactly one bubble at a time", m.count === 1, `count=${m.count}`);
-check("RIGHT: no tail on the side bubble", m.tail === false, `tail=${m.tail}`);
+check("RIGHT: tail toward bank on side bubble", m.tail === true, `tail=${m.tail}`);
 await resolveBuyIfMine(ids.code, ids.playerId);
 
 // ---------- Screenshots: re-land on the owned spaces, no buy card ----------

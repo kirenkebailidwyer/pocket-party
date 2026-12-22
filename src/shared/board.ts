@@ -16,13 +16,45 @@ export const CHEST_COUNT_MS = 3000;
 export const CHEST_READY_TIMEOUT_MS = 15000;
 export const TRADE_BONUS = 100;
 export const PUBLIC_RENT = 35;
+export const GO_PAUSE_MS = 3600;
+export const SPIN_GOLD_MS = 2400;
+export const SPIN_RESULT_MS = 3000;
+export const SPIN_SECTIONS = [
+  { id: "cash350", label: "+£350", kind: "white" },
+  { id: "payeach", label: "PAY £50 EACH", kind: "red" },
+  { id: "doublerent", label: "×2 RENT", kind: "white" },
+  { id: "walkies", label: "WALKIES", kind: "red" },
+  { id: "gold", label: "GOLD", kind: "gold" },
+  { id: "doublepaid", label: "×2 PAID", kind: "red" },
+  { id: "freebuild", label: "FREE BUILD", kind: "white" },
+] as const;
+export const GOLD_PRIZES = [
+  { id: "rentShield", label: "RENT SHIELD", detail: "Immune from rent · 5 turns" },
+  { id: "cash500", label: "+£500", detail: "Cash from the bank" },
+  { id: "super", label: "SUPER EXTENSION", detail: "+£250 rent on a property" },
+  { id: "stealShield", label: "STEAL SHIELD", detail: "Immune from steal · 5 turns" },
+  { id: "cash1000", label: "+£1,000", detail: "Cash from the bank" },
+  { id: "walkiesCard", label: "WALKIES CARD", detail: "Next Walkies costs £0" },
+] as const;
+export function spinSectionForRoll(r: number): number {
+  // White 45% (15 each), red 40% (13.33 each), gold 15%.
+  const weights = [15, 40/3, 15, 40/3, 15, 40/3, 15];
+  let x = Math.max(0, Math.min(0.999999, r)) * 100;
+  for (let i=0;i<weights.length;i++){ x -= weights[i]; if (x < 0) return i; }
+  return 6;
+}
+export function spaceBand(space: Space): string {
+  if (space.kind === "city") return GROUP_INK[space.group];
+  if (space.kind === "public") return SHOP_COLORS[space.name]?.c ?? "#e8c15a";
+  return "#1c1424";
+}
 export type Floor = -250 | -500 | -1000 | null;
 export type ChestInstead = "fortune" | "tax" | "gone";
 
 export type Group = "green" | "sky" | "pink" | "orange" | "teal" | "brown" | "purple" | "red";
 export type Goal = 3000 | 5000 | 7000;
 export type RoundCap = 0 | 30 | 50;
-export type Phase = "lobby" | "turn" | "buy" | "debt" | "auction" | "offer" | "bids" | "pick" | "card" | "chest" | "chest-done" | "over";
+export type Phase = "lobby" | "turn" | "buy" | "debt" | "auction" | "offer" | "bids" | "pick" | "card" | "chest" | "chest-done" | "spin" | "over";
 
 export type Space =
   | { kind: "start" | "fortune" | "jail" | "auction" | "chest" | "tax"; name: string }
@@ -183,9 +215,15 @@ export type Seat = {
   // used for the spike bubbles on the end graph. "" when nothing notable.
   worthNote: string[];
   bot?: boolean;
+  rentShield?: number;
+  stealShield?: number;
+  doubleRent?: number;
+  doublePaid?: boolean;
+  walkiesCards?: number;
+  spinDecade?: number;
 };
 
-export type Lot = { owner: string | null; buildings: number; annex?: number; summer?: boolean };
+export type Lot = { owner: string | null; buildings: number; annex?: number; summer?: boolean; super?: number };
 export type CardKind = "shop" | "heist" | "swap" | "annex" | "summer";
 export type FortuneState =
   | { text: string }
@@ -195,7 +233,8 @@ export type ChestScore = { playerId: string; native: number; text: string };
 export type Auction = {
   landerId: string;
   partnerId: string | null;
-  step: "who" | "lander" | "partner" | "accept";
+  step: "offer" | "who" | "lander" | "partner" | "accept";
+  tvFlow?: boolean;
   pick: number | null;
   landerSpace: number | null;
   partnerSpace: number | null;
@@ -207,6 +246,18 @@ export type Auction = {
   acceptBy?: "lander" | "partner";
 };
 export type Flick = { x: number; y: number; seed: number };
+export type SpinState = {
+  seatId: string;
+  stage: "collect" | "choice" | "gold" | "wheel" | "result" | "pick";
+  remaining: number;
+  dest: number;
+  gold: number;
+  result: number | null;
+  happy: boolean;
+  message: string;
+  startedAt: number;
+  pickKind?: "freebuild" | "super";
+};
 export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick; travel?: boolean; dice?: [number, number] };
 export type React = { playerId: string; text: string; at: number };
 export type ChatMsg = { playerId: string; text: string; at: number };
@@ -220,7 +271,7 @@ export type Table = {
   /** Screen/spectator client ids (the TV host, plus any reconnecting screen). */
   screens?: string[];
   phase: Phase;
-  settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[]; chat: boolean; god: boolean; twoDice: boolean };
+  settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[]; chat: boolean; god: boolean; twoDice: boolean; spinCash?: boolean };
   seats: Seat[];
   turn: number;
   lap: number;
@@ -263,6 +314,8 @@ export type Table = {
   // A Fortune travel waits here first: the token sits on Fortune while the
   // "travels to" announcement shows, then the fly and the landing resolve.
   pendingTravel: { seatId: string; to: number; at: number } | null;
+  spin?: SpinState | null;
+  moveSeq?: number;
   reacts: React[];
   chat: ChatMsg[];
 };
@@ -276,7 +329,7 @@ export type SavedRoom = {
 };
 
 export type Command =
-  | { type: "settings"; goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean }
+  | { type: "settings"; goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean; spinCash?: boolean }
   | { type: "godMove"; space: number }
   | { type: "start" }
   | { type: "build"; space: number }
@@ -291,6 +344,13 @@ export type Command =
   | { type: "auctionSelect"; space: number }
   | { type: "auctionConfirm" }
   | { type: "auctionPass" }
+  | { type: "auctionStart" }
+  | { type: "auctionBack" }
+  | { type: "auctionPickPartner"; playerId: string; space: number }
+  | { type: "spinCash" }
+  | { type: "spinSpin" }
+  | { type: "spinStop" }
+  | { type: "spinPick"; space: number }
   | { type: "cardPick"; space: number }
   | { type: "cardConfirm" }
   | { type: "cardPass" }
@@ -344,7 +404,7 @@ export function fortuneTitle(line: string): string | null {
     };
     return names[drawn] ?? null;
   }
-  if (line.includes("goes back to the bank") || line.includes("is in luck")) return "Repossession";
+  if (line.includes("goes back to the bank") || line.includes("is in luck") || line.includes("Spin or Cash")) return "Repossession";
   if (line.includes(" steals ")) return "Heist";
   return null;
 }
@@ -387,11 +447,11 @@ export function emptyTable(hostId: string, name: string, now: number, tv = false
     tv: tv || undefined,
     screens: tv ? [hostId] : undefined,
     phase: "lobby",
-    settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS], chat: true, god: false, twoDice: false },
+    settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS], chat: true, god: false, twoDice: false, spinCash: true },
     seats: tv ? [] : [makeSeat(hostId, name, now, 0)],
     turn: 0,
     lap: 0,
-    lots: SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false })),
+    lots: SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false, super: 0 })),
     die: null,
     die2: null,
     held: false,
@@ -416,6 +476,8 @@ export function emptyTable(hostId: string, name: string, now: number, tv = false
     tax: 25,
     moves: [],
     pendingTravel: null,
+    spin: null,
+    moveSeq: 0,
     reacts: [],
     chat: [],
   };
@@ -490,14 +552,15 @@ export function rentAmount(table: Table, index: number): number {
   const owner = byId(table, lot.owner);
   if (!owner || owner.out) return 0;
   if (owner.jail > 0 && !table.settings.rentInJail) return 0;
-  const extra = (lot.annex ?? 0) * 25 + (lot.summer ? 75 : 0);
-  if (space.kind === "public") return PUBLIC_RENT * publicCount(table, owner.id) + extra;
+  const extra = (lot.annex ?? 0) * 25 + (lot.summer ? 75 : 0) + (lot.super ?? 0) * 250;
+  const mult = (owner.doubleRent ?? 0) > 0 ? 2 : 1;
+  if (space.kind === "public") return (PUBLIC_RENT * publicCount(table, owner.id) + extra) * mult;
   if (space.kind !== "city") return 0;
-  if (lot.buildings > 0) return (space.rent[Math.max(0, Math.min(3, lot.buildings))] ?? space.rent[0]) + extra;
+  if (lot.buildings > 0) return ((space.rent[Math.max(0, Math.min(3, lot.buildings))] ?? space.rent[0]) + extra) * mult;
   const owned = groupOwned(table, owner.id, index);
-  if (space.group === "red") return (owned >= 3 ? 220 : owned === 2 ? 150 : space.rent[0]) + extra;
-  if (space.group === "purple") return (owned >= 2 ? 95 : space.rent[0]) + extra;
-  return space.rent[0] * owned + extra;
+  if (space.group === "red") return ((owned >= 3 ? 220 : owned === 2 ? 150 : space.rent[0]) + extra) * mult;
+  if (space.group === "purple") return ((owned >= 2 ? 95 : space.rent[0]) + extra) * mult;
+  return (space.rent[0] * owned + extra) * mult;
 }
 
 export function buildChoices(table: Table, seatId: string): number[] {
@@ -527,8 +590,11 @@ export function apply(table: Table, playerId: string, command: Command, now: num
   if (command.type === "ready") return markReady(table, playerId, now, rng);
   const seat = byId(table, playerId);
   if (!seat || seat.out) throw new BoardError("You're out of this game.");
-  if (command.type === "auctionWho" || command.type === "auctionSelect" || command.type === "auctionConfirm" || command.type === "auctionPass") {
+  if (command.type === "auctionWho" || command.type === "auctionSelect" || command.type === "auctionConfirm" || command.type === "auctionPass" || command.type === "auctionStart" || command.type === "auctionBack" || command.type === "auctionPickPartner") {
     return runAuction(table, seat, command, now);
+  }
+  if (command.type === "spinCash" || command.type === "spinSpin" || command.type === "spinStop" || command.type === "spinPick") {
+    return runSpin(table, seat, command, now, rng);
   }
   if (command.type === "cardPick" || command.type === "cardConfirm" || command.type === "cardPass") {
     return runCard(table, seat, command, now);
@@ -552,6 +618,21 @@ export function apply(table: Table, playerId: string, command: Command, now: num
 }
 
 export function tick(table: Table, now: number, scores: ChestScore[] = [], roll: () => number = () => 1 + Math.floor(Math.random() * 6)): boolean {
+  if (table.phase === "spin" && table.spin) {
+    const spin = table.spin;
+    const seat = byId(table, spin.seatId);
+    if (!seat || seat.out) { table.spin = null; table.phase = "turn"; finishLanding(table, now); return true; }
+    if (spin.stage === "collect" && now - spin.startedAt >= GO_PAUSE_MS) { collectGo(table, seat, now, Math.random); return true; }
+    if (spin.stage === "gold" && now - spin.startedAt >= SPIN_GOLD_MS) { spin.stage = "wheel"; spin.startedAt = now; table.turnStartedAt = now; return true; }
+    if (spin.stage === "result" && now - spin.startedAt >= SPIN_RESULT_MS) {
+      if (spin.pickKind && spinChoices(table, seat, spin.pickKind).length) { spin.stage = "pick"; spin.startedAt = now; table.turnStartedAt = now; }
+      else resumeFromGo(table, seat, now, Math.random);
+      return true;
+    }
+    if (runBots(table, now, Math.random, roll)) return true;
+    if (now - table.turnStartedAt >= TURN_MS) { expire(table, now, roll); return true; }
+    return false;
+  }
   // A Fortune travel that has had its announcement beat: fly the token and
   // trigger the destination's action on landing.
   if (table.pendingTravel && now - table.pendingTravel.at >= TRAVEL_ANNOUNCE_MS) {
@@ -697,7 +778,7 @@ function pickColor(table: Table, playerId: string, hue: string): void {
   seat.hue = hue;
 }
 
-function settings(table: Table, playerId: string, command: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive?: boolean; partyChest?: boolean; chestInstead?: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean }): void {
+function settings(table: Table, playerId: string, command: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive?: boolean; partyChest?: boolean; chestInstead?: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean; spinCash?: boolean }): void {
   if (table.phase !== "lobby") throw new BoardError("The game already started.");
   if (playerId !== table.hostId) throw new BoardError("Only the host sets the table.");
   if (!isGoal(command.goal) || !isRoundCap(command.rounds) || typeof command.rentInJail !== "boolean" || !isFloor(command.floor)) throw new BoardError("Pick the table settings.");
@@ -715,6 +796,7 @@ function settings(table: Table, playerId: string, command: { goal: Goal; rounds:
     chat: typeof command.chat === "boolean" ? command.chat : true,
     god: typeof command.god === "boolean" ? command.god : false,
     twoDice: typeof command.twoDice === "boolean" ? command.twoDice : false,
+    spinCash: typeof command.spinCash === "boolean" ? command.spinCash : table.settings.spinCash !== false,
   };
 }
 
@@ -768,6 +850,7 @@ function freshMatch(table: Table, now: number): void {
     seat.housesBuilt = 0;
     seat.worthLog = [];
     seat.worthNote = [];
+    seat.rentShield = 0; seat.stealShield = 0; seat.doubleRent = 0; seat.doublePaid = false; seat.walkiesCards = 0; seat.spinDecade = 0;
   });
   table.seats = order;
   table.turn = 0;
@@ -781,7 +864,7 @@ function freshMatch(table: Table, now: number): void {
   // table.die before a roll, it only displays it. Second die stays null.
   table.die = 1;
   table.die2 = null;
-  table.lots = SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false }));
+  table.lots = SPACES.map(() => ({ owner: null, buildings: 0, annex: 0, summer: false, super: 0 }));
   table.dues = [];
   table.auction = null;
   table.fortune = null;
@@ -791,6 +874,8 @@ function freshMatch(table: Table, now: number): void {
   table.tax = 25;
   table.moves = [];
   table.pendingTravel = null;
+  table.spin = null;
+  table.moveSeq = 0;
   table.winnerId = null;
   table.endNote = "";
   table.reacts = [];
@@ -900,8 +985,8 @@ function jailOrRoll(table: Table, seat: Seat, command: Command, now: number, rng
   if (command.type === "jailPay" || command.type === "jailCard") {
     if (seat.jail <= 0 || !seat.justJailed) throw new BoardError("You can only pay on the turn you arrive at walkies.");
     if (command.type === "jailCard") {
-      if (!seat.freeCard) throw new BoardError("You don't have a free pass.");
-      seat.freeCard = false;
+      if (!seat.freeCard && !(seat.walkiesCards ?? 0)) throw new BoardError("You don't have a free pass.");
+      if (seat.walkiesCards) seat.walkiesCards -= 1; else seat.freeCard = false;
     } else {
       if (seat.cash < JAIL_FINE) throw new BoardError("You need £150 cash to leave.");
       seat.cash -= JAIL_FINE;
@@ -980,7 +1065,7 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
         table.held = false;
         table.locked = false;
         table.turnStartedAt = now;
-        table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: 0, from: prev, to: jailIndex, dice: [a, b] as [number, number] }].slice(-16);
+        table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: 0, from: prev, to: jailIndex, dice: [a, b] as [number, number] }].slice(-16);
         pushLog(table, `${seat.name} rolled three doubles in a row — off to Walkies!`, now, prev);
         return;
       }
@@ -1002,17 +1087,165 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
     pushLog(table, `${seat.name} rolled ${pip}.`, now);
   }
   const prev = seat.pos;
-  seat.pos = (prev + total) % SPACES.length;
+  const dest = (prev + total) % SPACES.length;
   seat.spacesMoved = (seat.spacesMoved ?? 0) + total;
-  table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: total, from: prev, to: seat.pos, flick: tidyFlick(flick, rng), dice }].slice(-16);
-  if (seat.pos < prev) {
-    seat.cash += START_SALARY;
-    pushLog(table, `${seat.name} received ${money(START_SALARY)}.`, now);
-    checkGoal(table, seat, now);
+  if (prev + total >= SPACES.length) {
+    // Go pause: token lands on Go first, collects (or Spin or Cash in
+    // round 10/20/30), then the remaining moves continue.
+    const toGo = SPACES.length - prev;
+    const remaining = total - toGo;
+    seat.pos = 0;
+    table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: toGo, from: prev, to: 0, flick: tidyFlick(flick, rng), dice }].slice(-16);
+    const round = table.lap + 1;
+    const offer = table.settings.spinCash !== false && round % 10 === 0 && seat.spinDecade !== round / 10;
+    if (offer) seat.spinDecade = round / 10;
+    table.spin = { seatId: seat.id, stage: offer ? "choice" : "collect", remaining, dest, gold: Math.floor(rng() * GOLD_PRIZES.length), result: null, happy: true, message: offer ? "Spin or Cash!" : `${seat.name} lands on Go.`, startedAt: now };
+    table.phase = "spin";
+    table.turnStartedAt = now;
+    pushLog(table, offer ? `Spin or Cash! ${seat.name} lands on Go.` : `${seat.name} lands on Go.`, now, 0);
+    return;
   }
-  if (table.phase === "over") return;
+  seat.pos = dest;
+  table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: total, from: prev, to: seat.pos, flick: tidyFlick(flick, rng), dice }].slice(-16);
   resolve(table, seat, now, rng);
   finishLanding(table, now);
+}
+
+
+export function spinChoices(table: Table, seat: Seat, kind: "freebuild" | "super"): number[] {
+  return SPACES.flatMap((space, index) => {
+    const lot = table.lots[index];
+    if (!lot || lot.owner !== seat.id) return [];
+    if (kind === "freebuild") return space.kind === "city" && lot.buildings < 3 ? [index] : [];
+    return space.kind === "city" || space.kind === "public" ? [index] : [];
+  });
+}
+
+function collectGo(table: Table, seat: Seat, now: number, rng: Rng): void {
+  seat.cash += START_SALARY;
+  pushLog(table, `${seat.name} received ${money(START_SALARY)}.`, now, 0);
+  checkGoal(table, seat, now);
+  if (table.phase === "over") { table.spin = null; return; }
+  resumeFromGo(table, seat, now, rng);
+}
+
+function resumeFromGo(table: Table, seat: Seat, now: number, rng: Rng): void {
+  const spin = table.spin;
+  table.spin = null;
+  table.phase = "turn";
+  if (!spin || seat.out) { finishLanding(table, now); return; }
+  if (spin.remaining > 0) {
+    const from = seat.pos;
+    seat.pos = spin.dest;
+    table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: spin.remaining, from, to: spin.dest }].slice(-16);
+  }
+  resolve(table, seat, now, rng);
+  finishLanding(table, now);
+}
+
+function spinResult(table: Table, _seat: Seat, now: number, happy: boolean, message: string, pickKind?: "freebuild" | "super"): void {
+  const spin = table.spin;
+  if (!spin) return;
+  spin.stage = "result";
+  spin.happy = happy;
+  spin.message = message;
+  spin.pickKind = pickKind;
+  spin.startedAt = now;
+  table.turnStartedAt = now;
+  pushLog(table, message, now, 0);
+}
+
+function applySpinSection(table: Table, seat: Seat, now: number, rng: Rng): void {
+  const spin = table.spin;
+  if (!spin || spin.result == null) return;
+  const section = SPIN_SECTIONS[spin.result];
+  const name = seat.name;
+  if (section.id === "gold") {
+    const prize = GOLD_PRIZES[spin.gold] ?? GOLD_PRIZES[0];
+    if (prize.id === "rentShield") { seat.rentShield = (seat.rentShield ?? 0) + 5; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — rent shield for 5 turns!`); }
+    else if (prize.id === "stealShield") { seat.stealShield = (seat.stealShield ?? 0) + 5; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — steal shield for 5 turns!`); }
+    else if (prize.id === "cash500" || prize.id === "cash1000") { const amt = prize.id === "cash500" ? 500 : 1000; seat.cash += amt; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD ${money(amt)}!`); checkGoal(table, seat, now); }
+    else if (prize.id === "walkiesCard") { seat.walkiesCards = (seat.walkiesCards ?? 0) + 1; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — a Walkies card!`); }
+    else if (prize.id === "super") {
+      if (spinChoices(table, seat, "super").length) spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — super extension! Choose a property.`, "super");
+      else { seat.cash += 250; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — super extension pays ${money(250)} instead.`); }
+    }
+    return;
+  }
+  if (section.id === "cash350") { seat.cash += 350; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins ${money(350)}!`); checkGoal(table, seat, now); }
+  else if (section.id === "doublerent") { seat.doubleRent = (seat.doubleRent ?? 0) + 3; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins double rent for 3 turns!`); }
+  else if (section.id === "freebuild") {
+    if (spinChoices(table, seat, "freebuild").length) spinResult(table, seat, now, true, `Spin or Cash: ${name} wins a free build! Choose a property.`, "freebuild");
+    else { seat.cash += 200; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins a free build — ${money(200)} instead.`); }
+  }
+  else if (section.id === "payeach") {
+    spinResult(table, seat, now, false, `Spin or Cash: ${name} pays ${money(50)} to everyone.`);
+    for (const other of living(table)) {
+      if (other.id === seat.id || seat.out || table.phase === "over") continue;
+      pay(table, seat.id, 50, other.id, now);
+      if (table.phase === "debt") break;
+    }
+    // Debt from paying everyone: remaining moves are forfeited, settle flow owns the turn.
+    if (table.phase === "debt") { table.spin = null; }
+  }
+  else if (section.id === "doublepaid") { seat.doublePaid = true; spinResult(table, seat, now, false, `Spin or Cash: ${name}'s next rent is doubled.`); }
+  else if (section.id === "walkies") {
+    spinResult(table, seat, now, false, `Spin or Cash: ${name} goes straight to Walkies.`);
+    const jailIndex = SPACES.findIndex((space) => space.kind === "jail");
+    const from = seat.pos;
+    seat.pos = jailIndex;
+    seat.jail = 3;
+    seat.justJailed = true;
+    seat.walkiesTrips = (seat.walkiesTrips ?? 0) + 1;
+    table.held = false;
+    if (spin) { spin.remaining = 0; spin.dest = jailIndex; }
+    table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: 0, from, to: jailIndex, travel: true }].slice(-16);
+  }
+  void rng;
+}
+
+function runSpin(table: Table, seat: Seat, command: Command, now: number, rng: Rng): void {
+  if (table.phase !== "spin" || !table.spin) throw new BoardError("No spin is open.");
+  const spin = table.spin;
+  if (spin.seatId !== seat.id) throw new BoardError("It's not your spin.");
+  if (command.type === "spinCash") {
+    if (spin.stage !== "choice") throw new BoardError("Choose Spin or Cash first.");
+    seat.cash += START_SALARY;
+    spin.result = null;
+    spinResult(table, seat, now, true, `Spin or Cash: ${seat.name} takes the cash ${money(START_SALARY)}.`);
+    checkGoal(table, seat, now);
+    return;
+  }
+  if (command.type === "spinSpin") {
+    if (spin.stage !== "choice") throw new BoardError("Choose Spin or Cash first.");
+    spin.stage = "gold";
+    spin.startedAt = now;
+    table.turnStartedAt = now;
+    pushLog(table, `Spin or Cash: ${seat.name} spins!`, now, 0);
+    return;
+  }
+  if (command.type === "spinStop") {
+    if (spin.stage !== "wheel") throw new BoardError("The wheel isn't spinning.");
+    spin.result = spinSectionForRoll(rng());
+    applySpinSection(table, seat, now, rng);
+    return;
+  }
+  if (command.type === "spinPick") {
+    if (spin.stage !== "pick" || !spin.pickKind) throw new BoardError("Nothing to choose.");
+    if (!spinChoices(table, seat, spin.pickKind).includes(command.space)) throw new BoardError("Choose one of your properties.");
+    const lot = table.lots[command.space];
+    const space = SPACES[command.space];
+    if (spin.pickKind === "freebuild") {
+      lot.buildings += 1;
+      seat.housesBuilt = (seat.housesBuilt ?? 0) + 1;
+      pushLog(table, `${seat.name} built a house on ${space.name} — free!`, now, command.space);
+    } else {
+      lot.super = (lot.super ?? 0) + 1;
+      pushLog(table, `${seat.name} adds a super extension to ${space.name} — +${money(250)} rent.`, now, command.space);
+    }
+    resumeFromGo(table, seat, now, rng);
+    return;
+  }
 }
 
 // God mode (dev only): move the player whose turn it is to any space, with
@@ -1087,6 +1320,7 @@ function sell(table: Table, seat: Seat, command: Command, now: number): void {
   lot.buildings = 0;
   lot.annex = 0;
   lot.summer = false;
+  lot.super = 0;
   pushLog(table, `${seat.name} sells ${space.name} for ${money(paid)}.`, now);
   checkGoal(table, seat, now);
   if (table.phase === "debt") settle(table, now);
@@ -1095,6 +1329,39 @@ function sell(table: Table, seat: Seat, command: Command, now: number): void {
 function runAuction(table: Table, seat: Seat, command: Command, now: number): void {
   if (table.phase !== "auction" || !table.auction) throw new BoardError("No auction is open.");
   const auction = table.auction;
+  if (command.type === "auctionStart") {
+    if (auction.step !== "offer" || seat.id !== auction.landerId) throw new BoardError("You can't start this auction.");
+    if (tradeableCount(table, seat.id) === 0) throw new BoardError("You have nothing to auction.");
+    auction.step = "lander";
+    auction.pick = null;
+    table.turnStartedAt = now;
+    return;
+  }
+  if (command.type === "auctionBack") {
+    if (seat.id !== auction.landerId) throw new BoardError("You aren't in this auction.");
+    if (auction.step === "lander") { auction.step = "offer"; auction.pick = null; auction.landerSpace = null; }
+    else if (auction.step === "who") { auction.step = "lander"; auction.pick = null; auction.landerSpace = null; auction.partnerId = null; }
+    else if (auction.step === "partner" && auction.tvFlow) { auction.step = "who"; auction.pick = null; auction.partnerId = null; auction.partnerSpace = null; }
+    else throw new BoardError("You can't go back now.");
+    table.turnStartedAt = now;
+    return;
+  }
+  if (command.type === "auctionPickPartner") {
+    if (!auction.tvFlow || auction.step !== "who" || seat.id !== auction.landerId) throw new BoardError("You aren't choosing a partner.");
+    const partner = byId(table, command.playerId);
+    if (!partner || partner.out || partner.id === seat.id || partner.jail > 0) throw new BoardError("Choose another player.");
+    const lot = table.lots[command.space];
+    const space = SPACES[command.space];
+    if (!lot || lot.owner !== partner.id || (space?.kind !== "city" && space?.kind !== "public")) throw new BoardError("Choose one of their properties.");
+    if (ownsSet(table, partner.id, command.space)) throw new BoardError("That property is part of a complete set.");
+    auction.partnerId = partner.id;
+    auction.partnerSpace = command.space;
+    auction.pick = null;
+    auction.step = "accept";
+    table.turnStartedAt = now;
+    pushLog(table, `${seat.name} offers ${space.name} for ${SPACES[auction.landerSpace ?? -1]?.name ?? "a property"}.`, now);
+    return;
+  }
   if (command.type === "auctionPass") {
     // Only the lander or the partner can pass — never any other seat, and
     // never automatically. (At step "who" the partner is not set yet, so
@@ -1122,8 +1389,9 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
       return;
     }
     auction.partnerId = partner.id;
-    auction.step = "lander";
+    auction.step = auction.tvFlow && auction.landerSpace != null ? "partner" : "lander";
     auction.pick = null;
+    table.turnStartedAt = now;
     return;
   }
   if (command.type === "auctionSelect") {
@@ -1161,7 +1429,8 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
     if (auction.step === "lander" && seat.id === auction.landerId) {
       auction.landerSpace = auction.pick;
       auction.pick = null;
-      auction.step = "partner";
+      auction.step = auction.tvFlow ? "who" : "partner";
+      table.turnStartedAt = now;
       return;
     }
     if (auction.step === "partner" && auction.landerSpace != null && (auction.forced === true ? seat.id === auction.landerId : seat.id === auction.partnerId)) {
@@ -1198,6 +1467,11 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
   if (!space) return;
   if (space.kind === "start") return;
   if (space.kind === "jail") {
+    if ((seat.walkiesCards ?? 0) > 0) {
+      seat.walkiesCards = (seat.walkiesCards ?? 0) - 1;
+      pushLog(table, `${seat.name} uses a Walkies card — no cost.`, now);
+      return;
+    }
     seat.jail = 3;
     seat.justJailed = true;
     seat.doubles = 0;
@@ -1227,7 +1501,12 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
     return;
   }
   if (lot.owner === seat.id) return;
-  const due = rentAmount(table, seat.pos);
+  if ((seat.rentShield ?? 0) > 0) {
+    pushLog(table, `${seat.name}'s rent shield covers ${space.name}.`, now);
+    return;
+  }
+  let due = rentAmount(table, seat.pos);
+  if (seat.doublePaid && due > 0) { due *= 2; seat.doublePaid = false; }
   const owner = byId(table, lot.owner);
   if (due <= 0 || !owner) {
     pushLog(table, `No rent on ${space.name}.`, now);
@@ -1420,7 +1699,7 @@ function resolveTravel(table: Table, now: number, rng: Rng): void {
   seat.pos = index;
   seat.spacesMoved = (seat.spacesMoved ?? 0) + dist;
   table.rolls = (table.rolls ?? 0) + 1;
-  table.moves = [...(table.moves ?? []), { n: table.rolls, seatId: seat.id, die: dist, from: prev, to: index, travel: true }].slice(-16);
+  table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: dist, from: prev, to: index, travel: true }].slice(-16);
   if (dist > 0 && seat.pos < prev) {
     seat.cash += START_SALARY;
     pushLog(table, `${seat.name} received ${money(START_SALARY)}.`, now);
@@ -1453,7 +1732,7 @@ function cardChoices(table: Table, seat: Seat, kind: CardKind, step: "pick" | "t
   if (kind === "heist") {
     return SPACES.flatMap((_, index) => {
       const lot = table.lots[index];
-      return lot?.owner && lot.owner !== seat.id && looseProperty(table, index) ? [index] : [];
+      return lot?.owner && lot.owner !== seat.id && looseProperty(table, index) && !((byId(table, lot.owner)?.stealShield ?? 0) > 0) ? [index] : [];
     });
   }
   if (kind === "annex") {
@@ -1582,24 +1861,16 @@ function openAuction(table: Table, seat: Seat, now: number): void {
   // own property, then a rival's (which sets the partner), and the partner
   // (Player B) decides whether to accept the swap.
   if (table.tv) {
-    if (openForcedAuction(table, seat, now)) {
-      if (table.auction) table.auction.acceptBy = "partner";
-      return;
-    }
-    if (propertyCount(table, seat.id) === 0) {
-      pushLog(table, `${seat.name} has nothing to auction.`, now);
-      return;
-    }
-    // No free rival owns a property, so a forced trade is impossible — but
-    // never pass for the player. Open the auction so they explicitly pass
-    // (or pick a rival, who then has nothing to trade).
     table.auction = {
       landerId: seat.id,
       partnerId: null,
-      step: "who",
+      step: "offer",
       pick: null,
       landerSpace: null,
       partnerSpace: null,
+      forced: true,
+      acceptBy: "partner",
+      tvFlow: true,
     };
     table.phase = "auction";
     table.turnStartedAt = now;
@@ -1691,7 +1962,7 @@ function finishLanding(table: Table, now: number): void {
   // otherwise the destination's Buy/Pass opens on the next player's turn
   // and nobody can act.
   if (table.pendingTravel) return;
-  if (table.phase === "buy" || table.phase === "chest" || table.phase === "chest-done" || table.phase === "auction" || table.phase === "offer" || table.phase === "bids" || table.phase === "pick" || table.phase === "card" || table.phase === "debt") return;
+  if (table.phase === "spin" || table.phase === "buy" || table.phase === "chest" || table.phase === "chest-done" || table.phase === "auction" || table.phase === "offer" || table.phase === "bids" || table.phase === "pick" || table.phase === "card" || table.phase === "debt") return;
   const seat = table.seats[table.turn];
   if (!seat || seat.out) {
     nextPlayer(table, now);
@@ -1728,6 +1999,12 @@ function finishLanding(table: Table, now: number): void {
 
 function nextPlayer(table: Table, now: number): void {
   if (table.phase === "over") return;
+  const leaving = table.seats[table.turn];
+  if (leaving && !leaving.out) {
+    if ((leaving.rentShield ?? 0) > 0) leaving.rentShield = (leaving.rentShield ?? 0) - 1;
+    if ((leaving.stealShield ?? 0) > 0) leaving.stealShield = (leaving.stealShield ?? 0) - 1;
+    if ((leaving.doubleRent ?? 0) > 0) leaving.doubleRent = (leaving.doubleRent ?? 0) - 1;
+  }
   if (living(table).length <= 1) {
     crownLast(table, now);
     return;
@@ -1757,6 +2034,9 @@ function nextPlayer(table: Table, now: number): void {
   table.phase = "turn";
   table.turnStartedAt = now;
   skipJail(table, now);
+  if (wrapped && table.settings.spinCash !== false && !table.winnerId && (table.lap + 1) % 10 === 9) {
+    pushLog(table, "Spin or Cash next round!", now, 0);
+  }
 }
 
 function skipJail(table: Table, now: number, depth = 0): void {
@@ -1773,6 +2053,17 @@ function skipJail(table: Table, now: number, depth = 0): void {
 }
 
 function expire(table: Table, now: number, roll: () => number): void {
+  if (table.phase === "spin" && table.spin) {
+    const seat = byId(table, table.spin.seatId) ?? current(table);
+    if (table.spin.stage === "choice") { runSpin(table, seat, { type: "spinCash" }, now, Math.random); return; }
+    if (table.spin.stage === "wheel") { runSpin(table, seat, { type: "spinStop" }, now, Math.random); return; }
+    if (table.spin.stage === "pick" && table.spin.pickKind) {
+      const choices = spinChoices(table, seat, table.spin.pickKind);
+      if (choices.length) { runSpin(table, seat, { type: "spinPick", space: choices[0] }, now, Math.random); return; }
+    }
+    resumeFromGo(table, seat, now, Math.random);
+    return;
+  }
   if (table.phase === "debt") {
     const due = table.dues[0];
     table.dues.shift();
@@ -1848,6 +2139,7 @@ function eliminate(table: Table, seat: Seat, now: number): void {
       lot.buildings = 0;
       lot.annex = 0;
       lot.summer = false;
+      lot.super = 0;
     }
   });
   pushLog(table, `${seat.name} is out. Properties return to the bank.`, now);
@@ -1983,6 +2275,10 @@ export function botChestScore(game: GameId, playerId: string, rng: Rng): ChestSc
 }
 
 function botActor(table: Table): Seat | null {
+  if (table.phase === "spin" && table.spin && (table.spin.stage === "choice" || table.spin.stage === "wheel" || table.spin.stage === "pick")) {
+    const seat = byId(table, table.spin.seatId);
+    return seat?.bot && !seat.out ? seat : null;
+  }
   if (table.phase === "chest" && table.chest && !table.chest.playAt) {
     return table.seats.find((seat) => seat.bot && !seat.out && !table.chest?.ready.includes(seat.id)) ?? null;
   }
@@ -1991,7 +2287,7 @@ function botActor(table: Table): Seat | null {
     // Forced auction: the lander picks the partner's property, so the
     // lander — not the (still unset) partner — acts at the partner step.
     // TV Mode: the partner decides the swap at the accept step.
-    const id = a.step === "partner" ? (a.forced === true ? a.landerId : a.partnerId)
+    const id = a.step === "offer" ? a.landerId : a.step === "partner" ? (a.forced === true ? a.landerId : a.partnerId)
       : a.step === "accept" ? (a.acceptBy === "partner" ? a.partnerId : a.landerId)
       : a.landerId;
     const seat = id ? byId(table, id) : null;
@@ -2039,6 +2335,19 @@ function cheapestOpen(indexes: number[]): number {
 }
 
 function botCommand(table: Table, seat: Seat, rng: Rng): Command | null {
+  if (table.phase === "spin" && table.spin) {
+    if (table.spin.stage === "choice") {
+      const worths = living(table).map((s) => netWorth(table, s)).sort((a, b) => a - b);
+      const median = worths[Math.floor(worths.length / 2)] ?? 0;
+      return netWorth(table, seat) >= median ? { type: "spinCash" } : { type: "spinSpin" };
+    }
+    if (table.spin.stage === "wheel") return { type: "spinStop" };
+    if (table.spin.stage === "pick" && table.spin.pickKind) {
+      const choices = spinChoices(table, seat, table.spin.pickKind);
+      return choices.length ? { type: "spinPick", space: choices[choices.length - 1] } : null;
+    }
+    return null;
+  }
   if (table.phase === "chest") return { type: "ready" };
   if (table.phase === "turn") {
     if (seat.justJailed && seat.jail > 0) return seat.cash >= 300 ? { type: "jailPay" } : { type: "jailStay" };
@@ -2062,6 +2371,13 @@ function botCommand(table: Table, seat: Seat, rng: Rng): Command | null {
   }
   if (table.phase === "auction" && table.auction) {
     const auction = table.auction;
+    if (auction.step === "offer" && seat.id === auction.landerId) return tradeableCount(table, seat.id) > 0 ? { type: "auctionStart" } : { type: "auctionPass" };
+    if (auction.step === "who" && auction.tvFlow && seat.id === auction.landerId) {
+      const partner = living(table).find((other) => other.id !== seat.id && other.jail <= 0 && tradeableCount(table, other.id) > 0);
+      if (!partner) return { type: "auctionPass" };
+      const space = tradeableOwnedSpace(table, partner.id);
+      return space == null ? { type: "auctionPass" } : { type: "auctionPickPartner", playerId: partner.id, space };
+    }
     if (auction.step === "who" && seat.id === auction.landerId) {
       const partner = living(table).find((other) => other.id !== seat.id && other.jail <= 0 && tradeableCount(table, other.id) > 0);
       return partner ? { type: "auctionWho", playerId: partner.id } : { type: "auctionPass" };
@@ -2116,7 +2432,7 @@ function announcementHoldMs(line: string): number {
     line.includes(" draws ") || line.includes(" found £") || line.includes(" found $") ||
     line.includes("goes back to the bank") || line.includes(" steals ") || line.includes("Annex") ||
     line.includes("Summer house") || line.includes(" travels to ") || line.includes("won the Party Chest") ||
-    line.includes("is in luck")
+    line.includes("is in luck") || line.includes("Spin or Cash")
   ) return 3500;
   return 2500;
 }
@@ -2152,7 +2468,7 @@ function runBots(table: Table, now: number, rng: Rng, roll: () => number): boole
 }
 
 function timed(phase: Phase): boolean {
-  return phase === "turn" || phase === "buy" || phase === "debt" || phase === "auction" || phase === "offer" || phase === "bids" || phase === "pick" || phase === "card";
+  return phase === "spin" || phase === "turn" || phase === "buy" || phase === "debt" || phase === "auction" || phase === "offer" || phase === "bids" || phase === "pick" || phase === "card";
 }
 
 function living(table: Table): Seat[] {

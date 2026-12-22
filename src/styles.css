@@ -2478,3 +2478,73 @@ body[data-tv="1"][data-mode="board"] .stage { width: 100%; padding: 0; }
   .ctrl-auction h2, .ctrl-card h2 { font-size: 20px; }
   .ctrl-pick-band { height: 26px; }
 }
+
+/* Announcement side tails toward the bank */
+.space-bubble.slot-left::after{display:block;left:auto;right:16%;bottom:-7px;transform:rotate(45deg)}
+.space-bubble.slot-right::after{display:block;left:16%;bottom:-7px;transform:rotate(45deg)}
+/* Spin or Cash — board centre, bounded by the property ring's inner edge */
+.spin-centre{position:absolute;left:11.8%;top:11.8%;width:76.4%;height:76.4%;z-index:7;background:#fff6dd;border:4px solid #1c1424;border-radius:22px;box-shadow:6px 7px 0 rgba(28,20,36,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2%;padding:4%;box-sizing:border-box;text-align:center;overflow:hidden;pointer-events:none}
+.spin-sign{font-family:var(--display,inherit);font-weight:900;font-size:clamp(18px,5.2cqw,54px);font-size:clamp(18px,5.2vw,54px);letter-spacing:.02em;color:#e03131;background:#ffc247;border:3px solid #1c1424;border-radius:999px;padding:.08em .55em;box-shadow:3px 3px 0 #1c1424;transform:rotate(-2deg)}
+.spin-sign span{color:#167abf;font-size:.62em}
+.spin-explain{margin:0;font-weight:800;font-size:clamp(11px,2.5cqw,25px);font-size:clamp(11px,2.5vw,25px);line-height:1.25;color:#1c1424;max-width:92%}
+.spin-who{margin:0;font-weight:900;font-size:clamp(11px,2.4cqw,24px);font-size:clamp(11px,2.4vw,24px);color:#167abf}
+.spin-reel{display:flex;flex-direction:column;align-items:center;gap:4px}
+.spin-reel-window{width:min(96%,460px);height:clamp(44px,9cqw,92px);height:clamp(44px,9vw,92px);background:#fff;border:4px solid #1c1424;border-radius:16px;box-shadow:inset 0 6px 0 rgba(28,20,36,.14),inset 0 -6px 0 rgba(28,20,36,.14),4px 4px 0 #1c1424;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.spin-reel-window span{font-weight:900;font-size:clamp(14px,3.3cqw,38px);font-size:clamp(14px,3.3vw,38px);color:#b8860b;white-space:nowrap}
+.spin-reel small{font-weight:800;color:#1c1424;font-size:clamp(10px,2cqw,20px);font-size:clamp(10px,2vw,20px)}
+.spin-reel.is-revealing .spin-reel-window{background:#ffc247}
+.spin-reel.is-revealing .spin-reel-window span{color:#1c1424}
+.spin-collect{display:flex;flex-direction:column;align-items:center;gap:2px}
+.spin-collect img{height:clamp(70px,16cqw,170px);height:clamp(70px,16vw,170px);width:auto;object-fit:contain}
+.spin-collect strong{font-size:clamp(14px,3cqw,30px);font-size:clamp(14px,3vw,30px)}
+.spin-collect b{font-size:clamp(24px,6cqw,62px);font-size:clamp(24px,6vw,62px);color:#1fa85a;-webkit-text-stroke:1px #1c1424}
+.spin-wheel-wrap{position:relative;width:min(64%,520px);height:min(64%,520px)}
+.spin-wheel{width:100%;height:100%;display:block;filter:drop-shadow(4px 5px 0 rgba(28,20,36,.5))}
+.spin-arrow{position:absolute;left:50%;top:0;width:28px;height:100%;margin-left:-14px;z-index:2;pointer-events:none}
+.spin-arrow::after{content:"";position:absolute;left:50%;top:-2px;margin-left:-14px;width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:36px solid #ffc247;filter:drop-shadow(2px 2px 0 #1c1424)}
+.spin-arrow.is-spinning{animation:spin-arrow-spin .85s linear infinite}
+@keyframes spin-arrow-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.spin-bulb{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff6dd;border:2px solid #1c1424;animation:spin-bulb-chase .7s steps(2) infinite}
+@keyframes spin-bulb-chase{0%{background:#ffc247}50%{background:#fff6dd}}
+.spin-result{color:#1c1424;position:absolute;left:5%;right:5%;bottom:4%;display:flex;align-items:center;gap:10px;background:#fff;border:3px solid #1c1424;border-radius:16px;box-shadow:4px 4px 0 #1c1424;padding:6px 12px;text-align:left}
+.spin-result img{height:clamp(48px,10cqw,104px);height:clamp(48px,10vw,104px);width:auto;object-fit:contain}
+.spin-result strong{font-size:clamp(13px,2.8cqw,29px);font-size:clamp(13px,2.8vw,29px);line-height:1.2}
+.spin-result.is-sad{background:#fde8e8}
+.spin-buttons{display:flex;gap:10px;justify-content:center;padding:0 4px;height:48px}
+.spin-buttons button{flex:1;max-width:220px;font-weight:900;font-size:18px;padding:6px 10px;white-space:nowrap;border:3px solid #1c1424;border-radius:16px;box-shadow:4px 4px 0 #1c1424;cursor:pointer}
+.spin-btn-spin{background:#e03131;color:#fff6dd}
+.spin-btn-cash{background:#1fa85a;color:#fff6dd}
+.spin-btn-stop{background:#ffc247;color:#1c1424}
+.spin-pick-list{display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.spin-buttons.spin-pick-list{flex-direction:row;overflow-x:auto;justify-content:flex-start}
+.spin-buttons.spin-pick-list button{flex:none}
+.effect-chips{display:flex;flex-wrap:wrap;gap:3px}
+.effect-chips span{background:#ffc247;border:2px solid #1c1424;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;color:#1c1424}
+/* TV auction long rectangles */
+.tv-board-slot .auction-cards{left:17%;right:17%;top:28%;gap:4%}
+.tv-board-slot .auction-card{height:clamp(170px,40cqh,430px);height:clamp(170px,40vh,430px);aspect-ratio:auto;border:4px solid #1c1424;border-radius:14px;box-shadow:5px 6px 0 rgba(28,20,36,.5)}
+.tv-board-slot .auction-card header{min-height:22%;font-size:clamp(16px,2.2cqw,34px);font-size:clamp(16px,2.2vw,34px);font-weight:900;display:flex;align-items:center;justify-content:center}
+.tv-board-slot .auction-card div{font-size:clamp(24px,3.4cqw,52px);font-size:clamp(24px,3.4vw,52px)}
+/* Controller TV auction */
+.ctrl-auction{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+.ctrl-auction h3{margin:0;font-size:19px}
+.ctrl-auction .stacked{display:flex;flex-direction:column;gap:10px}
+.ctrl-auction .stacked button,.ctrl-auction .big-btn{font-weight:900;font-size:20px;padding:16px;border:3px solid #1c1424;border-radius:16px;box-shadow:4px 4px 0 #1c1424;cursor:pointer}
+.ctrl-auction .is-auction{background:#ffc247}
+.ctrl-auction .is-pass{background:#fff6dd}
+.ctrl-auction .is-confirm{background:#1fa85a;color:#fff6dd}
+.ctrl-player-card{color:#1c1424;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(246,239,221,.92);border:3px solid #1c1424;border-radius:14px;padding:9px 12px;cursor:pointer}
+.ctrl-player-card .who{flex:1;min-width:0;background:transparent;color:#1c1424}
+.ctrl-player-card .who b{display:block;font-size:18px}
+.ctrl-player-card .dots{display:flex;gap:3px;margin-top:3px}
+.ctrl-player-card .dots i{width:11px;height:11px;border-radius:3px;border:1px solid #1c1424;display:block}
+.ctrl-colour-box{border:3px solid #1c1424;border-radius:14px;overflow:hidden;background:#fff6dd}
+.ctrl-colour-box>button{width:100%;display:flex;justify-content:space-between;font-weight:900;font-size:17px;padding:11px 12px;border:0;cursor:pointer;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.ctrl-prop-row{display:flex;justify-content:space-between;width:100%;padding:10px 12px;border:0;border-top:2px solid rgba(28,20,36,.18);background:#fff;font-weight:800;font-size:16px;cursor:pointer;text-align:left}
+.ctrl-prop-row.is-greyed{opacity:.45;cursor:not-allowed}
+.ctrl-prop-row small{display:block;font-weight:700}
+.ctrl-detail{border:4px solid #1c1424;border-radius:18px;overflow:hidden;background:#fff;box-shadow:5px 5px 0 #1c1424}
+.ctrl-detail header{padding:12px;font-weight:900;font-size:22px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.ctrl-detail .body{padding:12px;font-weight:800}
+.ctrl-detail .row{display:flex;gap:10px;padding:0 12px 12px}
+.ctrl-detail .row button{flex:1}

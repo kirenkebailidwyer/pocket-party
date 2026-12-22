@@ -8,7 +8,7 @@ import { CashLine } from "../components/cash.tsx";
 import { MusicButton, MusicPrompt, MuteButton } from "../components/ui.tsx";
 import { press, sfx } from "../feedback.ts";
 import {
-  GROUP_BAND,
+  GROUP_INK,
   SHOP_COLORS,
   SPACES,
   TURN_MS,
@@ -30,6 +30,7 @@ import {
   useBoardView,
 } from "./Table.tsx";
 import { EndFlow } from "./GameHub.tsx";
+import { SpinCentre, effectChips } from "../components/spin.tsx";
 
 
 // UI C "Two Rails" — exactly as mocked in the TV UI Options space, with
@@ -86,7 +87,7 @@ function TvRails({ room, table, turnSeat, timer, code, onClose }: {
             const pips = table.lots.flatMap((lot, i) => {
               if (lot.owner !== seat.id) return [];
               const space = SPACES[i];
-              if (space.kind === "city") return [GROUP_BAND[space.group]];
+              if (space.kind === "city") return [GROUP_INK[space.group]];
               if (space.kind === "public") return [SHOP_COLORS[space.name]?.c ?? "#e8c15a"];
               return [];
             });
@@ -108,6 +109,7 @@ function TvRails({ room, table, turnSeat, timer, code, onClose }: {
                   <span className="tv-cash" data-testid={`cash-${seat.id}`}>£{seat.cash.toLocaleString("en-GB")}</span>
                   <span className="tv-worth" data-testid={`worth-${seat.id}`}>worth £{worth.toLocaleString("en-GB")}</span>
                 </div>
+                {effectChips(table, seat.id).length ? <p className="effect-chips">{effectChips(table, seat.id).map((chip) => <span key={chip}>{chip}</span>)}</p> : null}
                 <p className="tv-pmeta">{count} {count === 1 ? "property" : "properties"}{pips.length ? <>{"  "}<span className="tv-pips">{pips.map((c, i) => <i key={i} style={{ background: c }} />)}</span></> : null}</p>
               </div>
             );
@@ -352,11 +354,12 @@ export function TvScreen({
           {table.phase === "chest" && table.chest ? (
             <p className="tv-chest-note" data-testid="tv-chest-note">Party Chest — look at your phone!</p>
           ) : null}
-          <div className="board-slot">
+          <div className="board-slot tv-board-slot">
             <div className="track" data-testid="board">
               {!view.animating && room.table.phase === "auction" && room.table.auction ? <AuctionWindow room={room} /> : null}
+              {!view.animating && room.table.phase === "spin" && room.table.spin ? <SpinCentre table={room.table} big /> : null}
               {swapAnim ? <SwapAnim left={swapAnim.left} right={swapAnim.right} /> : null}
-              {room.table.phase === "auction" ? null : room.table.settings.twoDice ? (
+              {room.table.phase === "auction" || room.table.phase === "spin" ? null : room.table.settings.twoDice ? (
                 <div className="dice-pair" data-testid="dice-pair">
                   <Die face={view.dieFace} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} />
                   <Die face={view.dieFace2} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} testId="die-2" />
@@ -364,7 +367,7 @@ export function TvScreen({
               ) : (
                 <Die face={view.dieFace} tumbling={view.tumbling} color={room.table.seats[room.table.turn]?.hue ?? "#be0311"} />
               )}
-              {view.animating || room.table.phase === "auction" ? null : <BankBubble table={room.table} />}
+              {view.animating || room.table.phase === "auction" || room.table.phase === "spin" ? null : <BankBubble table={room.table} />}
               <Tiles
                 room={room}
                 positions={view.positions}
@@ -373,7 +376,7 @@ export function TvScreen({
                 onPick={() => { /* The TV never picks — the phones do. */ }}
               />
               {view.fly ? <FlyToken fly={view.fly} /> : null}
-              {view.animating || room.table.phase === "auction" ? null : <SpaceBubble table={room.table} />}
+              {view.animating || room.table.phase === "auction" || room.table.phase === "spin" ? null : <SpaceBubble table={room.table} />}
             </div>
           </div>
         </div>

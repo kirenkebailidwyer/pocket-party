@@ -107,14 +107,14 @@ function tvAuctionTable() {
 }
 {
   const t = tvAuctionTable();
-  check("landing on Auction in TV mode opens a forced-style auction", t.phase === "auction" && t.auction?.forced === true && t.auction?.step === "lander", `phase=${t.phase} step=${t.auction?.step} forced=${t.auction?.forced}`);
+  check("landing on Auction in TV mode opens Auction/Pass offer", t.phase === "auction" && t.auction?.forced === true && t.auction?.step === "offer", `phase=${t.phase} step=${t.auction?.step} forced=${t.auction?.forced}`);
   check("TV auction accept step belongs to the partner (Player B)", t.auction?.acceptBy === "partner", `acceptBy=${t.auction?.acceptBy}`);
+  apply(t, "p1", { type: "auctionStart" }, clock, rng);
   apply(t, "p1", { type: "auctionSelect", space: 1 }, clock, rng);
   apply(t, "p1", { type: "auctionConfirm" }, clock, rng);
-  check("lander picks their own property, then the partner step", t.auction?.step === "partner" && t.auction?.landerSpace === 1, `step=${t.auction?.step} landerSpace=${t.auction?.landerSpace}`);
-  apply(t, "p1", { type: "auctionSelect", space: 3 }, clock, rng);
-  check("lander picking a rival's property sets the partner", t.auction?.partnerId === "p2" && t.auction?.pick === 3, `partnerId=${t.auction?.partnerId} pick=${t.auction?.pick}`);
-  apply(t, "p1", { type: "auctionConfirm" }, clock, rng);
+  check("lander picks their own property, then who", t.auction?.step === "who" && t.auction?.landerSpace === 1, `step=${t.auction?.step} landerSpace=${t.auction?.landerSpace}`);
+  apply(t, "p1", { type: "auctionPickPartner", playerId: "p2", space: 3 }, clock, rng);
+  check("lander picking a rival's property sets the partner", t.auction?.partnerId === "p2" && t.auction?.partnerSpace === 3, `partnerId=${t.auction?.partnerId} partnerSpace=${t.auction?.partnerSpace}`);
   check("confirm moves the auction to the accept step", t.auction?.step === "accept" && t.auction?.partnerSpace === 3, `step=${t.auction?.step} partnerSpace=${t.auction?.partnerSpace}`);
   const err = throws(() => apply(t, "p1", { type: "auctionConfirm" }, clock, rng));
   check("the lander cannot accept the swap in TV mode (Player B decides)", err.length > 0, err);
@@ -123,10 +123,10 @@ function tvAuctionTable() {
 }
 {
   const t = tvAuctionTable();
+  apply(t, "p1", { type: "auctionStart" }, clock, rng);
   apply(t, "p1", { type: "auctionSelect", space: 1 }, clock, rng);
   apply(t, "p1", { type: "auctionConfirm" }, clock, rng);
-  apply(t, "p1", { type: "auctionSelect", space: 3 }, clock, rng);
-  apply(t, "p1", { type: "auctionConfirm" }, clock, rng);
+  apply(t, "p1", { type: "auctionPickPartner", playerId: "p2", space: 3 }, clock, rng);
   apply(t, "p2", { type: "auctionPass" }, clock, rng);
   check("Player B declines: no trade, the game resumes", t.lots[1].owner === "p1" && t.lots[3].owner === "p2" && t.phase === "turn" && t.auction === null, `lots=${t.lots[1].owner},${t.lots[3].owner} phase=${t.phase}`);
 }

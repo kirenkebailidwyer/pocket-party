@@ -132,7 +132,7 @@ check("AUCTION sign image visible", await page.locator('[data-testid="auction-si
 // left ~16.0%, top ~17.0%, 67.6% wide, 10.8% tall of the 378px board).
 if (board && sign) {
   const rel = { left: (sign.x - board.x) / board.width * 100, top: (sign.y - board.y) / board.height * 100, width: sign.width / board.width * 100, height: sign.height / board.height * 100 };
-  check("AUCTION sign fits exactly over the MONOPARTY sign", Math.abs(rel.left - 16.0) < 1 && Math.abs(rel.top - 17.0) < 1 && Math.abs(rel.width - 67.6) < 1 && Math.abs(rel.height - 10.8) < 1, JSON.stringify(rel));
+  check("AUCTION sign fully covers baked MONOPARTY sign", rel.left <= 15.4 && rel.top <= 16.5 && rel.left + rel.width >= 85.1 && rel.top + rel.height >= 28.8, JSON.stringify(rel));
 } else {
   check("AUCTION sign fits exactly over the MONOPARTY sign", false, "no bounding box");
 }

@@ -221,6 +221,7 @@ export type Seat = {
   doublePaid?: boolean;
   walkiesCards?: number;
   spinDecade?: number;
+  spinRound?: number;
 };
 
 export type Lot = { owner: string | null; buildings: number; annex?: number; summer?: boolean; super?: number };
@@ -271,7 +272,7 @@ export type Table = {
   /** Screen/spectator client ids (the TV host, plus any reconnecting screen). */
   screens?: string[];
   phase: Phase;
-  settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[]; chat: boolean; god: boolean; twoDice: boolean; spinCash?: boolean };
+  settings: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames: GameId[]; chat: boolean; god: boolean; twoDice: boolean; spinCash?: boolean; spinEveryRound?: boolean };
   seats: Seat[];
   turn: number;
   lap: number;
@@ -329,7 +330,7 @@ export type SavedRoom = {
 };
 
 export type Command =
-  | { type: "settings"; goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean; spinCash?: boolean }
+  | { type: "settings"; goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive: boolean; partyChest: boolean; chestInstead: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean; spinCash?: boolean; spinEveryRound?: boolean }
   | { type: "godMove"; space: number }
   | { type: "start" }
   | { type: "build"; space: number }
@@ -447,7 +448,7 @@ export function emptyTable(hostId: string, name: string, now: number, tv = false
     tv: tv || undefined,
     screens: tv ? [hostId] : undefined,
     phase: "lobby",
-    settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS], chat: true, god: false, twoDice: false, spinCash: true },
+    settings: { goal: 3000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chestGames: [...ACTIVE_IDS], chat: true, god: false, twoDice: false, spinCash: true, spinEveryRound: false },
     seats: tv ? [] : [makeSeat(hostId, name, now, 0)],
     turn: 0,
     lap: 0,
@@ -778,7 +779,7 @@ function pickColor(table: Table, playerId: string, hue: string): void {
   seat.hue = hue;
 }
 
-function settings(table: Table, playerId: string, command: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive?: boolean; partyChest?: boolean; chestInstead?: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean; spinCash?: boolean }): void {
+function settings(table: Table, playerId: string, command: { goal: Goal; rounds: RoundCap; rentInJail: boolean; floor: Floor; sellToSurvive?: boolean; partyChest?: boolean; chestInstead?: ChestInstead; chestGames?: GameId[]; chat?: boolean; god?: boolean; twoDice?: boolean; spinCash?: boolean; spinEveryRound?: boolean }): void {
   if (table.phase !== "lobby") throw new BoardError("The game already started.");
   if (playerId !== table.hostId) throw new BoardError("Only the host sets the table.");
   if (!isGoal(command.goal) || !isRoundCap(command.rounds) || typeof command.rentInJail !== "boolean" || !isFloor(command.floor)) throw new BoardError("Pick the table settings.");
@@ -797,6 +798,7 @@ function settings(table: Table, playerId: string, command: { goal: Goal; rounds:
     god: typeof command.god === "boolean" ? command.god : false,
     twoDice: typeof command.twoDice === "boolean" ? command.twoDice : false,
     spinCash: typeof command.spinCash === "boolean" ? command.spinCash : table.settings.spinCash !== false,
+    spinEveryRound: typeof command.spinEveryRound === "boolean" ? command.spinEveryRound : table.settings.spinEveryRound === true,
   };
 }
 
@@ -850,7 +852,7 @@ function freshMatch(table: Table, now: number): void {
     seat.housesBuilt = 0;
     seat.worthLog = [];
     seat.worthNote = [];
-    seat.rentShield = 0; seat.stealShield = 0; seat.doubleRent = 0; seat.doublePaid = false; seat.walkiesCards = 0; seat.spinDecade = 0;
+    seat.rentShield = 0; seat.stealShield = 0; seat.doubleRent = 0; seat.doublePaid = false; seat.walkiesCards = 0; seat.spinDecade = 0; seat.spinRound = 0;
   });
   table.seats = order;
   table.turn = 0;
@@ -1097,8 +1099,12 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
     seat.pos = 0;
     table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: toGo, from: prev, to: 0, flick: tidyFlick(flick, rng), dice }].slice(-16);
     const round = table.lap + 1;
-    const offer = table.settings.spinCash !== false && round % 10 === 0 && seat.spinDecade !== round / 10;
-    if (offer) seat.spinDecade = round / 10;
+    // Temporary test setting: offer every round (once per player per
+    // round) instead of every 10th. Master Cash or Spin off wins.
+    const everyRound = table.settings.spinEveryRound === true;
+    const offer = table.settings.spinCash !== false && (everyRound ? seat.spinRound !== round : round % 10 === 0 && seat.spinDecade !== round / 10);
+    if (offer && everyRound) seat.spinRound = round;
+    if (offer && !everyRound) seat.spinDecade = round / 10;
     table.spin = { seatId: seat.id, stage: offer ? "choice" : "collect", remaining, dest, gold: Math.floor(rng() * GOLD_PRIZES.length), result: null, happy: true, message: offer ? "Spin or Cash!" : `${seat.name} lands on Go.`, startedAt: now };
     table.phase = "spin";
     table.turnStartedAt = now;
@@ -2034,7 +2040,7 @@ function nextPlayer(table: Table, now: number): void {
   table.phase = "turn";
   table.turnStartedAt = now;
   skipJail(table, now);
-  if (wrapped && table.settings.spinCash !== false && !table.winnerId && (table.lap + 1) % 10 === 9) {
+  if (wrapped && table.settings.spinCash !== false && table.settings.spinEveryRound !== true && !table.winnerId && (table.lap + 1) % 10 === 9) {
     pushLog(table, "Spin or Cash next round!", now, 0);
   }
 }

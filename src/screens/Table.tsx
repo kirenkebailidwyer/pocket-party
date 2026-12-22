@@ -983,6 +983,7 @@ export function Lobby({
       chat: settings.chat !== false,
       twoDice: settings.twoDice ?? false,
       spinCash: settings.spinCash !== false,
+      spinEveryRound: settings.spinEveryRound === true,
       ...patch,
     });
   };
@@ -1118,10 +1119,15 @@ export function Lobby({
             <button type="button" className={settings.chat !== false ? "chip is-on" : "chip"} data-testid="chat-on" onClick={() => save({ chat: true })}>On</button>
             <button type="button" className={settings.chat === false ? "chip is-on" : "chip"} data-testid="chat-off" onClick={() => save({ chat: false })}>Off</button>
           </div>
-          <p>Spin or Cash</p>
+          <p>Cash or Spin</p>
           <div className="chips">
             <button type="button" className={settings.spinCash !== false ? "chip is-on" : "chip"} data-testid="spin-cash-on" onClick={() => save({ spinCash: true })}>On</button>
             <button type="button" className={settings.spinCash === false ? "chip is-on" : "chip"} data-testid="spin-cash-off" onClick={() => save({ spinCash: false })}>Off</button>
+          </div>
+          <p>Cash or Spin every round (test)</p>
+          <div className="chips">
+            <button type="button" className={settings.spinEveryRound === true ? "chip is-on" : "chip"} data-testid="spin-every-round-on" onClick={() => save({ spinEveryRound: true })}>On</button>
+            <button type="button" className={settings.spinEveryRound !== true ? "chip is-on" : "chip"} data-testid="spin-every-round-off" onClick={() => save({ spinEveryRound: false })}>Off</button>
           </div>
           <p>Two dice</p>
           <div className="chips">

@@ -2,15 +2,25 @@ import { useEffect, useState } from "react";
 import { GOLD_PRIZES, SPACES, SPIN_SECTIONS, type Table } from "../shared/board";
 import { sfx } from "../feedback";
 
-// Spin or Cash, in the board centre. The title sign sits exactly where
-// the baked-in MONOPARTY sign is (left 15.4%, top 16.5%, 69.6% x 11.2%
-// of the board — the same geometry the AUCTION sign uses) and the game
+// Cash or Spin, in the board centre. The title sign fully covers the
+// baked-in MONOPARTY sign (measured red bbox 15.4-85.1% x 16.5-28.8%
+// of the board; overlay sits a little lower at 13.8%/15.4%, 73% x
+// 14.2% (overlay inset by board border, so oversized to cover) so no logo peeks at any edge — same geometry as AUCTION) and the game
 // itself sits in an announcement-style box below it: rounded, thick
 // dark outline, translucent so the board scene shows through, with a
 // clear gap between the box and the property tiles all round.
 const WHEEL_ORDER = [4, 5, 6, 1, 2, 3, 0]; // gold top, then alternating red/white
 const SYMBOLS = ["+£350", "£50→", "×2", "🐾", "★", "×2↓", "⌂+"];
 const SHORT = ["CASH", "PAY EACH", "×2 RENT", "WALKIES", "GOLD", "×2 PAID", "FREE BUILD"];
+// Gold section shows the selected prize, not just "GOLD".
+const GOLD_FACE: Record<string, { symbol: string; label: string }> = {
+  rentShield: { symbol: "🛡", label: "RENT SHIELD 5" },
+  cash500: { symbol: "+£500", label: "GOLD CASH" },
+  super: { symbol: "★+250", label: "SUPER EXT." },
+  stealShield: { symbol: "🛡", label: "STEAL SHIELD 5" },
+  cash1000: { symbol: "+£1,000", label: "GOLD CASH" },
+  walkiesCard: { symbol: "🐾", label: "WALKIES CARD" },
+};
 const BULBS = 21; // three per section, all the way round the rim
 const ARROW_MS = 1400; // one arrow revolution; bulbs chase in sync
 
@@ -104,11 +114,12 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
                 const ty = 100 + 60 * Math.sin(mid);
                 const fill = section.kind === "gold" ? "url(#spin-gold)" : section.kind === "red" ? "url(#spin-red)" : "url(#spin-cream)";
                 const ink = section.kind === "red" ? "#fff6dd" : "#1c1424";
+                const face = section.kind === "gold" ? (GOLD_FACE[gold.id] ?? { symbol: "★", label: "GOLD" }) : null;
                 return (
-                  <g key={section.id}>
+                  <g key={section.id} data-testid={section.kind === "gold" ? "gold-section" : undefined} data-gold-prize={section.kind === "gold" ? gold.id : undefined}>
                     <path d={wedge(100, 100, 89, a0, a1)} fill={fill} stroke="#1c1424" strokeWidth="3" strokeLinejoin="round" />
-                    <text x={tx} y={ty - 3} textAnchor="middle" fontSize="15" fontWeight="900" fill={ink}>{SYMBOLS[sectionIndex]}</text>
-                    <text x={tx} y={ty + 11} textAnchor="middle" fontSize="7.6" fontWeight="900" letterSpacing="0.4" fill={ink}>{SHORT[sectionIndex]}</text>
+                    <text x={tx} y={ty - 3} textAnchor="middle" fontSize={face && face.symbol.length > 4 ? "11.5" : "15"} fontWeight="900" fill={ink}>{face ? face.symbol : SYMBOLS[sectionIndex]}</text>
+                    <text x={tx} y={ty + 11} textAnchor="middle" fontSize={face && face.label.length > 9 ? "6.4" : "7.6"} fontWeight="900" letterSpacing="0.4" fill={ink}>{face ? face.label : SHORT[sectionIndex]}</text>
                   </g>
                 );
               })}

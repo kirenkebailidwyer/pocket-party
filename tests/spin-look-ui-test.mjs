@@ -73,7 +73,7 @@ await tv.screenshot({ path: `${OUT}/monoparty-spinlook-mini-tv.png` });
 let g = await geom(tv);
 console.log("TV choice geom", JSON.stringify(g));
 check("sign text CASH OR SPIN", (await tv.locator('[data-testid="spin-sign"]').textContent())?.trim() === "CASH OR SPIN");
-check("sign over MONOPARTY sign geometry", Math.abs(g.sign.left - 15.4) < 0.6 && Math.abs(g.sign.top - 16.5) < 0.6 && Math.abs(g.sign.width - 69.6) < 1.5 && Math.abs(g.sign.height - 11.2) < 0.6, JSON.stringify(g.sign));
+check("sign fully covers baked MONOPARTY (15.4-85.1 x 16.5-28.8)", g.sign.left <= 15.4 && g.sign.top <= 16.5 && g.sign.left + g.sign.width >= 85.1 && g.sign.top + g.sign.height >= 28.8, JSON.stringify(g.sign));
 check("box gap to tiles all round", g.centre.left > 13 && g.centre.left + g.centre.width < 87 && g.centre.top > 29 && g.centre.top + g.centre.height < 84, JSON.stringify(g.centre));
 const signStyle = await tv.evaluate(() => { const e = document.querySelector('[data-testid="spin-sign"]'); const c = getComputedStyle(e); return { font: c.fontFamily, size: parseFloat(c.fontSize), bg: c.backgroundImage }; });
 console.log("sign style", JSON.stringify(signStyle));
@@ -132,7 +132,7 @@ await sleep(1500);
 await tv.screenshot({ path: `${OUT}/monoparty-spinlook-wheel-tv1080.png` });
 g = await geom(tv);
 console.log("TV1080 geom", JSON.stringify(g));
-check("tv board square 1080p + sign geometry", Math.abs(g.board.width - g.board.height) < 2 && Math.abs(g.sign.left - 15.4) < 0.6 && Math.abs(g.sign.width - 69.6) < 1.5, JSON.stringify(g));
+check("tv board square 1080p + sign covers", Math.abs(g.board.width - g.board.height) < 2 && g.sign.left <= 15.4 && g.sign.left + g.sign.width >= 85.1 && g.sign.top + g.sign.height >= 28.8, JSON.stringify(g));
 
 // Non-TV phone board at 844/684/660
 const soloId = crypto.randomUUID(), solo2 = crypto.randomUUID();
@@ -160,13 +160,53 @@ for (const h of [844, 684, 660]) {
   const gg = await geom(soloPage);
   console.log(`phone ${h} geom`, JSON.stringify(gg));
   check(`phone board 378 @${h}`, gg.boardPx[0] === 378 && gg.boardPx[1] === 378, JSON.stringify(gg.boardPx));
-  check(`phone sign+box gap @${h}`, Math.abs(gg.sign.left - 15.4) < 0.8 && gg.centre.left > 13 && gg.centre.top + gg.centre.height < 84, JSON.stringify(gg));
+  check(`phone sign covers + box gap @${h}`, gg.sign.left <= 15.4 && gg.sign.top <= 16.5 && gg.sign.left + gg.sign.width >= 85.1 && gg.sign.top + gg.sign.height >= 28.8 && gg.centre.left > 13 && gg.centre.top + gg.centre.height < 84, JSON.stringify(gg));
 }
 await soloPage.setViewportSize({ width: 390, height: 844 });
 soloStage = "wheel";
 await sleep(1600);
 await soloPage.screenshot({ path: `${OUT}/monoparty-spinlook-wheel-phone.png` });
 check("non-TV wheel + STOP on phone", await soloPage.locator(".spin-wheel").count() === 1 && await soloPage.locator('[data-testid="spin-stop"]').count() === 1);
+
+// Gold section symbol per selected prize (all six) + screenshots
+await tv.setViewportSize({ width: 1280, height: 720 });
+const GOLD_EXPECT = [["rentShield","RENT SHIELD 5"],["cash500","+£500"],["super","SUPER EXT."],["stealShield","STEAL SHIELD 5"],["cash1000","+£1,000"],["walkiesCard","WALKIES CARD"]];
+for (let gi = 0; gi < 6; gi++) {
+  mutate = spinStage("wheel", { gold: gi });
+  await sleep(1400);
+  const goldText = await tv.locator('[data-testid="gold-section"]').textContent();
+  const prize = await tv.locator('[data-testid="gold-section"]').getAttribute("data-gold-prize");
+  check(`gold symbol ${GOLD_EXPECT[gi][0]}`, prize === GOLD_EXPECT[gi][0] && goldText.includes(GOLD_EXPECT[gi][1]) && !/^★GOLD$/.test(goldText.trim()), `${prize} ${goldText}`);
+  if (gi === 0 || gi === 4) await tv.screenshot({ path: `${OUT}/monoparty-cashspin-gold-${GOLD_EXPECT[gi][0]}-tv.png` });
+}
+// Auction sign coverage TV + phone
+mutate = (t) => { t.phase = "auction"; t.auction = { landerId: p1, partnerId: null, step: "offer", pick: null, landerSpace: null, partnerSpace: null, forced: true, acceptBy: "partner", tvFlow: true }; t.log = ["Kiren landed on Auction."]; t.logSpace = 24; };
+await sleep(1500);
+await tv.screenshot({ path: `${OUT}/monoparty-cashspin-auction-sign-tv.png` });
+{
+  const board = await tv.locator('[data-testid="board"]').boundingBox();
+  const sign = await tv.locator('[data-testid="auction-sign"]').boundingBox();
+  const rel = pct(sign, board);
+  console.log("auction sign geom", JSON.stringify(rel));
+  check("auction sign fully covers baked sign TV", rel.left <= 15.4 && rel.top <= 16.5 && rel.left + rel.width >= 85.1 && rel.top + rel.height >= 28.8, JSON.stringify(rel));
+}
+// Settings: every-round test toggle in lobby
+{
+  const hostId = crypto.randomUUID(), guestId = crypto.randomUUID();
+  const room2 = await api({ action: "create", name: "Kiren", playerId: hostId });
+  await api({ action: "join", code: room2.room.code, name: "Sofia", playerId: guestId });
+  const lobby = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await lobby.addInitScript(({ id, code }) => { sessionStorage.setItem("pp-player", id); sessionStorage.setItem(`pp-room-${code}`, "Kiren"); }, { id: hostId, code: room2.room.code });
+  await lobby.goto(`${BASE}?room=${room2.room.code}`, { waitUntil: "networkidle" });
+  await sleep(1200);
+  check("every-round toggle present, default off", await lobby.locator('[data-testid="spin-every-round-on"]').count() === 1 && await lobby.locator('[data-testid="spin-every-round-off"].is-on').count() === 1);
+  await lobby.locator('[data-testid="spin-every-round-on"]').scrollIntoViewIfNeeded();
+  await lobby.locator('[data-testid="spin-every-round-on"]').click();
+  await sleep(1200);
+  check("every-round toggle turns on", await lobby.locator('[data-testid="spin-every-round-on"].is-on').count() === 1);
+  await lobby.screenshot({ path: `${OUT}/monoparty-cashspin-settings-every-round.png` });
+  await lobby.close();
+}
 
 await browser.close();
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -181,7 +181,7 @@ function auctionGame(players = 2) {
   check("no navy deed overrides left", !ctrl.includes("#20386e"));
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   check("side bubble tails present", css.includes(".space-bubble.slot-left::after{display:block") && css.includes(".space-bubble.slot-right::after{display:block"));
-  check("spin centre bounded by ring", css.includes(".spin-centre{position:absolute;left:11.8%;top:11.8%;width:76.4%;height:76.4%"));
+  check("spin centre bounded by ring with gap", css.includes(".spin-centre{position:absolute;left:14.5%;top:30.5%;width:71%;height:52%") && css.includes(".spin-sign{position:absolute;left:15.4%;top:16.5%;width:69.6%;height:11.2%"));
 }
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

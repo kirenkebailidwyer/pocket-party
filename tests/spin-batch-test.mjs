@@ -27,8 +27,10 @@ function toChoice(t, pos = 30, die = 4) {
 function spinTo(t, sectionRoll, gold = 1) {
   t.spin.gold = gold;
   apply(t, "a", { type: "spinSpin" }, now(), () => 0);
-  tick(t, clock + 2500, []); clock += 2500;
+  tick(t, clock + 3100, []); clock += 3100;
   apply(t, "a", { type: "spinStop" }, now(), () => sectionRoll);
+  tick(t, clock + 2700, []); clock += 2700; // arrow lands
+  tick(t, clock + 2600, []); clock += 2600; // 2.5s flash, then result applies
 }
 
 // Weights distribution

@@ -17,7 +17,9 @@ export const CHEST_READY_TIMEOUT_MS = 15000;
 export const TRADE_BONUS = 100;
 export const PUBLIC_RENT = 35;
 export const GO_PAUSE_MS = 3600;
-export const SPIN_GOLD_MS = 2400;
+export const SPIN_GOLD_MS = CHEST_SPIN_MS + CHEST_PRIZE_HOLD_MS; // Party Chest selector timing exactly
+export const SPIN_LAND_MS = 2600; // arrow slows down and lands
+export const SPIN_FLASH_MS = 2500; // winning section flashes before announcement
 export const SPIN_RESULT_MS = 3000;
 export const SPIN_SECTIONS = [
   { id: "cash350", label: "+£350", kind: "white" },
@@ -249,7 +251,7 @@ export type Auction = {
 export type Flick = { x: number; y: number; seed: number };
 export type SpinState = {
   seatId: string;
-  stage: "collect" | "choice" | "gold" | "wheel" | "result" | "pick";
+  stage: "collect" | "choice" | "gold" | "wheel" | "landing" | "flash" | "result" | "pick";
   remaining: number;
   dest: number;
   gold: number;
@@ -259,7 +261,7 @@ export type SpinState = {
   startedAt: number;
   pickKind?: "freebuild" | "super";
 };
-export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick; travel?: boolean; dice?: [number, number] };
+export type Move = { n: number; seatId: string; die: number; from: number; to: number; flick?: Flick; travel?: boolean; dice?: [number, number]; resume?: boolean };
 export type React = { playerId: string; text: string; at: number };
 export type ChatMsg = { playerId: string; text: string; at: number };
 export const REACTIONS = ["😂", "😭", "😤", "🔥", "👏", "Pay up!", "Nice one", "Unlucky", "Buy it!"] as const;
@@ -423,6 +425,22 @@ export function chestReel(elapsedMs: number, prize: number): { value: number; ne
   const shift = done ? 0 : pos - step;
   const value = done ? CHEST_PRIZES[prizeIndex] : (CHEST_PRIZES[step % CHEST_PRIZES.length] ?? CHEST_PRIZES[0]);
   const next = CHEST_PRIZES[(step + 1) % CHEST_PRIZES.length] ?? CHEST_PRIZES[0];
+  return { value, next, shift, step, done };
+}
+
+/** Gold-prize selector: the Party Chest prize reel exactly (same easing,
+ *  cycles, duration and tick/ding points), pointed at the gold prizes. */
+export function goldReel(elapsedMs: number, goldIndex: number): { value: number; next: number; shift: number; step: number; done: boolean } {
+  const prizeIndex = Math.max(0, Math.min(GOLD_PRIZES.length - 1, goldIndex));
+  const total = 6 * GOLD_PRIZES.length + prizeIndex;
+  const p = Math.min(1, Math.max(0, elapsedMs / CHEST_SPIN_MS));
+  const eased = 1 - (1 - p) ** 3;
+  const pos = eased * total;
+  const done = p >= 1;
+  const step = done ? total : Math.floor(pos);
+  const shift = done ? 0 : pos - step;
+  const value = done ? prizeIndex : step % GOLD_PRIZES.length;
+  const next = (step + 1) % GOLD_PRIZES.length;
   return { value, next, shift, step, done };
 }
 
@@ -625,6 +643,8 @@ export function tick(table: Table, now: number, scores: ChestScore[] = [], roll:
     if (!seat || seat.out) { table.spin = null; table.phase = "turn"; finishLanding(table, now); return true; }
     if (spin.stage === "collect" && now - spin.startedAt >= GO_PAUSE_MS) { collectGo(table, seat, now, Math.random); return true; }
     if (spin.stage === "gold" && now - spin.startedAt >= SPIN_GOLD_MS) { spin.stage = "wheel"; spin.startedAt = now; table.turnStartedAt = now; return true; }
+    if (spin.stage === "landing" && now - spin.startedAt >= SPIN_LAND_MS) { spin.stage = "flash"; spin.startedAt = now; table.turnStartedAt = now; return true; }
+    if (spin.stage === "flash" && now - spin.startedAt >= SPIN_FLASH_MS) { applySpinSection(table, seat, now, Math.random); return true; }
     if (spin.stage === "result" && now - spin.startedAt >= SPIN_RESULT_MS) {
       if (spin.pickKind && spinChoices(table, seat, spin.pickKind).length) { spin.stage = "pick"; spin.startedAt = now; table.turnStartedAt = now; }
       else resumeFromGo(table, seat, now, Math.random);
@@ -1139,11 +1159,14 @@ function resumeFromGo(table: Table, seat: Seat, now: number, rng: Rng): void {
   const spin = table.spin;
   table.spin = null;
   table.phase = "turn";
+  table.turnStartedAt = now;
   if (!spin || seat.out) { finishLanding(table, now); return; }
   if (spin.remaining > 0) {
     const from = seat.pos;
     seat.pos = spin.dest;
-    table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: spin.remaining, from, to: spin.dest }].slice(-16);
+    // Continuation of the SAME roll: resume flag tells clients to hop the
+    // exact remaining spaces with no dice tumble / roll sound / extra roll.
+    table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: spin.remaining, from, to: spin.dest, resume: true }].slice(-16);
   }
   resolve(table, seat, now, rng);
   finishLanding(table, now);
@@ -1233,7 +1256,10 @@ function runSpin(table: Table, seat: Seat, command: Command, now: number, rng: R
   if (command.type === "spinStop") {
     if (spin.stage !== "wheel") throw new BoardError("The wheel isn't spinning.");
     spin.result = spinSectionForRoll(rng());
-    applySpinSection(table, seat, now, rng);
+    spin.stage = "landing";
+    spin.message = "The arrow is slowing down…";
+    spin.startedAt = now;
+    table.turnStartedAt = now;
     return;
   }
   if (command.type === "spinPick") {
@@ -2067,6 +2093,10 @@ function expire(table: Table, now: number, roll: () => number): void {
       const choices = spinChoices(table, seat, table.spin.pickKind);
       if (choices.length) { runSpin(table, seat, { type: "spinPick", space: choices[0] }, now, Math.random); return; }
     }
+    // collect/gold/landing/flash/result advance on their own timers in
+    // tick(); a turn timeout must never skip the arrow landing, the
+    // 2.5s section flash, or applying the result.
+    if (table.spin.stage !== "pick") return;
     resumeFromGo(table, seat, now, Math.random);
     return;
   }

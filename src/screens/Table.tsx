@@ -1553,7 +1553,11 @@ export function useBoardView(server: Table | null, silent = false): { table: Tab
               seen.current = move.n;
               continue;
             }
-            if (DICE_3D && move.flick && move.die >= 1 && move.die <= 6) {
+            if (move.resume) {
+              // Cash or Spin continuation of the same roll: hop the exact
+              // remaining spaces only — no dice tumble, no roll sound,
+              // no extra roll. Roll-again is decided by the original roll.
+            } else if (DICE_3D && move.flick && move.die >= 1 && move.die <= 6) {
               setToss({ die: move.die, flick: move.flick });
               if (!silent) sfx("roll");
               await wait(THROW_MS);

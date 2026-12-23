@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { GOLD_PRIZES, SPACES, SPIN_SECTIONS, type Table } from "../shared/board";
+import { useEffect, useRef, useState } from "react";
+import { GOLD_PRIZES, SPACES, SPIN_SECTIONS, goldReel, type Table } from "../shared/board";
 import { sfx } from "../feedback";
 
 // Cash or Spin, in the board centre. The title sign fully covers the
@@ -35,25 +35,70 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
   const [cycle, setCycle] = useState(0);
   const stage = spin?.stage;
 
+  // Choice: top-prize window cycles. Wheel: a tick as the arrow passes
+  // each section (1.4s revolution / 7 sections). Landing: ticks slow
+  // down with the arrow until it stops on the result.
   useEffect(() => {
-    if (stage !== "choice" && stage !== "gold" && stage !== "wheel") return;
-    const stepMs = stage === "wheel" ? 110 : 150;
-    const id = window.setInterval(() => {
-      setCycle((c) => c + 1);
-      sfx("tick");
-    }, stepMs);
+    if (stage === "choice") {
+      const id = window.setInterval(() => setCycle((c) => c + 1), 150);
+      return () => window.clearInterval(id);
+    }
+    if (stage === "wheel") {
+      const id = window.setInterval(() => sfx("tick"), ARROW_MS / 7);
+      return () => window.clearInterval(id);
+    }
+    if (stage === "landing") {
+      let delay = 200;
+      let timer = 0;
+      const step = () => {
+        sfx("tick");
+        delay = Math.min(650, delay * 1.45);
+        timer = window.setTimeout(step, delay);
+      };
+      timer = window.setTimeout(step, delay);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [stage]);
+
+  // Gold selector = Party Chest prize reel exactly: same goldReel()
+  // easing/cycles/duration, tick on each step, ding when it lands.
+  const [goldElapsed, setGoldElapsed] = useState(0);
+  const goldStart = useRef(0);
+  const goldHeard = useRef(-1);
+  const goldDinged = useRef(false);
+  useEffect(() => {
+    if (stage !== "gold") return undefined;
+    goldStart.current = performance.now();
+    goldHeard.current = -1;
+    goldDinged.current = false;
+    setGoldElapsed(0);
+    const id = window.setInterval(() => setGoldElapsed(performance.now() - goldStart.current), 40);
     return () => window.clearInterval(id);
   }, [stage]);
+  const reel = stage === "gold" && spin ? goldReel(goldElapsed, spin.gold) : null;
+  useEffect(() => {
+    if (!reel) return;
+    if (!reel.done && reel.step !== goldHeard.current) {
+      if (goldHeard.current >= 0) sfx("tick");
+      goldHeard.current = reel.step;
+    }
+    if (reel.done && !goldDinged.current) {
+      goldDinged.current = true;
+      sfx("ding");
+    }
+  }, [reel]);
 
   useEffect(() => {
     if (stage === "result" && spin) sfx(spin.happy ? "win" : "lose");
-    if (stage === "gold") sfx("shuffle");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
 
   if (!spin || !seat) return null;
   const gold = GOLD_PRIZES[spin.gold] ?? GOLD_PRIZES[0];
   const shownGold = stage === "choice" ? GOLD_PRIZES[cycle % GOLD_PRIZES.length] : gold;
+  const reelGold = reel ? (GOLD_PRIZES[reel.value] ?? gold) : shownGold;
+  const reelNext = reel ? (GOLD_PRIZES[reel.next] ?? gold) : shownGold;
   const resultAngle = spin.result != null ? WHEEL_ORDER.indexOf(spin.result) * (360 / 7) : 0;
 
   return (
@@ -77,16 +122,23 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
                 ? "Select the top prize, then test your luck on the spinner — or take your cash and move on"
                 : "Your gold prize is…"}
             </p>
-            <div className={`spin-reel${stage === "gold" ? " is-revealing" : ""}`} data-testid="spin-reel">
+            <div className={`spin-reel${stage === "gold" && reel?.done ? " is-revealing" : ""}`} data-testid="spin-reel">
               <div className="spin-reel-window">
-                <span key={stage === "choice" ? cycle : "gold"} style={shownGold.label.length > 12 ? { fontSize: "clamp(13px,3.9cqw,40px)" } : undefined}>{shownGold.label}</span>
+                {stage === "gold" && reel ? (
+                  <div className="spin-reel-strip" style={{ transform: `translateY(${-reel.shift * 100}%)` }}>
+                    <span style={reelGold.label.length > 12 ? { fontSize: "clamp(13px,3.9cqw,40px)" } : undefined}>{reel.done ? gold.label : reelGold.label}</span>
+                    <span style={reelNext.label.length > 12 ? { fontSize: "clamp(13px,3.9cqw,40px)" } : undefined}>{reelNext.label}</span>
+                  </div>
+                ) : (
+                  <span key={cycle} style={shownGold.label.length > 12 ? { fontSize: "clamp(13px,3.9cqw,40px)" } : undefined}>{shownGold.label}</span>
+                )}
               </div>
-              <small>{stage === "choice" ? "top prize" : gold.detail}</small>
+              <small>{stage === "choice" ? "top prize" : reel?.done ? gold.detail : " "}</small>
             </div>
             <p className="spin-who">{seat.name}’s choice</p>
           </>
         )}
-        {(stage === "wheel" || stage === "pick") && (
+        {(stage === "wheel" || stage === "landing" || stage === "flash" || stage === "pick") && (
           <div className="spin-wheel-wrap">
             <svg className="spin-wheel" viewBox="0 0 200 200" role="img" aria-label="Cash or Spin wheel">
               <defs>
@@ -117,7 +169,7 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
                 const longSymbol = symbol.length >= 4;
                 return (
                   <g key={section.id} data-testid={section.kind === "gold" ? "gold-section" : undefined} data-gold-prize={section.kind === "gold" ? gold.id : undefined}>
-                    <path d={wedge(100, 100, 89, a0, a1)} fill={fill} stroke="#1c1424" strokeWidth="3" strokeLinejoin="round" />
+                    <path className={stage === "flash" && spin.result === sectionIndex ? "spin-wedge is-flashing" : "spin-wedge"} data-section={section.id} d={wedge(100, 100, 89, a0, a1)} fill={fill} stroke="#1c1424" strokeWidth="3" strokeLinejoin="round" />
                     {/* Face drawn at the top, rotated into its wedge:
                         symbol in a sticker disc/pill near the rim, label
                         in two short lines nearer the hub. Everything
@@ -128,7 +180,23 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
                       ) : (
                         <circle className="spin-face-disc" cx="100" cy="29" r="11.5" />
                       )}
-                      <text className="spin-face-symbol" x="100" y={longSymbol ? 32.6 : 33.6} textAnchor="middle" fontSize={longSymbol ? "10" : "13"} fill="#1c1424">{symbol}</text>
+                      {section.id === "doublerent" ? (
+                        <g data-testid="symbol-doublerent" aria-label="House with 2x and green arrow down into it">
+                          <polygon points="100,7 104.5,15 95.5,15" fill="#1fa85a" stroke="#1c1424" strokeWidth="1.6" strokeLinejoin="round" />
+                          <rect x="98.2" y="2.5" width="3.6" height="6" fill="#1fa85a" stroke="#1c1424" strokeWidth="1.4" />
+                          <polygon points="89,27 100,17 111,27" fill="#e03131" stroke="#1c1424" strokeWidth="2" strokeLinejoin="round" />
+                          <rect x="92" y="27" width="16" height="11" fill="#fff6dd" stroke="#1c1424" strokeWidth="2" />
+                          <text x="100" y="35.8" textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#1c1424">2×</text>
+                        </g>
+                      ) : section.id === "doublepaid" ? (
+                        <g data-testid="symbol-doublepaid" aria-label="Green cash note with red 2x">
+                          <rect x="84" y="20" width="32" height="18" rx="3" fill="#1fa85a" stroke="#1c1424" strokeWidth="2.2" />
+                          <circle cx="100" cy="29" r="6.5" fill="#aadec0" stroke="#1c1424" strokeWidth="1.6" />
+                          <text x="100" y="33.2" textAnchor="middle" fontSize="10" fontWeight="900" fill="#e03131">2×</text>
+                        </g>
+                      ) : (
+                        <text className="spin-face-symbol" x="100" y={longSymbol ? 32.6 : 33.6} textAnchor="middle" fontSize={longSymbol ? "10" : "13"} fill="#1c1424">{symbol}</text>
+                      )}
                       {lines.map((line, li) => (
                         <text key={line} className="spin-face-label" x="100" y={lines.length === 1 ? 55 : li === 0 ? 50 : 60.5} textAnchor="middle" fontSize="7.4" fill={ink}>{line}</text>
                       ))}
@@ -140,10 +208,10 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
               <text x="100" y="107" textAnchor="middle" fontSize="14" fontWeight="900" fill="#1c1424">★</text>
             </svg>
             <svg
-              className={`spin-arrow${stage === "wheel" ? " is-spinning" : ""}`}
+              className={`spin-arrow${stage === "wheel" ? " is-spinning" : stage === "landing" ? " is-landing" : ""}`}
               viewBox="0 0 200 200"
               aria-hidden="true"
-              style={stage === "wheel" ? undefined : { transform: `rotate(${resultAngle}deg)` }}
+              style={stage === "wheel" ? undefined : stage === "landing" ? ({ "--land-angle": `${resultAngle}deg` } as React.CSSProperties) : { transform: `rotate(${resultAngle}deg)` }}
             >
               {/* Golden arrow: shaft from the hub, head pointing out at
                   the section it is passing, dark sticker outline. */}
@@ -159,7 +227,7 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
             {Array.from({ length: BULBS }, (_, i) => (
               <i
                 key={i}
-                className={`spin-bulb${stage === "wheel" ? " is-chasing" : ""}`}
+                className={`spin-bulb${stage === "wheel" ? " is-chasing" : stage === "landing" ? " is-landing" : stage === "flash" ? " is-flashing" : ""}`}
                 style={{
                   left: `${50 + 49.5 * Math.cos((i / BULBS) * 2 * Math.PI - Math.PI / 2)}%`,
                   top: `${50 + 49.5 * Math.sin((i / BULBS) * 2 * Math.PI - Math.PI / 2)}%`,
@@ -169,7 +237,7 @@ export function SpinCentre({ table, big }: { table: Table; big?: boolean }) {
             ))}
           </div>
         )}
-        {stage === "wheel" && <p className="spin-who">Gold prize: {gold.label} — press STOP!</p>}
+        {(stage === "wheel" || stage === "landing" || stage === "flash") && <p className="spin-who">{stage === "wheel" ? `Gold prize: ${gold.label} — press STOP!` : stage === "landing" ? "Slowing down…" : " "}</p>}
         {stage === "pick" && (
           <p className="spin-who">
             {seat.name}: choose a property for your {spin.pickKind === "super" ? "super extension" : "free build"}

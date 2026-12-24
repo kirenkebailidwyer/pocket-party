@@ -1476,13 +1476,20 @@ export function useBoardView(server: Table | null, silent = false): { table: Tab
     // old game's last move number. Without a reset, every move in the new
     // game has n <= seen and is filtered out of pendingMoves, so the token
     // teleports instead of hopping and the die never shows the roll.
-    // Rolls only ever go backwards on a restart, so that is the signal —
-    // except a game that ends before anyone rolls (a resignation on turn
+    // The signal is the MOVE sequence going backwards, never the roll
+    // count: seen holds a move number, and moves outnumber rolls as soon
+    // as anyone crosses Go (the Go-pause hop plus its resume hop are two
+    // moves for one roll — same for the Walkies teleport). Comparing
+    // rolls against seen therefore fired a false "restart" on the first
+    // lap, reset seen to 0, and every later state replayed the whole
+    // move history on the TV (Christmas Eve family game, 2026-12-24).
+    // Except a game that ends before anyone rolls (a resignation on turn
     // one): rolls is 0 in both games, so that restart is recognised by
     // the view still showing "over" while the server is already a fresh
     // turn game with 0 rolls. That transition only ever happens on
     // Play Again.
-    const restarted = current.current && (server.rolls < seen.current || (current.current.phase === "over" && server.phase === "turn" && server.rolls === 0));
+    const serverSeq = server.moveSeq ?? server.moves?.at(-1)?.n ?? 0;
+    const restarted = current.current && (serverSeq < seen.current || (current.current.phase === "over" && server.phase === "turn" && server.rolls === 0));
     if (restarted) {
       current.current = server;
       seen.current = 0;
@@ -1552,7 +1559,31 @@ export function useBoardView(server: Table | null, silent = false): { table: Tab
         while (queue.current.length) {
           const next = queue.current.shift();
           if (!next) break;
-          const moves = pendingMoves(current.current, next, seen.current);
+          // Stale-state guard: if newer states are already queued behind
+          // this one, this state is history — snap through it without
+          // animating its moves, so the board can never fall behind and
+          // replay old rolls while the real game has moved on. Only the
+          // latest queued state animates. (The silent controller view
+          // still drains in order: its whole job is to trail the TV.)
+          if (!silent && queue.current.length) {
+            const lastN = next.moves?.at(-1)?.n ?? 0;
+            if (lastN > seen.current) seen.current = lastN;
+            current.current = next;
+            setTable(next);
+            setDieFace(next.die);
+            setDieFace2(next.die2 ?? null);
+            setPositions(Object.fromEntries(next.seats.map((seat) => [seat.id, seat.pos])));
+            continue;
+          }
+          let moves = pendingMoves(current.current, next, seen.current);
+          // Catch-up cap: a long stall (TV browser asleep, network drop)
+          // can leave many unseen moves in one state. Animate only the
+          // latest move and mark the rest seen — current state is
+          // authoritative, history is not replayed.
+          if (moves.length > 3) {
+            seen.current = moves[moves.length - 2].n;
+            moves = [moves[moves.length - 1]];
+          }
           // Did a move animation play for this transition? A no-move
           // ending (chest award, resignation) has none, so it gets the
           // end hold instead — see END_HOLD_MS.

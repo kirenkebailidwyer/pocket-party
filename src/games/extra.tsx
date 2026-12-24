@@ -942,11 +942,14 @@ export function QuickCount({ seed, onComplete }: GameProps) {
   const pack = rounds[round] ?? rounds[0];
   const shelves = [16, 34, 52, 70];
 
-  // Door slide timings (see src/styles.css): the wheel spins 0.95s, then
-  // the door slides aside over 0.85s starting at 0.98s, so it is fully
-  // open ~1.95s after the unlock starts; shutting is a single 0.85s slide.
+  // Door slide timings (see src/styles.css): opening, the wheel spins
+  // 0.95s (pipes/pistons retract, lock bolts pull in), then the door
+  // slides aside over 0.85s starting at 0.98s, fully open ~1.95s after
+  // the unlock starts. Shutting runs the same machinery in reverse:
+  // slide shut, wheel spins back, pipes and lock bolts drive home —
+  // the keypad only slides in once the whole lock-up has played.
   const DOOR_OPEN_MS = 2000;
-  const DOOR_SHUT_MS = 950;
+  const DOOR_SHUT_MS = 1900;
 
   // Reveal: open the door, show the coins for the round's light time
   // once the door is fully open, then shut the door again.
@@ -1075,6 +1078,13 @@ export function QuickCount({ seed, onComplete }: GameProps) {
           <span className="door-clamp bottom" data-testid="door-clamp" />
           <span className="door-bolt b-tl" /><span className="door-bolt b-tr" /><span className="door-bolt b-bl" /><span className="door-bolt b-br" /><span className="door-bolt b-ml" /><span className="door-bolt b-mr" />
           <span className="door-lockbolt l1" /><span className="door-lockbolt l2" /><span className="door-lockbolt l3" />
+          {/* Moving pipes: brass pistons running from the wheel hub out to
+              the lock bolts and clamps. They retract as the wheel spins
+              open and drive back out as it locks. */}
+          <span className="door-pipe pipe-left" data-testid="door-pipe" aria-hidden="true"><i /></span>
+          <span className="door-pipe pipe-right" data-testid="door-pipe" aria-hidden="true"><i /></span>
+          <span className="door-pipe pipe-up" data-testid="door-pipe" aria-hidden="true"><i /></span>
+          <span className="door-pipe pipe-down" data-testid="door-pipe" aria-hidden="true"><i /></span>
           <svg className="vault-wheel" viewBox="0 0 120 120" aria-hidden="true">
             <defs>
               <linearGradient id="vault-brass" x1="0" y1="0" x2="1" y2="1">
@@ -1088,10 +1098,10 @@ export function QuickCount({ seed, onComplete }: GameProps) {
             <line x1="60" y1="60" x2="60" y2="14" stroke="url(#vault-brass)" strokeWidth="9" strokeLinecap="round" />
             <line x1="60" y1="60" x2="100" y2="83" stroke="url(#vault-brass)" strokeWidth="9" strokeLinecap="round" />
             <line x1="60" y1="60" x2="20" y2="83" stroke="url(#vault-brass)" strokeWidth="9" strokeLinecap="round" />
-            <circle cx="60" cy="14" r="7.5" fill="url(#vault-hub)" />
-            <circle cx="100" cy="83" r="7.5" fill="url(#vault-hub)" />
-            <circle cx="20" cy="83" r="7.5" fill="url(#vault-hub)" />
-            <circle cx="60" cy="60" r="15" fill="url(#vault-hub)" stroke="#6d4f0a" strokeWidth="1.5" />
+            <circle cx="60" cy="14" r="9.5" fill="url(#vault-hub)" stroke="#6d4f0a" strokeWidth="1.5" />
+            <circle cx="100" cy="83" r="9.5" fill="url(#vault-hub)" stroke="#6d4f0a" strokeWidth="1.5" />
+            <circle cx="20" cy="83" r="9.5" fill="url(#vault-hub)" stroke="#6d4f0a" strokeWidth="1.5" />
+            <circle cx="60" cy="60" r="17" fill="url(#vault-hub)" stroke="#6d4f0a" strokeWidth="1.5" />
             <circle cx="60" cy="60" r="5" fill="#5c4303" />
           </svg>
           <p className="door-plaque">PARK CITY VAULT Co.</p>

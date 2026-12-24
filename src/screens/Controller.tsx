@@ -29,6 +29,7 @@ import {
   type Space,
 } from "../shared/board.ts";
 import { loadQuizSeen, loadSeen } from "../shared/quiz.ts";
+import { preloadChestShots } from "../shared/party.ts";
 import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
 import { ChatBar, ChestPlay, Die, ScoreReveal, canAct, useBoardView } from "./Table.tsx";
 import { effectChips } from "../components/spin.tsx";
@@ -115,6 +116,11 @@ export function ControllerScreen({
     };
   }, [code, playerId]);
 
+  const chestGamesKey = room ? (room.table.settings.chestGames ?? []).join(",") : "";
+  useEffect(() => {
+    if (chestGamesKey) preloadChestShots(chestGamesKey.split(",") as never[]);
+    else if (room) preloadChestShots();
+  }, [chestGamesKey, room != null]);
   const sending = useRef(false);
   // Controller timing: the controller must NOT update before the counter
   // is seen moving on the TV. Run the same delayed board view as the TV
@@ -142,6 +148,16 @@ export function ControllerScreen({
     }
   }
 
+  async function sendProgress(correct: number) {
+    try {
+      const data = await actTable(code, playerId, { type: "quizProgress", correct });
+      if (data.room) {
+        applyRoom(data.room);
+        setOffset(data.serverNow - Date.now());
+      }
+    } catch { /* live scores are best-effort */ }
+  }
+
   if (fatal) {
     return (
       <div className="screen">
@@ -154,13 +170,24 @@ export function ControllerScreen({
     );
   }
   if (!room) return <div className="screen tv-ctrl"><p className="note">Opening your controller…</p></div>;
-  const table = view.table ?? room.table;
+  const delayed = view.table ?? room.table;
+  // Party Chest play/result and Cash or Spin read the LIVE table, not the
+  // delayed board view: live Kuiz/Spelling scores, the result and Back to
+  // the board must update at once on the phone, not when the token-move
+  // queue drains. The delayed view still governs ordinary board play, so
+  // the controller never jumps ahead of the TV token.
+  const useLiveTable =
+    room.table.phase === "spin" ||
+    room.table.phase === "chest-done" ||
+    room.table.phase === "chest" ||
+    (delayed.phase === "chest-done" && (room.table.phase as string) !== "chest-done");
+  const table = useLiveTable ? room.table : delayed;
   const me = table.seats.find((seat) => seat.id === playerId) ?? null;
   if (!me) return <div className="screen tv-ctrl"><p className="note">You&rsquo;re not at this table.</p></div>;
 
   return (
     <ControllerBody
-      room={{ ...room, table: room.table.phase === "spin" ? room.table : table }}
+      room={{ ...room, table }}
       me={me}
       playerId={playerId}
       code={code}
@@ -180,6 +207,7 @@ export function ControllerScreen({
       live={live}
       sent={sent}
       onSend={(command) => void send(command)}
+      onProgress={(correct) => void sendProgress(correct)}
       onExit={onExit}
     />
   );
@@ -206,6 +234,7 @@ function ControllerBody({
   live,
   sent,
   onSend,
+  onProgress,
   onExit,
 }: {
   room: SavedRoom;
@@ -228,6 +257,7 @@ function ControllerBody({
   live: boolean;
   sent: { current: string };
   onSend: (command: Command) => void;
+  onProgress: (correct: number) => void;
   onExit: () => void;
 }) {
   const table = room.table;
@@ -343,7 +373,7 @@ function ControllerBody({
               onScored={(outcome) => {
                 void submitChestScore(code, playerId, { native: Number(outcome.native), text: outcome.text }).catch(() => undefined);
               }}
-              onProgress={(correct) => { void onSend({ type: "quizProgress", correct }); }}
+              onProgress={onProgress}
             />
           </div>
         ) : table.phase === "chest-done" ? (

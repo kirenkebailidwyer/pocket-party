@@ -2233,19 +2233,44 @@ function fillBotScores(table: Table, scores: ChestScore[], now: number): ChestSc
   const have = new Set(scores.map((score) => score.playerId));
   const extra = table.seats.filter((seat) => seat.bot && !seat.out && !have.has(seat.id));
   if (chest.game === "quiz" || chest.game === "spelling") {
+    // Decide each bot's final mark as soon as play starts, then drip-feed
+    // it into the live bottom scores over the 30s round (monotonic, never
+    // above the final mark), so bot pills move like everyone else's. The
+    // final mark only joins the score list at the bot's usual landing
+    // time, so award timing is unchanged.
     const kept = chest.botMarks ?? [];
     const keptIds = new Set(kept.map((score) => score.playerId));
     const fresh: ChestScore[] = [];
     for (const seat of extra) {
-      if (keptIds.has(seat.id) || now < chest.playAt + quizBotDelay(seat.id)) continue;
+      if (keptIds.has(seat.id)) continue;
       fresh.push(botQuizScore(seat.id, chest.questions?.length ?? 12, Math.random));
     }
     if (fresh.length) chest.botMarks = [...kept, ...fresh];
-    const bots = (chest.botMarks ?? []).filter((score) => !have.has(score.playerId));
+    const elapsed = now - chest.playAt;
+    const live = { ...(chest.liveScores ?? {}) };
+    for (const mark of chest.botMarks ?? []) {
+      if (have.has(mark.playerId)) continue;
+      const shown = botLiveScore(mark.native, elapsed, quizBotDelay(mark.playerId));
+      if (shown > (live[mark.playerId] ?? 0)) live[mark.playerId] = shown;
+    }
+    chest.liveScores = live;
+    const playAt = chest.playAt;
+    const bots = (chest.botMarks ?? []).filter((score) => !have.has(score.playerId) && now >= playAt + quizBotDelay(score.playerId));
     return bots.length ? scores.concat(bots) : scores;
   }
   if (extra.length === 0) return scores;
   return scores.concat(extra.map((seat) => botChestScore(chest.game, seat.id, Math.random)));
+}
+
+/** How much of a bot's final quiz mark is showing live at this point in
+ * the round: nothing in the first moments, then a steady drip that reaches
+ * the full mark by the bot's landing time. Monotonic in elapsed time. */
+export function botLiveScore(finalNative: number, elapsedMs: number, delayMs: number): number {
+  const final = Math.max(0, Math.floor(finalNative) || 0);
+  if (final === 0 || elapsedMs <= 1500) return 0;
+  const span = Math.max(4000, delayMs - 1500);
+  const fraction = Math.min(1, (elapsedMs - 1500) / span);
+  return Math.min(final, Math.floor(final * fraction));
 }
 
 /** Stable 14–26s so a bot's quiz score lands while the 30s round is still going. */

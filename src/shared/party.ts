@@ -99,6 +99,22 @@ export const GAMES: Record<GameId, GameMeta> = {
 };
 
 export const GAME_LIST: GameMeta[] = GAME_IDS.map((id) => GAMES[id]);
+
+const preloadedShots = new Set<string>();
+/** Warm the browser cache with Party Chest announcement screenshots during
+ * the lobby, so the small shot is already there when the announcement
+ * appears on a phone controller instead of popping in late. */
+export function preloadChestShots(ids: readonly GameId[] = ACTIVE_IDS): void {
+  if (typeof window === "undefined" || typeof Image === "undefined") return;
+  for (const id of ids) {
+    const shot = GAMES[id]?.shot;
+    if (!shot || preloadedShots.has(shot)) continue;
+    preloadedShots.add(shot);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = shot;
+  }
+}
 export const ACTIVE_LIST: GameMeta[] = GAME_LIST.filter((game) => !game.parked);
 export const ACTIVE_IDS: GameId[] = ACTIVE_LIST.map((game) => game.id);
 

@@ -42,7 +42,7 @@ import {
   type Table,
 } from "../shared/board.ts";
 import { DICE_3D, THROW_MS, type Flick } from "../dice/timing.ts";
-import { ACTIVE_IDS, GAMES, type GameId } from "../shared/party.ts";
+import { ACTIVE_IDS, GAMES, preloadChestShots, type GameId } from "../shared/party.ts";
 import { loadQuizSeen, loadSeen } from "../shared/quiz.ts";
 import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
 import { ControllerScreen } from "./Controller.tsx";
@@ -164,6 +164,13 @@ export function TableScreen({
     ? room.table
     : (view.table ?? room?.table ?? null);
   const chest = table?.chest ?? null;
+  // Announcement screenshots: fetch them while everyone is still in the
+  // lobby (and again harmlessly if settings change), so TV-mode phones do
+  // not show the rules first and the picture a beat later.
+  const chestGamesKey = (room?.table.settings.chestGames ?? ACTIVE_IDS).join(",");
+  useEffect(() => {
+    preloadChestShots(chestGamesKey ? chestGamesKey.split(",") as GameId[] : ACTIVE_IDS);
+  }, [chestGamesKey]);
   // Pinch to zoom on the board, temporary only. Two fingers on the board:
   // spread them (fingers start close, then widen) to zoom in and look
   // closer. The moment you let go it pings back to normal size. The
@@ -319,6 +326,18 @@ export function TableScreen({
     }
   }
 
+  // Live-score progress must never set busy or block a real tap such as
+  // Back to the board: it goes quietly, alongside other commands.
+  async function sendProgress(correct: number) {
+    try {
+      const data = await actTable(code, playerId, { type: "quizProgress", correct });
+      if (data.room) {
+        applyRoom(data.room);
+        setOffset(data.serverNow - Date.now());
+      }
+    } catch { /* live scores are best-effort */ }
+  }
+
   if (fatal) {
     return (
       <div className="screen">
@@ -400,7 +419,7 @@ export function TableScreen({
                 sent={sent}
                 offset={offset}
                 onReady={() => void send({ type: "ready", seen: chest.game === "spelling" ? loadSeen(SPELLING_SEEN_KEY) : loadQuizSeen() })}
-                onProgress={(correct) => void send({ type: "quizProgress", correct })}
+                onProgress={(correct) => void sendProgress(correct)}
                 onScored={(text) => {
                   void submitChestScore(code, playerId, { native: Number(text.native), text: text.text }).then((data) => {
                     if (data.room) {
@@ -1323,7 +1342,7 @@ export function ChestPlay({
         <h2>{game.name}</h2>
         {playAt == null ? (
           <div className="chest-intro">
-            {game.shot ? <img className="chest-shot" data-testid="chest-shot" src={game.shot} alt={`${game.name} screenshot`} /> : null}
+            {game.shot ? <img className="chest-shot" data-testid="chest-shot" src={game.shot} alt={`${game.name} screenshot`} loading="eager" decoding="sync" /> : null}
             <p data-testid="game-rules">{game.how}</p>
           </div>
         ) : null}

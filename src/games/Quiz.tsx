@@ -21,6 +21,8 @@ export function Quiz({
   wrapped = false,
   players,
   meId,
+  liveScores,
+  onProgress,
   title = "Kuiz Time!",
   seenKey = "pp-quiz-seen",
   testId = "quiz",
@@ -31,6 +33,8 @@ export function Quiz({
   wrapped?: boolean;
   players?: { id: string; name: string; hue: string }[];
   meId?: string;
+  liveScores?: Record<string, number>;
+  onProgress?: (correct: number) => void;
   title?: string;
   seenKey?: string;
   testId?: string;
@@ -129,6 +133,7 @@ export function Quiz({
     if (ok) {
       correctRef.current += 1;
       setCorrect(correctRef.current);
+      onProgress?.(correctRef.current);
       sfx("till");
     } else buzz(30);
     setMark(ok ? "tick" : "cross");
@@ -183,7 +188,7 @@ export function Quiz({
           {seats.map((seat) => (
             <div key={seat.id} className="kuiz-pill">
               <span className="tok" style={{ background: seat.hue }} />
-              {seat.name} <b>{seat.id === meId || seats.length === 1 ? correct : 0}</b>
+              {seat.name} <b data-testid={`${testId}-score-${seat.id}`}>{seat.id === meId || seats.length === 1 ? correct : (liveScores?.[seat.id] ?? 0)}</b>
             </div>
           ))}
         </div>

@@ -47,7 +47,10 @@ export function Lab({
       ) : !armed && picked ? (
         <section className="card stack" data-testid="game-rules">
           <h2>{picked.name}</h2>
-          <p>{picked.how}</p>
+          <div className="chest-intro">
+            {picked.shot ? <img className="chest-shot" data-testid="chest-shot" src={picked.shot} alt={`${picked.name} screenshot`} /> : null}
+            <p>{picked.how}</p>
+          </div>
           <button type="button" className="primary" data-testid="solo-ready" onClick={() => { press(); setArmed(true); }}>Ready</button>
         </section>
       ) : outcome ? (

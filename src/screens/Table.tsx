@@ -400,6 +400,7 @@ export function TableScreen({
                 sent={sent}
                 offset={offset}
                 onReady={() => void send({ type: "ready", seen: chest.game === "spelling" ? loadSeen(SPELLING_SEEN_KEY) : loadQuizSeen() })}
+                onProgress={(correct) => void send({ type: "quizProgress", correct })}
                 onScored={(text) => {
                   void submitChestScore(code, playerId, { native: Number(text.native), text: text.text }).then((data) => {
                     if (data.room) {
@@ -1274,6 +1275,7 @@ export function ChestPlay({
   offset,
   onReady,
   onScored,
+  onProgress,
 }: {
   room: SavedRoom;
   playerId: string;
@@ -1285,6 +1287,7 @@ export function ChestPlay({
   offset: number;
   onReady: () => void;
   onScored: (outcome: { native: number; text: string }) => void;
+  onProgress?: (correct: number) => void;
 }) {
   const chest = room.table.chest;
   const [tick, setTick] = useState(0);
@@ -1318,7 +1321,12 @@ export function ChestPlay({
       <section className="card stack" data-testid="chest-ready">
         <p className="eyebrow">Party Chest</p>
         <h2>{game.name}</h2>
-        {playAt == null ? <p data-testid="game-rules">{game.how}</p> : null}
+        {playAt == null ? (
+          <div className="chest-intro">
+            {game.shot ? <img className="chest-shot" data-testid="chest-shot" src={game.shot} alt={`${game.name} screenshot`} /> : null}
+            <p data-testid="game-rules">{game.how}</p>
+          </div>
+        ) : null}
         {rolling && playAt != null ? <PrizeReel prize={chest.prize ?? 0} playAt={playAt} now={now} /> : null}
         {count ? <p className="big-score chest-count" data-testid="chest-count">{count}</p> : null}
         {playAt != null ? null : (
@@ -1344,6 +1352,8 @@ export function ChestPlay({
       wrapped={chest.quizWrapped}
       players={room.table.seats.filter((seat) => !seat.out).map((seat) => ({ id: seat.id, name: seat.name, hue: seat.hue }))}
       meId={playerId}
+      liveScores={chest.liveScores}
+      onProgress={onProgress}
       seed={chest.seed}
       difficulty="medium"
       initialElapsedMs={0}

@@ -18,7 +18,7 @@ check("count code is C3", GAMES.count.code === "C3", GAMES.count.code);
 check("count name is Money Count", GAMES.count.name === "Money Count");
 check("count is not parked", GAMES.count.parked === false);
 check("count better is higher", GAMES.count.better === "higher");
-check("count how text still describes door shuts then keypad", GAMES.count.how.includes("door shuts") && GAMES.count.how.includes("Closest guess wins"));
+check("count how text still describes door shuts then keypad", GAMES.count.how.includes("keypad slides in") && GAMES.count.how.includes("Closest guess wins"));
 check("ACTIVE_IDS includes count", ACTIVE_IDS.includes("count"));
 check("13 games remain active", ACTIVE_IDS.length === 13, `got ${ACTIVE_IDS.length}`);
 
@@ -115,7 +115,7 @@ if (process.argv.includes("--ui")) {
   check("count is in the Lab test list", (await page.locator('[data-testid="test-count"]').count()) === 1);
   await page.locator('[data-testid="test-count"]').click();
   const how = (await page.locator('[data-testid="game-rules"]').textContent()) ?? "";
-  check("rules screen still describes the door and closest guess", how.includes("door shuts") && how.includes("Closest guess wins"), how.slice(0, 120));
+  check("rules screen still describes the door and closest guess", how.includes("keypad slides in") && how.includes("Closest guess wins"), how.slice(0, 120));
   await page.locator('[data-testid="solo-ready"]').click();
 
   const waitDoorOpen = async (timeout = 8000) => {
@@ -176,11 +176,7 @@ if (process.argv.includes("--ui")) {
   }));
   const openClampX = (await page.locator('[data-testid="door-clamp"]').nth(0).boundingBox())?.x ?? 0;
   const openDoorX = (await doorBox())?.x ?? 0;
-  check("keypad is visible during the reveal but locked", (await game.locator(".numpad button").count()) === 11 && (await page.locator('[data-testid="count-numpad"]').getAttribute("data-locked")) === "true" && await page.locator('[data-testid="count-1"]').isDisabled());
-  check("tapping a locked key does nothing", await (async () => {
-    await page.evaluate(() => { document.querySelector('[data-testid="count-1"]').click(); });
-    return ((await page.locator('[data-testid="count-typed"]').textContent()) ?? "").includes("·");
-  })());
+  check("no keypad during the reveal — just the vault", (await page.locator('[data-testid="count-numpad"]').count()) === 0);
   check("status says OPEN — COUNT THE COINS", ((await page.locator('[data-testid="count-status"]').textContent()) ?? "").includes("OPEN"));
   const round1 = await countCoins();
   check("round 1 shows 4-9 plain coins with no values", round1.n >= 4 && round1.n <= 9 && round1.plain, `coins=${round1.n} plain=${round1.plain}`);
@@ -228,7 +224,7 @@ if (process.argv.includes("--ui")) {
     const shutDoorX = (await doorBox())?.x ?? 0;
     return Math.abs((openClampX - shutClampX) - (openDoorX - shutDoorX)) <= 3 && Math.abs(openClampX - shutClampX) > 100;
   })());
-  check("keypad unlocks once the door is shut", (await page.locator('[data-testid="count-numpad"]').getAttribute("data-locked")) === "false" && !(await page.locator('[data-testid="count-1"]').isDisabled()));
+  check("keypad panel slides in once the door is shut", (await page.locator('[data-testid="count-numpad"]').getAttribute("data-locked")) === "false" && !(await page.locator('[data-testid="count-1"]').isDisabled()));
   check("coins are hidden behind the door", (await page.locator('[data-testid="count-coin"]').count()) === 0);
   check("LED readout starts empty", ((await page.locator('[data-testid="count-typed"]').textContent()) ?? "").includes("·"));
   check("keypad has 11 steel keys", (await game.locator(".numpad button").count()) === 11);

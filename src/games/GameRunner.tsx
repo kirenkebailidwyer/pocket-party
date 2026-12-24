@@ -11,7 +11,7 @@ import { SPELLING_SEEN_KEY } from "../shared/spelling.ts";
 import type { QuizQuestion } from "../shared/quiz.ts";
 import type { GameProps } from "./types.ts";
 
-export function GameRunner({ game, questions, wrapped, players, meId, ...props }: GameProps & { game: GameId; questions?: QuizQuestion[]; wrapped?: boolean; players?: { id: string; name: string; hue: string }[]; meId?: string }) {
+export function GameRunner({ game, questions, wrapped, players, meId, liveScores, onProgress, ...props }: GameProps & { game: GameId; questions?: QuizQuestion[]; wrapped?: boolean; players?: { id: string; name: string; hue: string }[]; meId?: string; liveScores?: Record<string, number>; onProgress?: (correct: number) => void }) {
   if (game === "quiz" || game === "spelling") {
     const spelling = game === "spelling";
     return (
@@ -22,6 +22,8 @@ export function GameRunner({ game, questions, wrapped, players, meId, ...props }
           wrapped={wrapped}
           players={players}
           meId={meId}
+          liveScores={liveScores}
+          onProgress={onProgress}
           title={spelling ? "Spelling Bee" : "Kuiz Time!"}
           seenKey={spelling ? SPELLING_SEEN_KEY : "pp-quiz-seen"}
           testId={spelling ? "spelling" : "quiz"}

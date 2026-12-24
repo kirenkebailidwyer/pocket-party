@@ -997,7 +997,7 @@ export function QuickCount({ seed, onComplete }: GameProps) {
 
   const statusText =
     phase === "reveal" ? "OPEN — COUNT THE COINS"
-    : phase === "closing" ? "DOOR SHUTTING — KEYPAD LOCKED"
+    : phase === "closing" ? "DOOR SHUTTING…"
     : phase === "ask" ? "DOOR SHUT — ENTER YOUR COUNT"
     : phase === "tally" ? "TALLY — COUNTING THE COINS"
     : "DOOR SHUT — NEXT ROUND";
@@ -1016,8 +1016,8 @@ export function QuickCount({ seed, onComplete }: GameProps) {
   }
 
   function key(digit: string) {
-    // The keypad is visible from the start of the round but LOCKED until
-    // the door has shut again (ask phase). Taps before then do nothing.
+    // The keypad only exists in the ask phase, sliding over the vault
+    // once the door has shut.
     if (phase !== "ask") return;
     if (digit === "⌫") {
       setTyped((current) => current.slice(0, -1));
@@ -1101,22 +1101,31 @@ export function QuickCount({ seed, onComplete }: GameProps) {
         <i className="slide-track bottom" aria-hidden="true" />
         <span className="frame-bolt f-tl" /><span className="frame-bolt f-tr" /><span className="frame-bolt f-bl" /><span className="frame-bolt f-br" /><span className="frame-bolt f-tc" /><span className="frame-bolt f-bc" />
       </div>
-      {/* Fixed layout: status line, LED readout and keypad are rendered in
-          every phase, so the game never resizes mid-round. The keypad is
-          visible from the start but locked (disabled) until the door has
-          shut again and the ask phase begins. */}
-      <p className="vault-status" data-testid="count-status"><i className={`dot${doorOpen ? " is-green" : ""}`} />{statusText}</p>
-      <p className="vault-readout" data-testid="count-typed">{phase === "ask" ? (typed || "·") : "·"}</p>
-      <div className={`numpad${phase !== "ask" ? " is-locked" : ""}`} data-testid="count-numpad" data-locked={phase !== "ask" ? "true" : "false"}>
-        {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((digit) => (
-          <button key={digit} type="button" data-testid={`count-${digit}`} disabled={phase !== "ask"} onPointerDown={(event) => { event.preventDefault(); key(digit); }}>{digit}</button>
-        ))}
-      </div>
-      <div className="vault-next-slot">
-        {phase === "tally" && seen >= (pack?.coins.length ?? 0) ? (
-          <button type="button" className="primary" data-testid="count-next" onClick={() => { if (round >= 2) finishGuesses(); else { setTyped(""); setSeen(0); setRound(round + 1); setDoorOpen(false); setPhase("reset"); } }}>Next</button>
-        ) : null}
-      </div>
+      {/* Just the vault: no keypad taking space underneath, so the door
+          keeps its full size. The status rides as a chip over the vault;
+          in the ask phase a clean modern keypad panel slides up OVER the
+          vault (not full screen), brass-plate readout on top like the
+          code-remember game. */}
+      {phase !== "ask" ? (
+        <p className="vault-status vault-status-chip" data-testid="count-status"><i className={`dot${doorOpen ? " is-green" : ""}`} />{statusText}</p>
+      ) : null}
+      {phase === "ask" ? (
+        <div className="count-keypad-panel" data-testid="count-keypad-panel">
+          <p className="vault-status" data-testid="count-status"><i className="dot" />{statusText}</p>
+          <p className="count-readout" data-testid="count-typed">{typed || "·"}</p>
+          <div className="numpad" data-testid="count-numpad" data-locked="false">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((digit) => (
+              <button key={digit} type="button" data-testid={`count-${digit}`} onPointerDown={(event) => { event.preventDefault(); key(digit); }}>{digit}</button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {phase === "tally" && seen >= (pack?.coins.length ?? 0) ? (
+        <div className="count-score" data-testid="count-score">
+          <p>There were <b>{pack?.coins.length}</b> — you said <b>{guesses.current[round]}</b></p>
+          <button type="button" className="primary" data-testid="count-next" onClick={() => { if (round >= 2) finishGuesses(); else { setTyped(""); setSeen(0); setRound(round + 1); setDoorOpen(false); setPhase("reset"); } }}>{round >= 2 ? "Finish" : "Next round"}</button>
+        </div>
+      ) : null}
     </div>
   );
 }

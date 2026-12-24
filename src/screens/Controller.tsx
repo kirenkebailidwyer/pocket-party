@@ -343,6 +343,7 @@ function ControllerBody({
               onScored={(outcome) => {
                 void submitChestScore(code, playerId, { native: Number(outcome.native), text: outcome.text }).catch(() => undefined);
               }}
+              onProgress={(correct) => { void onSend({ type: "quizProgress", correct }); }}
             />
           </div>
         ) : table.phase === "chest-done" ? (

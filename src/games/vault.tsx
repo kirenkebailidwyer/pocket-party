@@ -282,16 +282,29 @@ export function TimeHold({ seed, onComplete }: GameProps) {
   const done = useDone(onComplete);
   const targets = useRef(holdTargets(seed)).current;
   const [round, setRound] = useState(0);
-  const [phase, setPhase] = useState<"glow" | "hold">("glow");
+  // Order (Kiren): rules announcement at the bottom first, then the coin
+  // appears with Watch and a 3-2-1, then the glow starts. 3-2-1 before
+  // every round; the rules intro only before round 1.
+  const [phase, setPhase] = useState<"intro" | "count" | "glow" | "hold">("intro");
+  const [count, setCount] = useState(3);
   const downAt = useRef(0);
   const diffs = useRef<number[]>([]);
   const [holding, setHolding] = useState(false);
 
   useEffect(() => {
+    if (phase === "intro") {
+      const timer = window.setTimeout(() => { setCount(3); setPhase("count"); }, 1600);
+      return () => window.clearTimeout(timer);
+    }
+    if (phase === "count") {
+      if (count <= 0) { setPhase("glow"); return; }
+      const timer = window.setTimeout(() => setCount(count - 1), 700);
+      return () => window.clearTimeout(timer);
+    }
     if (phase !== "glow") return;
     const timer = window.setTimeout(() => setPhase("hold"), targets[round] ?? 2500);
     return () => window.clearTimeout(timer);
-  }, [phase, round, targets]);
+  }, [phase, round, targets, count]);
 
   function finish(all: number[]) {
     const average = all.reduce((sum, time) => sum + time, 0) / all.length;
@@ -319,7 +332,8 @@ export function TimeHold({ seed, onComplete }: GameProps) {
     if (round >= 2) finish(all);
     else {
       setRound(round + 1);
-      setPhase("glow");
+      setCount(3);
+      setPhase("count");
     }
   }
 
@@ -328,13 +342,14 @@ export function TimeHold({ seed, onComplete }: GameProps) {
       <div className="hud">
         <span className="pill">ROUND {round + 1} OF 3</span>
       </div>
-      <div className="hold-wrap">
+      <div className="hold-wrap" data-phase={phase}>
         {phase === "glow" ? (
           <svg className="hold-sweep" viewBox="0 0 284 284" aria-hidden="true">
             <circle className="hold-track" cx="142" cy="142" r="136" />
             <circle className="hold-arc" cx="142" cy="142" r="136" style={{ animationDuration: `${targets[round] ?? 2500}ms` }} />
           </svg>
         ) : null}
+        {phase === "intro" ? null : (
         <div className="coin-medal">
           <button
             type="button"
@@ -350,12 +365,13 @@ export function TimeHold({ seed, onComplete }: GameProps) {
             onPointerCancel={release}
           >
             <span className="cf-pound">£</span>
-            <span className="cf-word">{phase === "glow" ? "Watch" : "Hold"}</span>
+            <span className="cf-word">{phase === "count" ? String(count) : phase === "glow" ? "Watch" : "Hold"}</span>
             <span className="cf-sub">PRESS &amp; HOLD</span>
           </button>
         </div>
+        )}
       </div>
-      <p className="sub-line">Hold the coin for exactly <b style={{ color: "var(--bk-gold-pale)" }}>as long as it glowed</b> — no clock to help you</p>
+      <p className="sub-line hold-rules" data-testid="hold-rules">Hold the coin for exactly <b style={{ color: "var(--bk-gold-pale)" }}>as long as it glowed</b> — no clock to help you</p>
     </div>
   );
 }

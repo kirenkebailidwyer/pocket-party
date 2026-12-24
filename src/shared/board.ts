@@ -301,7 +301,7 @@ export type Table = {
   endNote: string;
   auction: Auction | null;
   fortune: FortuneState | null;
-  chest: { id: number; game: GameId; seed: number; startedAt: number; doneAt: number | null; result: string; ready: string[]; playAt: number | null; prize: number | null; questions?: QuizQuestion[]; quizReports?: Record<string, string[]>; quizWrapped?: boolean; botMarks?: ChestScore[] } | null;
+  chest: { id: number; game: GameId; seed: number; startedAt: number; doneAt: number | null; result: string; ready: string[]; playAt: number | null; prize: number | null; questions?: QuizQuestion[]; quizReports?: Record<string, string[]>; quizWrapped?: boolean; botMarks?: ChestScore[]; liveScores?: Record<string, number> } | null;
   /** Question ids already used in this room. Cleared when the whole pool has been seen. */
   quizSeen: string[];
   /** Spelling Bee word ids already used in this room. */
@@ -359,6 +359,7 @@ export type Command =
   | { type: "cardPass" }
   | { type: "chestNext" }
   | { type: "ready"; seen?: string[] }
+  | { type: "quizProgress"; correct: number }
   | { type: "forfeit" }
   | { type: "again" }
   | { type: "react"; text: string }
@@ -607,6 +608,17 @@ export function apply(table: Table, playerId: string, command: Command, now: num
   if (command.type === "forfeit") return forfeit(table, playerId, now);
   if (command.type === "chestNext") return chestNext(table, playerId, now);
   if (command.type === "ready") return markReady(table, playerId, now, rng);
+  if (command.type === "quizProgress") {
+    // Live bottom scores for Kuiz Time / Spelling Bee: each phone reports
+    // its correct count as it goes; everyone else's pill reads from here.
+    if (table.phase === "chest" && table.chest && (table.chest.game === "quiz" || table.chest.game === "spelling")) {
+      const correct = Math.max(0, Math.min(99, Math.floor(command.correct) || 0));
+      const live = { ...(table.chest.liveScores ?? {}) };
+      if (correct > (live[playerId] ?? 0)) live[playerId] = correct;
+      table.chest.liveScores = live;
+    }
+    return;
+  }
   const seat = byId(table, playerId);
   if (!seat || seat.out) throw new BoardError("You're out of this game.");
   if (command.type === "auctionWho" || command.type === "auctionSelect" || command.type === "auctionConfirm" || command.type === "auctionPass" || command.type === "auctionStart" || command.type === "auctionBack" || command.type === "auctionPickPartner") {

@@ -252,6 +252,14 @@ body[data-mode="board"] .screen {
 .hero.slim { border-radius: 28px; padding: 16px; }
 .hero h1 { font-size: 46px; line-height: 0.95; }
 .hero p { margin-top: 6px; }
+/* Lobby join QR beside the room code (lobby only, never in game).
+   Sticker feel: cream card, thick dark outline, flat offset shadow.
+   Explicit width AND height so the old TV browser keeps it square. */
+.lobby-hero { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.lobby-code { min-width: 0; }
+.join-qr { margin: 0; flex: none; background: #ffffff; border: 3px solid var(--line); border-radius: 18px; box-shadow: 0 4px 0 var(--shadow); padding: 10px 10px 6px; text-align: center; }
+.join-qr svg { display: block; width: 118px; height: 118px; }
+.join-qr figcaption { font-family: var(--display); font-size: 14px; letter-spacing: 0.04em; color: var(--ink); margin-top: 4px; }
 .eyebrow {
   font-family: var(--display);
   text-transform: uppercase;
@@ -1974,6 +1982,10 @@ body[data-tv="1"] .table-bg { background-image: url(/tv-board-background.jpg); }
 .tv-lobby { display: flex; flex-direction: column; gap: 14px; }
 .tv-lobby .hero { text-align: center; }
 .tv-lobby .hero h1 { font-size: clamp(72px, 16vw, 150px); letter-spacing: 0.04em; }
+/* Big enough to scan off the TV from the sofa. */
+.tv-lobby .join-qr { padding: 14px 14px 8px; border-radius: 24px; }
+.tv-lobby .join-qr svg { width: 232px; height: 232px; }
+.tv-lobby .join-qr figcaption { font-size: 22px; margin-top: 6px; }
 .tv-lobby .players, .tv-lobby .card { width: min(680px, 100%); margin-left: auto; margin-right: auto; }
 .tv-lobby .row { justify-content: center; }
 

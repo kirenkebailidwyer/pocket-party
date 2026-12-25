@@ -3,6 +3,7 @@ import type { MutableRefObject } from "react";
 import { ApiError, actTable, leaveRoom, pollTable, roomLink, shareOut, submitChestScore } from "../api.ts";
 import { SpaceIcon } from "../components/board-art.tsx";
 import { Cash, CashLine } from "../components/cash.tsx";
+import { JoinQr } from "../components/qr.tsx";
 import { MotionGate, MusicButton, MuteButton } from "../components/ui.tsx";
 import { buzz, press, sfx } from "../feedback.ts";
 import { GameRunner } from "../games/GameRunner.tsx";
@@ -1009,10 +1010,13 @@ export function Lobby({
   };
   return (
     <>
-      <header className="hero slim">
-        <p className="eyebrow">Table</p>
-        <h1 data-testid="room-code">{room.code}</h1>
-        <p>{room.table.seats.some((seat) => seat.bot) ? "Bots play with you on this phone." : room.table.tv ? "Share this code. Up to 6 players." : "Share this code. 2 to 4 players."}</p>
+      <header className="hero slim lobby-hero">
+        <div className="lobby-code">
+          <p className="eyebrow">Table</p>
+          <h1 data-testid="room-code">{room.code}</h1>
+          <p>{room.table.seats.some((seat) => seat.bot) ? "Bots play with you on this phone." : room.table.tv ? "Scan the QR code, or share this code. Up to 6 players." : "Scan the QR code, or share this code. 2 to 4 players."}</p>
+        </div>
+        <JoinQr url={roomLink(room.code)} code={room.code} />
       </header>
       <div className="row">
         <button type="button" className="ghost" data-testid="share-room" onClick={() => onShare("share")}>Share</button>

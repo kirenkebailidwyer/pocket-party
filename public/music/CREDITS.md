@@ -30,10 +30,10 @@ the only third-party material is the sampled instruments below.
   be deleted once the MP3s are final; re-download from the URL above to
   regenerate.
 
-## Bass / guitar / vibes / brush kit — GeneralUser GS
+## Bass / guitar / brush kit — GeneralUser GS
 
 - **Instrument:** GeneralUser GS SoundFont (acoustic bass, jazz guitar,
-  vibraphone, brush drum kit), as used for the v2 sample Kiren approved.
+  brush drum kit; vibraphone removed 2026-12-30 at Kiren’s request), as used for the v2 sample Kiren approved.
 - **Author:** S. Christian Collins — <https://www.schristiancollins.com>
 - **Licence:** GeneralUser GS License v2.0. Operative terms: "You may use
   GeneralUser GS without restriction for your own music creation, private
@@ -53,7 +53,8 @@ only; no tool code is embedded in the audio.
 ## Arrangement notes (for whoever deploys this)
 
 - Each chapter is exactly 120 s, 96 kbps stereo MP3, mastered to
-  −25 LUFS integrated (background level; v2 sample was −19.7 LUFS),
+  −28 LUFS integrated (background level, ~3 dB below the previous
+  −25 LUFS master; v2 sample was −19.7 LUFS),
   true peak below −3 dBTP. Play back-to-back or with a ~4 s crossfade:
   every chapter fades in over 1.8 s and its final tonic chord rings into
   a 4.5 s fade-out, and adjacent keys are a fifth / relative minor apart.
@@ -61,8 +62,8 @@ only; no tool code is embedded in the audio.
 - **Drums enter at ~2:30** into the 30-minute set: chapter 1 is entirely
   drumless, chapter 2 is drumless for its first ~30 s, and the brushed
   kit enters at 2:30.6 (first bar at/after 2:30), ramping up gently over
-  ~12 s. Piano/bass/vibes/guitar are deliberately sparser before that.
+  ~12 s. Piano/bass/guitar are deliberately sparser before that.
 - **Gentle solos** (sparse, melodic, background level, accompaniment
-  thinned): chapter 5 piano (~8:58 into the set), chapter 8 vibes
+  thinned): chapter 5 piano (~8:58 into the set), chapter 8 guitar
   (~14:59), chapter 11 piano (~21:00), chapter 14 guitar (~27:03).
   Each lasts one 8-bar section, ~58–63 s into its chapter.

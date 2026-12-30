@@ -129,7 +129,7 @@ const ownerHue = () => {
 };
 check("owned city top bar is pale green tint", delhi?.price?.bg === hexRgb(GROUP_PALE.green), JSON.stringify(delhi?.price));
 check("owned city bar is NOT the owner's colour", delhi?.price?.bg !== ownerHue(), `band=${delhi?.price?.bg} owner=${ownerHue()}`);
-check("GOLD rectangle sits around the rent", delhi?.rect?.bg === "rgb(255, 194, 71)" && delhi?.rect?.text === `£${rentOne}`, JSON.stringify(delhi?.rect));
+check("owner-colour rectangle sits around the rent", delhi?.rect?.bg === ownerHue() && delhi?.rect?.text === `£${rentOne}`, JSON.stringify(delhi?.rect));
 check("rectangle is the full thickness of the bar", !!delhi?.rect && !!delhi?.price && Math.abs(delhi.rect.h - (delhi.price.h - delhi.price.borderBottom)) <= 0.6, `rectH=${delhi?.rect?.h} bandH=${delhi?.price?.h} border=${delhi?.price?.borderBottom}`);
 check("rectangle is only around the number (narrower than the tile)", !!delhi?.rect && delhi.rect.w < delhi.tileW, `rectW=${delhi?.rect?.w} tileW=${delhi?.tileW}`);
 check("no old rent pill on the owned city", delhi?.badge === null, JSON.stringify(delhi?.badge));
@@ -160,7 +160,7 @@ check("rectangle number updated to the new rent", delhi?.rect?.text === `£${ren
 check("bar still pale tint after rent rise", delhi?.price?.bg === hexRgb(GROUP_PALE.green), delhi?.price?.bg);
 await page.close();
 
-// Shop unchanged: square turns owner's colour, rent under the name.
+// Shop: owner-colour rent rectangle at top, no colour square.
 // Pick whichever shop the bot hasn't already bought.
 live = (await api({ action: "poll", code: game.code, playerId: game.id })).room;
 const shopIndex = SPACES.findIndex((s, i) => s.kind === "public" && !live.table.lots[i]?.owner);
@@ -170,8 +170,8 @@ live = (await api({ action: "poll", code: game.code, playerId: game.id })).room;
 page = await openBoard(game, 844);
 const aldi = await tileInfo(page, shopIndex);
 const aldiOwner = live.table.seats.find((s) => s.id === live.table.lots[shopIndex]?.owner);
-check(`owned shop (${SPACES[shopIndex].name}: gold rent rectangle at top, no colour square)`,
-  !!aldiOwner && aldi?.chip === null && aldi?.rect?.bg === "rgb(255, 194, 71)" && aldi?.rect?.text === `£${rentAmount(live.table, shopIndex)}`,
+check(`owned shop (${SPACES[shopIndex].name}: owner-colour rent rectangle at top, no colour square)`,
+  !!aldiOwner && aldi?.chip === null && aldi?.rect?.bg === hexRgb(aldiOwner.hue) && aldi?.rect?.text === `£${rentAmount(live.table, shopIndex)}`,
   JSON.stringify(aldi));
 
 // Board exactly 378x378 at real iPhone heights, 2 players.
@@ -192,8 +192,8 @@ const live4 = (await api({ action: "poll", code: game4.code, playerId: game4.id 
 const page4 = await openBoard(game4, 844);
 const delhi4 = await tileInfo(page4, 3);
 const owner4 = live4.table.seats.find((s) => s.id === live4.table.lots[3]?.owner);
-check("4 players: owned city pale bar, GOLD rectangle with rent",
-  delhi4?.price?.bg === hexRgb(GROUP_PALE.green) && !!owner4 && delhi4?.rect?.bg === "rgb(255, 194, 71)" && delhi4?.rect?.text === `£${rentAmount(live4.table, 3)}`,
+check("4 players: owned city pale bar, owner-colour rectangle with rent",
+  delhi4?.price?.bg === hexRgb(GROUP_PALE.green) && !!owner4 && delhi4?.rect?.bg === hexRgb(owner4.hue) && delhi4?.rect?.text === `£${rentAmount(live4.table, 3)}`,
   JSON.stringify(delhi4));
 await page4.screenshot({ path: `${SHOT}-4p-390x844.png` });
 for (const height of [844, 684, 660]) {

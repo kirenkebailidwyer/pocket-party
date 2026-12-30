@@ -19,6 +19,7 @@ import {
   SPACES,
   TURN_MS,
   buildChoices,
+  counterInk,
   cardTargets,
   chestReel,
   faceOf,
@@ -2259,11 +2260,12 @@ export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: Save
                 {/* Screenshot style (Kiren 2026-12-22): pale tint of the
                     set colour on top with the price in dark text, set
                     colour filling the body below. Owned: the current
-                    rent sits in a GOLD rectangle, the full thickness
+                    rent sits in a rectangle in the OWNER'S colour,
+                    the full thickness
                     of the top bar. */}
                 {owner ? (
                   <span className="price is-owned">
-                    <span className="rent-rect"><Cash value={rentAmount(room.table, index)} /></span>
+                    <span className="rent-rect" style={{ background: owner.hue, color: counterInk(owner.hue) }}><Cash value={rentAmount(room.table, index)} /></span>
                   </span>
                 ) : (
                   <span className="price"><Cash value={item.price} /></span>
@@ -2274,10 +2276,10 @@ export function Tiles({ room, positions, pulse, flyingId, onPick }: { room: Save
               <>
                 {/* Shops as in the screenshot: cream tile, shop icon in
                     its own colour, name in dark text underneath. Owned:
-                    gold rent rectangle in a strip across the top. */}
+                    rent rectangle in the owner's colour across the top. */}
                 {owner ? (
                   <span className="price shop-price is-owned">
-                    <span className="rent-rect"><Cash value={rentAmount(room.table, index)} /></span>
+                    <span className="rent-rect" style={{ background: owner.hue, color: counterInk(owner.hue) }}><Cash value={rentAmount(room.table, index)} /></span>
                   </span>
                 ) : null}
                 <SpaceIcon kind={face.kind} name={face.name} />

@@ -168,15 +168,21 @@ export function fairDie(): number {
 }
 
 export const COUNTER_COLORS = [
-  { id: "red", label: "Red", hue: "#e53935" },
-  { id: "yellow", label: "Yellow", hue: "#f5c400" },
-  { id: "green", label: "Green", hue: "#2eaf4a" },
-  { id: "blue", label: "Blue", hue: "#1a73e8" },
-  { id: "purple", label: "Purple", hue: "#8e44d6" },
+  { id: "red", label: "Red", hue: "#e53935", ink: "#1c1424" },
+  { id: "yellow", label: "Yellow", hue: "#f5c400", ink: "#1c1424" },
+  { id: "green", label: "Green", hue: "#2eaf4a", ink: "#1c1424" },
+  { id: "blue", label: "Blue", hue: "#1a73e8", ink: "#ffffff" },
+  { id: "purple", label: "Purple", hue: "#8e44d6", ink: "#ffffff" },
   // Sixth colour: TV Mode seats six players (normal game stays max four).
-  { id: "orange", label: "Orange", hue: "#f2762e" },
+  { id: "orange", label: "Orange", hue: "#f2762e", ink: "#1c1424" },
 ] as const;
 const HUES = COUNTER_COLORS.map((color) => color.hue);
+
+/** Readable text colour on a player's counter colour (rent rectangle):
+ *  white only on blue/purple, dark ink on the rest. */
+export function counterInk(hue: string): string {
+  return COUNTER_COLORS.find((color) => color.hue === hue)?.ink ?? "#1c1424";
+}
 
 const STARTING = [1000, 1050, 1100, 1150, 1200, 1250];
 

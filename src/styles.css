@@ -1204,7 +1204,7 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   text-align: center;
   padding: 1px 0;
 }
-/* Owned shop: gold rent rectangle in a strip across the top of the
+/* Owned shop: owner-colour rent rectangle in a strip across the top of the
  * cream tile; icon and name stay as they are below it. */
 .cell.is-spot .price.shop-price { background: transparent; padding: 0; }
 .cell.is-spot.shop-owned { justify-content: flex-start; padding: 0; }
@@ -1218,8 +1218,9 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
  * bigger TV board everything fits, so nothing shrinks there. */
 .cell.is-tax { justify-content: flex-start; }
 .cell.is-tax svg { flex: 0 1 auto; min-height: 0; }
-/* Owned property/shop (Kiren 2026-12-22): the current rent sits in a
- * GOLD rectangle — the game's gold, dark text — the full thickness
+/* Owned property/shop (Kiren 2026-12-30): the current rent sits in a
+ * rectangle in the OWNER'S player colour (inline background/ink), the
+ * full thickness
  * of the top bar, no wider than the rent needs. No padding on the
  * owned bar, so the rectangle stretches the bar's full height. */
 .cell .price.is-owned { padding: 0; }

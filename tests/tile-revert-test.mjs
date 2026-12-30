@@ -1,7 +1,7 @@
 // Tile style revert (Kiren 2026-12-22, his screenshot): city tiles =
 // pale tint of set colour on top, price in dark text, set colour body,
 // white capital name. Shops = cream tile, own-colour icon, dark name.
-// Owned city/shop: current rent in a GOLD rectangle, full thickness of
+// Owned city/shop: current rent in an OWNER-COLOUR rectangle, full thickness of
 // the top bar. Board 378x378 phone, square on TV.
 // Run: npm run build, PORT=3100 npm start, then
 //   node --experimental-strip-types tests/tile-revert-test.mjs
@@ -18,7 +18,7 @@ async function api(body) {
   return data;
 }
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`; };
-const GOLD = "rgb(255, 194, 71)"; // --gold #ffc247
+const ownerRgb = (live, space) => { const o = live.table.seats.find((x) => x.id === live.table.lots[space]?.owner); return o ? hexRgb(o.hue) : null; };
 const DARK = "rgb(28, 20, 36)";
 async function makeGodGame(bots) {
   const id = crypto.randomUUID();
@@ -88,7 +88,7 @@ await page.screenshot({ path: "/home/hatch/workspace/monoparty-tile-revert-phone
 await page.locator('[data-testid="board"]').screenshot({ path: "/home/hatch/workspace/monoparty-tile-revert-board.png" });
 await page.close();
 
-// Owned city gold rent + update on set completion (buy both before
+// Owned city owner-colour rent + update on set completion (buy both before
 // opening the page so the bot cannot take Brixton in between)
 await buySpace(game, 3); // Delhi
 let live = (await api({ action: "poll", code: game.code, playerId: game.id })).room;
@@ -98,13 +98,13 @@ live = (await api({ action: "poll", code: game.code, playerId: game.id })).room;
 const rentSet = rentAmount(live.table, 3);
 page = await openBoard(game, 844);
 all = await allTiles(page);
-check("owned city rent in GOLD rectangle", all[3].rect?.bg === GOLD && all[3].rect?.color === DARK && all[3].rect?.text === `£${rentSet}`, JSON.stringify(all[3]));
-check("gold rectangle full thickness of top bar, narrower than tile", Math.abs(all[3].rect.h - all[3].price.h) <= 0.6 && all[3].rect.w < all[3].w, JSON.stringify(all[3]));
+check("owned city rent in owner-colour rectangle", all[3].rect?.bg === ownerRgb(live, 3) && all[3].rect?.text === `£${rentSet}`, JSON.stringify(all[3]));
+check("owner rectangle full thickness of top bar, narrower than tile", Math.abs(all[3].rect.h - all[3].price.h) <= 0.6 && all[3].rect.w < all[3].w, JSON.stringify(all[3]));
 check("owned city body still set colour, bar still pale", all[3].bg === hexRgb(GROUP_INK.green) && all[3].price.bg === hexRgb(GROUP_PALE.green), JSON.stringify(all[3]));
-check("gold rent updates when set completed", rentSet > rentOne && all[3].rect?.text === `£${rentSet}`, `${rentOne}->${rentSet}`);
+check("owner rent updates when set completed", rentSet > rentOne && all[3].rect?.text === `£${rentSet}`, `${rentOne}->${rentSet}`);
 await page.close();
 
-// Owned shop gold rent at top, cream/icon/name stay
+// Owned shop owner-colour rent at top, cream/icon/name stay
 live = (await api({ action: "poll", code: game.code, playerId: game.id })).room;
 const shopIndex = SPACES.findIndex((s, i) => s.kind === "public" && !live.table.lots[i]?.owner);
 await buySpace(game, shopIndex);
@@ -112,7 +112,7 @@ live = (await api({ action: "poll", code: game.code, playerId: game.id })).room;
 page = await openBoard(game, 844);
 all = await allTiles(page);
 const shop = all[shopIndex];
-check(`owned shop (${SPACES[shopIndex].name}) gold rent rectangle at top`, shop.rect?.bg === GOLD && shop.rect?.text === `£${rentAmount(live.table, shopIndex)}` && Math.abs(shop.rect.h - shop.price.h) <= 0.6, JSON.stringify(shop));
+check(`owned shop (${SPACES[shopIndex].name}) owner-colour rent rectangle at top`, shop.rect?.bg === ownerRgb(live, shopIndex) && shop.rect?.text === `£${rentAmount(live.table, shopIndex)}` && Math.abs(shop.rect.h - shop.price.h) <= 0.6, JSON.stringify(shop));
 check("owned shop stays cream with own-colour icon and name", shop.bg === "rgb(255, 246, 221)" && shop.shopname?.text === SPACES[shopIndex].name && shop.svgFills?.includes(shopFills[SPACES[shopIndex].name]) && !shop.chip, JSON.stringify(shop));
 for (const height of [844, 684, 660]) {
   await page.setViewportSize({ width: 390, height }); await sleep(400);
@@ -129,9 +129,10 @@ await page.close();
 // 4 players board
 const game4 = await makeGodGame(3);
 await buySpace(game4, 31); // Radlett red £450
+const live4 = (await api({ action: "poll", code: game4.code, playerId: game4.id })).room;
 const page4 = await openBoard(game4, 844);
 const all4 = await allTiles(page4);
-check("4p owned Radlett gold rent, red body, pale top", all4[31].rect?.bg === GOLD && all4[31].bg === hexRgb(GROUP_INK.red) && all4[31].price.bg === hexRgb(GROUP_PALE.red), JSON.stringify(all4[31]));
+check("4p owned Radlett owner-colour rent, red body, pale top", all4[31].rect?.bg === ownerRgb(live4, 31) && all4[31].bg === hexRgb(GROUP_INK.red) && all4[31].price.bg === hexRgb(GROUP_PALE.red), JSON.stringify(all4[31]));
 for (const height of [844, 684, 660]) {
   await page4.setViewportSize({ width: 390, height }); await sleep(400);
   const b = await page4.locator('[data-testid="board"]').boundingBox();

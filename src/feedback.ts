@@ -166,8 +166,11 @@ try {
 }
 
 const CHAPTER_COUNT = 15;
-/** Background level: deliberately under the sound effects. */
-const MUSIC_GAIN = 0.22;
+/** Background level: deliberately under the sound effects.
+ *  0.0696 = 0.22 x 10^(-10/20), i.e. exactly 10 dB below the
+ *  previous level (Kiren 2026-12-30). Used by both the WebAudio
+ *  gain node and the HTMLAudio fallback volume. */
+const MUSIC_GAIN = 0.0696;
 const CROSSFADE_S = 2.5;
 
 function chapterUrl(chapter: number): string {

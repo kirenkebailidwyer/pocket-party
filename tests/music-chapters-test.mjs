@@ -17,7 +17,7 @@ const feedbackSrc = readFileSync(new URL("../src/feedback.ts", import.meta.url),
 check("no cafe-jazz reference left", !feedbackSrc.includes("cafe-jazz"));
 check("chapter interface 01..15 + lower gain in code",
   feedbackSrc.includes("CHAPTER_COUNT = 15") && feedbackSrc.includes("/music/chapter-") &&
-  /MUSIC_GAIN = 0\.22/.test(feedbackSrc));
+  /MUSIC_GAIN = 0\.0696/.test(feedbackSrc));
 
 const browser = await chromium.launch();
 async function tvPage({ decodeFails = false, missing = [] } = {}) {
@@ -91,9 +91,9 @@ async function waitForChapters(chapters, count, timeoutMs) {
     values: window.__gains.map((g) => g.gain.value),
     targets: window.__gainTargets,
   }));
-  check("background gain stays low (crossfade target 0.22, nothing above 0.23)",
-    gains.targets.some((v) => Math.abs(v - 0.22) < 0.001) &&
-    Math.max(...gains.targets, ...gains.values) <= 0.23,
+  check("background gain stays low (crossfade target 0.0696, nothing above 0.07)",
+    gains.targets.some((v) => Math.abs(v - 0.0696) < 0.001) &&
+    Math.max(...gains.targets, ...gains.values) <= 0.07,
     JSON.stringify(gains));
   // Toggle off: sequence halts. Toggle on: resumes (prompt stays away).
   await page.click('[data-testid="music"]');

@@ -60,7 +60,7 @@ async function settleTurn(env,label,before){
     if(t.phase==="turn"){
       const otherJailed=before.otherJailed||t.seats.some((x,i)=>i!==before.turn&&x.jail>0);
       const expectSame=before.held||otherJailed;
-      check(`${label}: turn ${before.held?"stays (6/double)":otherJailed?"returns only via Walkies skip":"passes (no reroll)"}`, expectSame? t.turn===before.turn : t.turn!==before.turn, `turn ${before.turn}->${t.turn} held=${before.held} otherJailed=${otherJailed}`);
+      check(`${label}: turn ${before.held?"stays (6/double)":otherJailed?"returns only via Jail skip":"passes (no reroll)"}`, expectSame? t.turn===before.turn : t.turn!==before.turn, `turn ${before.turn}->${t.turn} held=${before.held} otherJailed=${otherJailed}`);
       return t;
     }
     const cur=t.seats[t.turn]; const page=env.pages[cur.id];
@@ -132,7 +132,7 @@ async function runPath(tv,path){
     await sleep(400); }
   check(`${label}: resumes from Go (no auto-roll phase)`,!!resumed);
   if(resumed){ const pos=resumed.seats.find(s=>s.id===actorId).pos;
-    check(`${label}: exact remaining dest or Walkies`,pos===before.dest||pos===16,`pos=${pos} dest=${before.dest} remaining=${before.remaining}`);
+    check(`${label}: exact remaining dest or Jail`,pos===before.dest||pos===16,`pos=${pos} dest=${before.dest} remaining=${before.remaining}`);
     const lastMove=resumed.moves?.at(-1);
     if(pos===before.dest&&before.remaining>0) check(`${label}: resume move flagged, die=remaining`,lastMove?.resume===true&&lastMove?.die===before.remaining,JSON.stringify(lastMove));
   }

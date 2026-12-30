@@ -45,10 +45,10 @@ function makeRoom(T0) {
 {
   const T0 = 1000000;
   const t = makeRoom(T0);
-  t.seats[1].cash = 50; // Rita cannot afford Delhi (£100).
+  t.seats[1].cash = 50; // Rita cannot afford Hackney (£100).
   const T2 = T0 + 6000;
-  apply(t, "bot-1", { type: "roll" }, T2, rng, rigged(3)); // Delhi
-  check("too-poor line is the latest log", t.log[0] === "Rita is too poor for Delhi.", t.log[0] ?? "");
+  apply(t, "bot-1", { type: "roll" }, T2, rng, rigged(3)); // Hackney
+  check("too-poor line is the latest log", t.log[0] === "Rita is too poor for Hackney.", t.log[0] ?? "");
   check("logAt is stamped with the write time", t.logAt === T2, `logAt=${t.logAt} expected=${T2}`);
   check("turn passed to Omar after the too-poor landing", t.turn === 2 && t.phase === "turn", `turn=${t.turn} phase=${t.phase}`);
 }
@@ -59,7 +59,7 @@ function makeRoom(T0) {
   const t = makeRoom(T0);
   t.seats[1].cash = 50;
   const T2 = T0 + 6000;
-  apply(t, "bot-1", { type: "roll" }, T2, rng, rigged(3)); // Delhi, too poor
+  apply(t, "bot-1", { type: "roll" }, T2, rng, rigged(3)); // Hackney, too poor
   const before = t.log[0];
   check("bot does not act 1200ms after a dome line", tick(t, T2 + 1200, [], rigged(1)) === false && t.log[0] === before, `log=${t.log[0]}`);
   check("bot still holds at 2400ms", tick(t, T2 + 2400, [], rigged(1)) === false && t.log[0] === before, `log=${t.log[0]}`);
@@ -71,12 +71,12 @@ function makeRoom(T0) {
   const T0 = 3000000;
   const t = makeRoom(T0);
   const T3 = T0 + 6000;
-  apply(t, "bot-1", { type: "roll" }, T3, rng, rigged(3)); // Delhi, buy phase
-  check("Rita opens the buy prompt on Delhi", t.phase === "buy", `phase=${t.phase}`);
+  apply(t, "bot-1", { type: "roll" }, T3, rng, rigged(3)); // Hackney, buy phase
+  check("Rita opens the buy prompt on Hackney", t.phase === "buy", `phase=${t.phase}`);
   // The roll line ("Rita rolled 3.") is suppressed in the bubbles, so it
   // must not hold the bot: she buys 1200ms after her roll.
   const bought = tick(t, T3 + 1200, [], rigged(1));
-  check("bot buys 1200ms after its own roll (roll lines hold 0)", bought === true && t.log[0] === "Rita bought Delhi for £100.", `log=${t.log[0]}`);
+  check("bot buys 1200ms after its own roll (roll lines hold 0)", bought === true && t.log[0] === "Rita bought Hackney for £100.", `log=${t.log[0]}`);
   const Tbuy = T3 + 1200;
   check("turn passed to Omar after the buy", t.turn === 2, `turn=${t.turn}`);
   check("next bot holds 2000ms after a picture line", tick(t, Tbuy + 2000, [], rigged(1)) === false, `log=${t.log[0]}`);
@@ -87,7 +87,7 @@ function makeRoom(T0) {
 {
   const T0 = 4000000;
   const t = makeRoom(T0);
-  // Rita owns Paris and stands on it: a 6 carries her over Start (no buy
+  // Rita owns Glasgow and stands on it: a 6 carries her over Start (no buy
   // opens) and the held turn writes "Rita rolls again."
   t.lots[26].owner = "bot-1";
   t.seats[1].pos = 26;

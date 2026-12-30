@@ -38,8 +38,8 @@ const ids = await page.evaluate(() => {
 });
 const pollRoom = async () => (await api({ action: "poll", code: ids.code, playerId: ids.playerId })).room;
 
-// Drive Kiren to buy Delhi then Bangkok (godMove + buy), letting the bot act.
-for (const name of ["Delhi", "Bangkok"]) {
+// Drive Kiren to buy Hackney then Leeds (godMove + buy), letting the bot act.
+for (const name of ["Hackney", "Leeds"]) {
   const target = SPACES.findIndex((s) => s.name === name);
   const deadline = Date.now() + 60000;
   let moved = false;

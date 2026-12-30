@@ -37,7 +37,7 @@ async function ensureTurn(pid, other) {
   }
   return poll(code, pid);
 }
-// Kiren buys green set (Brixton 1, Delhi 3).
+// Kiren buys green set (Brixton 1, Hackney 3).
 for (const space of [1, 3]) {
   await ensureTurn(host, rita);
   await api({ action: "act", code, playerId: host, command: { type: "godMove", space } });
@@ -46,15 +46,15 @@ for (const space of [1, 3]) {
   if (t.phase === "buy") await api({ action: "act", code, playerId: host, command: { type: "buy" } });
   await sleep(300);
 }
-// Kiren builds 3 houses on Delhi.
+// Kiren builds 3 houses on Hackney.
 for (let i = 0; i < 3; i++) {
   await ensureTurn(host, rita);
   await api({ action: "act", code, playerId: host, command: { type: "build", space: 3 } }).catch((e) => console.log("build err:", e.message));
   await sleep(300);
 }
 let t = await poll(code, host);
-console.log("Delhi buildings:", t.lots[3].buildings);
-// Rita buys Tokyo (30) + Radlett (31) to drain cash.
+console.log("Hackney buildings:", t.lots[3].buildings);
+// Rita buys Richmond (30) + Chelsea (31) to drain cash.
 for (const space of [30, 31]) {
   await ensureTurn(rita, host);
   await api({ action: "act", code, playerId: rita, command: { type: "godMove", space } });
@@ -65,7 +65,7 @@ for (const space of [30, 31]) {
 }
 t = await poll(code, rita);
 console.log("Rita cash after buying:", t.seats.find((s) => s.id === rita)?.cash);
-// Rita lands on Delhi (3 buildings) repeatedly until debt triggers
+// Rita lands on Hackney (3 buildings) repeatedly until debt triggers
 // (floor -500; rent £180, so a few landings push her below the floor).
 for (let i = 0; i < 6; i++) {
   t = await poll(code, rita);

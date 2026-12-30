@@ -4,7 +4,7 @@
 // property, and breaking a full set leaves the rest unsellable-price
 // unchanged but unbuildable.
 // Part B (Playwright, needs the server on :3000): a god-mode game buys
-// Delhi (city) and Aldi (shop) and the board shows the Postcard look —
+// Hackney (city) and Aldi (shop) and the board shows the Postcard look —
 // cream tiles, set-colour price band, shop square in the owner's colour
 // with the real rent under the name, owned city keeping its set-colour
 // bar with only an owner-colour rectangle (full bar thickness) around
@@ -82,10 +82,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   {
     const t = makeTable();
     t.lots[1].owner = "host1"; // Brixton, green set
-    t.lots[3].owner = "host1"; // Delhi, green set
+    t.lots[3].owner = "host1"; // Hackney, green set
     t.lots[1].buildings = 1;
     const priceBefore = saleValue(100 + 50);
-    apply(t, "host1", { type: "sell", space: 3 }, now, rng, () => 1); // sell Delhi
+    apply(t, "host1", { type: "sell", space: 3 }, now, rng, () => 1); // sell Hackney
     check("remaining set property keeps its sell price after the set breaks", saleValue(100 + 50) === priceBefore && priceBefore === 120, `before=${priceBefore}`);
     check("remaining set property can no longer be built on", !buildChoices(t, "host1").includes(1), `choices=${JSON.stringify(buildChoices(t, "host1"))}`);
     let threw = false;
@@ -143,10 +143,10 @@ async function buySpace(space) {
   }
   throw new Error(`timed out buying space ${space}`);
 }
-await buySpace(3); // Delhi, city £100
+await buySpace(3); // Hackney, city £100
 await buySpace(5); // Aldi, shop £100
 const bought = (await api({ action: "poll", code, playerId: KIREN })).room;
-check("god-mode buys landed (Delhi + Aldi bought by Kiren)", bought.table.lots[3]?.owner === KIREN && bought.table.lots[5]?.owner === KIREN, `delhi=${bought.table.lots[3]?.owner} aldi=${bought.table.lots[5]?.owner}`);
+check("god-mode buys landed (Hackney + Aldi bought by Kiren)", bought.table.lots[3]?.owner === KIREN && bought.table.lots[5]?.owner === KIREN, `delhi=${bought.table.lots[3]?.owner} aldi=${bought.table.lots[5]?.owner}`);
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -232,7 +232,7 @@ check("Party Chest tile text still reads as one name", (chest?.text?.toUpperCase
 check("Party Chest name stacks on two lines", chest && chest.words.length === 2 && chest.words[0].top !== chest.words[1].top, JSON.stringify(chest?.words));
 
 // Unowned-city checks use whichever cities the bot hasn't bought (the bot
-// plays its own turns while Kiren buys Delhi + Aldi).
+// plays its own turns while Kiren buys Hackney + Aldi).
 const unownedCity = SPACES.findIndex((s, i) => s.kind === "city" && !live.table.lots[i]?.owner);
 if (unownedCity >= 0) {
   const space = SPACES[unownedCity];

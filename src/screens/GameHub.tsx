@@ -62,8 +62,8 @@ export function AwardIconSvg({ icon, size = 24 }: { icon: AwardIcon; size?: numb
       return (<svg {...common}><path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8L8 13.5 3.7 9.5l5.8-.7z" /></svg>);
     case "receipt":
       return (<svg {...common}><path d="M6 3h12v18l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21z" /><path d="M9 8h6M9 12h6" /></svg>);
-    case "paw":
-      return (<svg {...common}><path d="M12 12.5c2.9 0 5.5 2.3 5.5 5 0 1.6-1.2 2.5-2.8 2.5-1 0-1.7-.4-2.7-.4s-1.7.4-2.7.4c-1.6 0-2.8-.9-2.8-2.5 0-2.7 2.6-5 5.5-5z" /><circle cx="5.5" cy="10" r="1.6" /><circle cx="9.3" cy="6.6" r="1.7" /><circle cx="14.7" cy="6.6" r="1.7" /><circle cx="18.5" cy="10" r="1.6" /></svg>);
+    case "bars":
+      return (<svg {...common}><rect x="4" y="3.5" width="16" height="17" rx="2" /><path d="M8.5 3.5v17M12 3.5v17M15.5 3.5v17M4 8h16M4 16h16" /></svg>);
   }
 }
 

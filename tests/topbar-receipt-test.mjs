@@ -225,7 +225,7 @@ async function buyNextSpace(candidates) {
   }
   throw new Error("timed out buying");
 }
-const BUY_TARGETS = ["Delhi", "Bangkok", "Grenoble", "Madrid", "Aldi", "Punjab"].map((n) => SPACES.findIndex((s) => s.name === n));
+const BUY_TARGETS = ["Hackney", "Leeds", "Liverpool", "Manchester", "Aldi", "Newcastle"].map((n) => SPACES.findIndex((s) => s.name === n));
 // Expected ledger rows from the API log: last 2 meaningful lines,
 // chronological (oldest top, newest bottom), amount split into its column.
 function expectedLedger(log, seats) {

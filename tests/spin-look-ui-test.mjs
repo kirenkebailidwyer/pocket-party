@@ -110,7 +110,7 @@ const resPct = pct(resBox, board);
 const resFont = await tv.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-testid="spin-result"] .bubble')).fontSize));
 console.log("result announce", JSON.stringify(resPct), "font", resFont);
 check("result announce ~66x39 like others", Math.abs(resPct.width - 66.1) < 1.5 && Math.abs(resPct.height - 38.9) < 1.2, JSON.stringify(resPct));
-mutate = spinStage("result", { result: 3, happy: false, message: "Spin or Cash: Kiren goes straight to Walkies." });
+mutate = spinStage("result", { result: 3, happy: false, message: "Spin or Cash: Kiren goes straight to Jail." });
 await sleep(1500);
 await tv.screenshot({ path: `${OUT}/monoparty-spinlook-sad-tv.png` });
 check("sad sticker", (await tv.locator('[data-testid="spin-result"] img').getAttribute("src"))?.includes("03.webp"));
@@ -170,7 +170,7 @@ check("non-TV wheel + STOP on phone", await soloPage.locator(".spin-wheel").coun
 
 // Gold section symbol per selected prize (all six) + screenshots
 await tv.setViewportSize({ width: 1280, height: 720 });
-const GOLD_EXPECT = [["rentShield","SHIELD 5"],["cash500","+£500"],["super","SUPER"],["stealShield","SHIELD 5"],["cash1000","+£1,000"],["walkiesCard","WALKIES"]];
+const GOLD_EXPECT = [["rentShield","SHIELD 5"],["cash500","+£500"],["super","SUPER"],["stealShield","SHIELD 5"],["cash1000","+£1,000"],["walkiesCard","GET OUT"]];
 for (let gi = 0; gi < 6; gi++) {
   mutate = spinStage("wheel", { gold: gi });
   await sleep(1400);

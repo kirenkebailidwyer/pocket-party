@@ -426,9 +426,9 @@ function ControllerBody({
           <div className="ctrl-note">Your deed is below — buy it or pass.</div>
         ) : jailed ? (
           <div className="ctrl-jail" data-testid="jail-panel">
-            <p className="ctrl-note">Walkies.</p>
-            <button type="button" className="ctrl-gold-btn" data-testid="jail-pay" disabled={busy || me.cash < 150} onClick={() => { press(); onSend({ type: "jailPay" }); }}>Pay <Cash value={150} /> for a dog walker</button>
-            <button type="button" className="ctrl-ghost-btn" data-testid="jail-stay" disabled={busy} onClick={() => { press(); onSend({ type: "jailStay" }); }}>Take Arlo for a walk</button>
+            <p className="ctrl-note">Jail.</p>
+            <button type="button" className="ctrl-gold-btn" data-testid="jail-pay" disabled={busy || me.cash < 150} onClick={() => { press(); onSend({ type: "jailPay" }); }}>Pay <Cash value={150} /> to get out</button>
+            <button type="button" className="ctrl-ghost-btn" data-testid="jail-stay" disabled={busy} onClick={() => { press(); onSend({ type: "jailStay" }); }}>Stay in jail</button>
           </div>
         ) : (
           <div className="ctrl-roll-area" data-testid="roll-area">
@@ -838,7 +838,7 @@ function AuctionPanel({
               <button key={seat.id} type="button" className="ctrl-player-card" data-testid={`auction-who-${seat.id}`} disabled={busy} onClick={() => { press(); setPersonId(seat.id); setColour(null); setDetail(null); }}>
                 <i style={{ background: seat.hue, width: 34, height: 34, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, color: "#fff" }}>{seat.name.slice(0, 1)}</i>
                 <span className="who">
-                  <b>{seat.name}{seat.jail > 0 ? " · Walkies" : ""}</b>
+                  <b>{seat.name}{seat.jail > 0 ? " · Jail" : ""}</b>
                   <span className="dots">{items.map((item) => <i key={item.index} style={{ background: deedBand(item.space) }} />)}</span>
                 </span>
                 <span>{items.length} {items.length === 1 ? "property" : "properties"}</span>

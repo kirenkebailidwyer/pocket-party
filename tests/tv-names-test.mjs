@@ -81,7 +81,7 @@ async function measure(page) {
         text: el.textContent.replace(/\s+/g, " ").trim(),
       };
     };
-    const names = ["GRENOBLE", "HONG", "RADLETT", "PUNJAB", "PARTY", "WALKIES", "WAITROSE", "TESCO", "FORTUNE", "AUCTION", "START"];
+    const names = ["LIVERPOOL", "EDINBURGH", "CHELSEA", "NEWCASTLE", "PARTY", "JAIL", "WAITROSE", "TESCO", "FORTUNE", "AUCTION", "START"];
     const out = { board: [Math.round(board.width), Math.round(board.height)], tiles: {} };
     for (const n of names) out.tiles[n] = info(byText(n));
     // every name line fits inside its cell
@@ -122,15 +122,15 @@ await phone.screenshot({ path: `${OUT}/monoparty-tv-names-closeup-phone.png`, cl
 check("phone board 378", mPhone.board[0] === 378 && mPhone.board[1] === 378, JSON.stringify(mPhone.board));
 check("TV board 662 unchanged", Math.abs(mTv.board[0] - 662) <= 2 && Math.abs(mTv.board[1] - 662) <= 2, JSON.stringify(mTv.board));
 check("TV board 994 unchanged", Math.abs(mTv1080.board[0] - 994) <= 3 && Math.abs(mTv1080.board[1] - 994) <= 3, JSON.stringify(mTv1080.board));
-for (const n of ["GRENOBLE", "RADLETT", "PARTY", "WALKIES", "WAITROSE"]) {
+for (const n of ["LIVERPOOL", "CHELSEA", "PARTY", "JAIL", "WAITROSE"]) {
   const ratio = (m) => m.tiles[n].nameFont / m.board[0];
   check(`${n} name/board ratio TV720 = mobile`, Math.abs(ratio(mTv) - ratio(mPhone)) / ratio(mPhone) < 0.08,
     `phone ${mPhone.tiles[n].nameFont}px/${mPhone.board[0]} tv ${mTv.tiles[n].nameFont}px/${mTv.board[0]}`);
   check(`${n} name/board ratio TV1080 = mobile`, Math.abs(ratio(mTv1080) - ratio(mPhone)) / ratio(mPhone) < 0.08,
     `phone ${mPhone.tiles[n].nameFont}px tv1080 ${mTv1080.tiles[n].nameFont}px`);
 }
-const pr = (m) => m.tiles.RADLETT.priceFont / m.board[0];
-check("price/rent ratio TV = mobile", Math.abs(pr(mTv) - pr(mPhone)) / pr(mPhone) < 0.08, `phone ${mPhone.tiles.RADLETT.priceFont} tv ${mTv.tiles.RADLETT.priceFont}`);
+const pr = (m) => m.tiles.CHELSEA.priceFont / m.board[0];
+check("price/rent ratio TV = mobile", Math.abs(pr(mTv) - pr(mPhone)) / pr(mPhone) < 0.08, `phone ${mPhone.tiles.CHELSEA.priceFont} tv ${mTv.tiles.CHELSEA.priceFont}`);
 check("no clipped names TV720", mTv.clipped.length === 0, mTv.clipped.join("; "));
 check("no clipped names TV1080", mTv1080.clipped.length === 0, mTv1080.clipped.join("; "));
 check("no clipped names phone", mPhone.clipped.length === 0, mPhone.clipped.join("; "));

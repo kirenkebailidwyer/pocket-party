@@ -7,7 +7,7 @@ import { SPACES, netWorth, propertyCount, type Seat, type Table } from "./board.
 
 export type AwardIcon =
   | "book" | "coins" | "rain" | "city" | "chest" | "gem"
-  | "globe" | "flame" | "star" | "receipt" | "paw";
+  | "globe" | "flame" | "star" | "receipt" | "bars";
 
 export type AwardDef = {
   id: string;
@@ -28,14 +28,14 @@ export const AWARDS: AwardDef[] = [
   { id: "streak", name: "Hot Streak", what: "Biggest chest streak", icon: "flame", color: "#e63946" },
   { id: "fortune", name: "Fortune's Favourite", what: "Most fortune cards", icon: "star", color: "#9b59d0" },
   { id: "tax", name: "Tax man's friend", what: "Most tax lands", icon: "receipt", color: "#6d6d6d" },
-  { id: "walker", name: "Big Walker", what: "Most time spent on Walkies", icon: "paw", color: "#a9713a" },
+  { id: "jailbird", name: "Jailbird", what: "Most time spent in Jail", icon: "bars", color: "#5b6472" },
 ];
 
 export function money(n: number): string {
   return `£${n.toLocaleString("en-GB")}`;
 }
 
-/** A misfortune (The Jinx) is a tax landing + a Walkies trip + a rent
+/** A misfortune (The Jinx) is a tax landing + a Jail trip + a rent
  *  payment of £100 or more. */
 export function misfortunes(seat: Seat): number {
   return (seat.taxLands ?? 0) + (seat.walkiesTrips ?? 0) + (seat.bigRentCount ?? 0);
@@ -149,7 +149,7 @@ export function awardWinner(table: Table, def: AwardDef): AwardResult | null {
       score = `${top} tax ${plural(top, "landing", "landings")}`;
       break;
     }
-    case "walker": {
+    case "jailbird": {
       let top = -1;
       for (const seat of seats) {
         const value = seat.walkiesTrips ?? 0;
@@ -219,7 +219,7 @@ export function gameStats(table: Table): GameStat[] {
     { value: String(sum((seat) => seat.housesBuilt ?? 0)), label: "Houses built" },
     { value: String(table.chestSeq ?? 0), label: "Party Chest games" },
     { value: String(sum((seat) => seat.fortuneDrawn ?? 0)), label: "Fortune cards drawn" },
-    { value: String(sum((seat) => seat.walkiesTrips ?? 0)), label: "Trips to Walkies" },
+    { value: String(sum((seat) => seat.walkiesTrips ?? 0)), label: "Trips to Jail" },
     { value: money(biggestRent), label: "Biggest single rent" },
     { value: String(sum((seat) => seat.spacesMoved ?? 0)), label: "Spaces moved, all players" },
   ];

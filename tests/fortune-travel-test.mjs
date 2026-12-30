@@ -34,7 +34,7 @@ function freshTable() {
 }
 
 // Roll `die` from `from`, rigging the fortune draw to travel (rng 0.9 picks
-// CARD_KINDS[7] = "travel") and the destination to the first stop, Paris
+// CARD_KINDS[7] = "travel") and the destination to the first stop, Glasgow
 // (rng 0.0). Returns the table after the roll.
 function rollToFortuneTravel({ table, kiren, now, from, die, rngValues = [0.9, 0.0] }) {
   const me = table.seats.find((s) => s.id === kiren);
@@ -44,38 +44,38 @@ function rollToFortuneTravel({ table, kiren, now, from, die, rngValues = [0.9, 0
 }
 
 const FORTUNE = SPACES.findIndex((s) => s.kind === "fortune"); // 8
-const PARIS = SPACES.findIndex((s) => s.name === "Paris"); // 25
+const GLASGOW = SPACES.findIndex((s) => s.name === "Glasgow"); // 25
 
-// ---------- Case 1: travel to unowned Paris — the reported bug ----------
+// ---------- Case 1: travel to unowned Glasgow — the reported bug ----------
 {
   const { table, kiren, now } = freshTable();
   const turnBefore = table.turn;
   rollToFortuneTravel({ table, kiren, now, from: FORTUNE - 1, die: 1 });
   const me = table.seats.find((s) => s.id === kiren);
-  check("travel announced: pendingTravel set to Paris", table.pendingTravel?.to === PARIS, JSON.stringify(table.pendingTravel));
+  check("travel announced: pendingTravel set to Glasgow", table.pendingTravel?.to === GLASGOW, JSON.stringify(table.pendingTravel));
   check("travel announced: token still on Fortune", me.pos === FORTUNE, `pos=${me.pos}`);
   check("travel announced: turn has NOT passed to the next player", table.turn === turnBefore, `turn=${table.turn} before=${turnBefore}`);
-  check("travel announced: fortune text says travels to Paris", table.fortune?.text?.includes("travels to Paris") ?? false, JSON.stringify(table.fortune));
+  check("travel announced: fortune text says travels to Glasgow", table.fortune?.text?.includes("travels to Glasgow") ?? false, JSON.stringify(table.fortune));
   tick(table, now + 3500);
-  check("after fly: token is on Paris", me.pos === PARIS, `pos=${me.pos}`);
+  check("after fly: token is on Glasgow", me.pos === GLASGOW, `pos=${me.pos}`);
   check("after fly: phase is buy", table.phase === "buy", `phase=${table.phase}`);
   check("after fly: turn is still the traveller", table.turn === turnBefore, `turn=${table.turn} before=${turnBefore}`);
-  check("after fly: travel move recorded", table.moves.some((m) => m.travel && m.to === PARIS), JSON.stringify(table.moves.at(-1)));
+  check("after fly: travel move recorded", table.moves.some((m) => m.travel && m.to === GLASGOW), JSON.stringify(table.moves.at(-1)));
   check("after fly: pendingTravel cleared", table.pendingTravel === null);
-  // The traveller can now buy Paris.
+  // The traveller can now buy Glasgow.
   let bought = false;
   try {
     apply(table, kiren, { type: "buy" }, now + 3600, () => 0.5);
-    bought = table.lots[PARIS]?.owner === kiren;
+    bought = table.lots[GLASGOW]?.owner === kiren;
   } catch (err) { bought = false; }
-  check("traveller buys Paris after landing", bought, `owner=${table.lots[PARIS]?.owner}`);
+  check("traveller buys Glasgow after landing", bought, `owner=${table.lots[GLASGOW]?.owner}`);
   check("after buy: turn passes to the next player", table.turn !== turnBefore, `turn=${table.turn}`);
 }
 
 // ---------- Case 2: travel to a property owned by someone else ----------
 {
   const { table, kiren, sofia, now } = freshTable();
-  table.lots[PARIS].owner = sofia;
+  table.lots[GLASGOW].owner = sofia;
   const cashBefore = table.seats.find((s) => s.id === kiren).cash;
   const turnBefore = table.turn;
   rollToFortuneTravel({ table, kiren, now, from: FORTUNE - 1, die: 1 });
@@ -103,7 +103,7 @@ const PARIS = SPACES.findIndex((s) => s.name === "Paris"); // 25
 // ---------- Case 4: rolled a 6, travelled, destination owned — roll again ----------
 {
   const { table, kiren, sofia, now } = freshTable();
-  table.lots[PARIS].owner = sofia;
+  table.lots[GLASGOW].owner = sofia;
   const turnBefore = table.turn;
   rollToFortuneTravel({ table, kiren, now, from: FORTUNE - 6, die: 6 });
   check("double roll: held (roll again) is set", table.held === true, `held=${table.held}`);
@@ -115,7 +115,7 @@ const PARIS = SPACES.findIndex((s) => s.name === "Paris"); // 25
 // ---------- Case 5: travel to a property the traveller already owns ----------
 {
   const { table, kiren, now } = freshTable();
-  table.lots[PARIS].owner = kiren;
+  table.lots[GLASGOW].owner = kiren;
   const turnBefore = table.turn;
   rollToFortuneTravel({ table, kiren, now, from: FORTUNE - 1, die: 1 });
   tick(table, now + 3500);

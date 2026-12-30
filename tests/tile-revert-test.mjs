@@ -90,7 +90,7 @@ await page.close();
 
 // Owned city owner-colour rent + update on set completion (buy both before
 // opening the page so the bot cannot take Brixton in between)
-await buySpace(game, 3); // Delhi
+await buySpace(game, 3); // Hackney
 let live = (await api({ action: "poll", code: game.code, playerId: game.id })).room;
 const rentOne = rentAmount(live.table, 3);
 await buySpace(game, 1); // Brixton completes green
@@ -121,18 +121,18 @@ for (const height of [844, 684, 660]) {
 }
 await page.setViewportSize({ width: 390, height: 844 }); await sleep(3500);
 await page.locator('[data-testid="board"]').screenshot({ path: "/home/hatch/workspace/monoparty-tile-revert-owned-board.png" });
-// close-up: Delhi (3) + owned shop region via board clip scaled
+// close-up: Hackney (3) + owned shop region via board clip scaled
 const board = await page.locator('[data-testid="board"]').boundingBox();
 await page.screenshot({ path: "/home/hatch/workspace/monoparty-tile-revert-closeup.png", clip: { x: board.x, y: board.y + board.height * 0.45, width: board.width * 0.42, height: board.height * 0.55 } });
 await page.close();
 
 // 4 players board
 const game4 = await makeGodGame(3);
-await buySpace(game4, 31); // Radlett red £450
+await buySpace(game4, 31); // Chelsea red £450
 const live4 = (await api({ action: "poll", code: game4.code, playerId: game4.id })).room;
 const page4 = await openBoard(game4, 844);
 const all4 = await allTiles(page4);
-check("4p owned Radlett owner-colour rent, red body, pale top", all4[31].rect?.bg === ownerRgb(live4, 31) && all4[31].bg === hexRgb(GROUP_INK.red) && all4[31].price.bg === hexRgb(GROUP_PALE.red), JSON.stringify(all4[31]));
+check("4p owned Chelsea owner-colour rent, red body, pale top", all4[31].rect?.bg === ownerRgb(live4, 31) && all4[31].bg === hexRgb(GROUP_INK.red) && all4[31].price.bg === hexRgb(GROUP_PALE.red), JSON.stringify(all4[31]));
 for (const height of [844, 684, 660]) {
   await page4.setViewportSize({ width: 390, height }); await sleep(400);
   const b = await page4.locator('[data-testid="board"]').boundingBox();
@@ -158,7 +158,7 @@ await sleep(900);
 let b = await tv.locator('[data-testid="board"]').boundingBox();
 check("TV 720p board square 662", Math.abs(b.width - 662) <= 3 && Math.abs(b.height - 662) <= 3, JSON.stringify(b));
 const tvAll = await allTiles(tv);
-check("TV Punjab pink body pale top £170 dark", tvAll[9].bg === hexRgb(GROUP_INK.pink) && tvAll[9].price.bg === hexRgb(GROUP_PALE.pink) && tvAll[9].price.text === "£170" && tvAll[9].price.color === DARK, JSON.stringify(tvAll[9]));
+check("TV Newcastle pink body pale top £170 dark", tvAll[9].bg === hexRgb(GROUP_INK.pink) && tvAll[9].price.bg === hexRgb(GROUP_PALE.pink) && tvAll[9].price.text === "£170" && tvAll[9].price.color === DARK, JSON.stringify(tvAll[9]));
 check("TV Tesco cream own-colour icon", tvAll[13].bg === "rgb(255, 246, 221)" && tvAll[13].shopname?.text === "Tesco" && tvAll[13].svgFills?.includes("#1a73e8"), JSON.stringify(tvAll[13]));
 await tv.screenshot({ path: "/home/hatch/workspace/monoparty-tile-revert-tv.png" });
 await tv.setViewportSize({ width: 1920, height: 1080 }); await sleep(700);

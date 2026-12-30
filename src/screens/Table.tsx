@@ -488,7 +488,7 @@ export function TableScreen({
                       return;
                     }
                     // Only property tiles open a card. Tapping Tax, Fortune,
-                    // Party Chest, Start, Walkies or Auction opened an empty
+                    // Party Chest, Start, Jail or Auction opened an empty
                     // card with just a Close button in it.
                     const space = SPACES[index];
                     if (space && (space.kind === "city" || space.kind === "public")) setFocus(index);
@@ -1067,7 +1067,7 @@ export function Lobby({
               <button key={label} type="button" className={settings.rounds === rounds ? "chip is-on" : "chip"} data-testid={`cap-${label}`} onClick={() => save({ rounds: rounds as RoundCap })}>{label}</button>
             ))}
           </div>
-          <p>Collect rent during walkies</p>
+          <p>Collect rent in jail</p>
           <div className="chips">
             <button type="button" className={settings.rentInJail ? "chip is-on" : "chip"} data-testid="rent-yes" onClick={() => save({ rentInJail: true })}>Yes</button>
             <button type="button" className={!settings.rentInJail ? "chip is-on" : "chip"} data-testid="rent-no" onClick={() => save({ rentInJail: false })}>No</button>
@@ -1191,9 +1191,9 @@ function Actions({ room, me, busy, focus, onSend }: { room: SavedRoom; me: Seat;
   if (me.justJailed && me.jail > 0 && !table.locked) {
     return (
       <div className="stack">
-        <p className="note">Walkies.</p>
-        <button type="button" className="primary" data-testid="jail-pay" disabled={busy || me.cash < 150} onClick={() => { press(); onSend({ type: "jailPay" }); }}>Pay <Cash value={150} /> for a dog walker</button>
-        <button type="button" className="ghost" data-testid="jail-stay" disabled={busy} onClick={() => { press(); onSend({ type: "jailStay" }); }}>Take Arlo for a walk</button>
+        <p className="note">Jail.</p>
+        <button type="button" className="primary" data-testid="jail-pay" disabled={busy || me.cash < 150} onClick={() => { press(); onSend({ type: "jailPay" }); }}>Pay <Cash value={150} /> to get out</button>
+        <button type="button" className="ghost" data-testid="jail-stay" disabled={busy} onClick={() => { press(); onSend({ type: "jailStay" }); }}>Stay in jail</button>
       </div>
     );
   }
@@ -1484,7 +1484,7 @@ export function useBoardView(server: Table | null, silent = false): { table: Tab
     // The signal is the MOVE sequence going backwards, never the roll
     // count: seen holds a move number, and moves outnumber rolls as soon
     // as anyone crosses Go (the Go-pause hop plus its resume hop are two
-    // moves for one roll — same for the Walkies teleport). Comparing
+    // moves for one roll — same for the Jail teleport). Comparing
     // rolls against seen therefore fired a false "restart" on the first
     // lap, reset seen to 0, and every later state replayed the whole
     // move history on the TV (Christmas Eve family game, 2026-12-24).
@@ -1702,9 +1702,9 @@ export const BUBBLE_SLOTS = {
 } as const;
 
 /** Which of the three fixed spots a text-only announcement bubbles from,
- *  by the board space that triggered it: LEFT for Moscow→Sydney (12–20),
- *  MIDDLE round the bottom Waitrose→Delhi (21–31, 0–3), RIGHT for
- *  Bangkok→Moscow (4–11). Moscow (12) is random between LEFT and RIGHT,
+ *  by the board space that triggered it: LEFT for Newport→Watford (12–20),
+ *  MIDDLE round the bottom Waitrose→Hackney (21–31, 0–3), RIGHT for
+ *  Leeds→Newport (4–11). Newport (12) is random between LEFT and RIGHT,
  *  never middle. No triggering space → MIDDLE. */
 export function slotForSpace(space: number | null | undefined): BubbleSlot {
   if (space === null || space === undefined) return "middle";
@@ -1789,7 +1789,7 @@ export function BankBubble({ table }: { table: Table }) {
     else if (latest.includes("bought")) sfx("buy");
     else if (latest.includes("paid") && latest.includes("rent")) sfx("rent");
     else if (latest.includes("received £") || latest.includes("received $")) sfx("start");
-    else if (latest.includes("jail") || latest.includes("walkies") || latest.includes("Arlo") || latest.includes("dog walker")) sfx("jail");
+    else if (latest.includes("jail") || latest.includes("Jail")) sfx("jail");
     else if (latest.includes("found") || latest.includes("paid")) sfx("fortune");
     else if (latest.includes("trade")) sfx("coin");
     else if (latest.includes("Party Chest")) sfx("chest");
@@ -1875,8 +1875,8 @@ function announcerFor(line: string, table: Table): { src: string; sold?: { color
     if (portrait) return { src: file(portrait) };
     return { src: file("02") };
   }
-  if (line.includes("dog walker")) return { src: file("05") };
-  if (line.includes("walkies") || line.includes("Arlo")) return { src: file("04") };
+  if (line.includes("to get out of jail")) return { src: file("05") };
+  if (line.includes("jail") || line.includes("Jail")) return { src: file("04") };
   if (line.includes("Unlucky!") && line.includes("paid ")) return { src: file("03") };
   if (line.includes(" paid ") && (line.includes(" rent") || line.includes(" tax"))) return { src: file("03") };
   if (line.includes("trade and each collect")) return { src: file("06") };
@@ -2211,7 +2211,7 @@ export function FlyToken({ fly }: { fly: { seatId: string; from: number; to: num
 }
 
 /** Postcard name fitting (exactly as in the mock-up): each word sits on its
- *  own line, so PARTY CHEST and HONG KONG stack neatly instead of squeezing
+ *  own line, so PARTY CHEST stacks neatly instead of squeezing
  *  onto one line. Long single words step down a size (fit7 / fit8) so
  *  ISTANBUL, GRENOBLE and WAITROSE sit inside the tile with air around
  *  them. The spaces between the word spans keep the tile's textContent
@@ -2219,7 +2219,7 @@ export function FlyToken({ fly }: { fly: { seatId: string; from: number; to: num
 function TileName({ name, className }: { name: string; className?: string }) {
   const words = name.split(" ");
   const longest = words.reduce((max, word) => Math.max(max, word.length), 0);
-  const fit = longest >= 8 ? " fit8" : longest === 7 ? " fit7" : "";
+  const fit = longest >= 10 ? " fit10" : longest === 9 ? " fit9" : longest === 8 ? " fit8" : longest === 7 ? " fit7" : "";
   // The " " text runs between the word spans keep the tile's textContent
   // reading as the plain name ("PARTY CHEST"); as whitespace-only runs
   // between flex items they take no space on the tile.

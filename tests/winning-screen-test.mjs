@@ -13,7 +13,7 @@
 //     graph-first order — untouched by Job 4).
 //  D. Server-side unit checks: the 11 awards, deterministic deal (same
 //     table -> same 3, no repeats), tie goes to first seat in seat order,
-//     Jinx definition (tax + Walkies + rent >= £100).
+//     Jinx definition (tax + Jail + rent >= £100).
 // Games are driven to "over" in god mode (see tests/god-mode-test.mjs).
 // Part A is winner-agnostic: the drive cannot guarantee who wins —
 // Rita bankrupts herself on Kiren's big rents about half the time and
@@ -86,7 +86,7 @@ function watch(page) {
   kiren.chestWins = 2; rita.chestWins = 5;
   kiren.bestChestStreak = 1; rita.bestChestStreak = 4;
   kiren.walkiesTurns = 3; rita.walkiesTurns = 0;
-  check("Jinx = tax + Walkies + big rents", misfortunes(kiren) === 6 && misfortunes(rita) === 2, `${misfortunes(kiren)} vs ${misfortunes(rita)}`);
+  check("Jinx = tax + Jail + big rents", misfortunes(kiren) === 6 && misfortunes(rita) === 2, `${misfortunes(kiren)} vs ${misfortunes(rita)}`);
   const student = awardWinner(t, AWARDS.find((a) => a.id === "student"));
   check("Student goes to most rent paid", student?.winner.id === kiren.id && student?.score === "£612 paid in rent", student?.score);
   const jinx = awardWinner(t, AWARDS.find((a) => a.id === "jinx"));
@@ -104,7 +104,7 @@ function watch(page) {
 }
 
 // ---------- Shared driver: god mode to "over" ----------
-// Expensive cities to buy, plus Tax (10/26), Fortune (8) and Walkies (16)
+// Expensive cities to buy, plus Tax (10/26), Fortune (8) and Jail (16)
 // so the award stats get exercised.
 const TARGETS = [28, 30, 10, 22, 8, 27, 16, 25, 26, 19, 12, 11, 4, 3];
 async function driveToOver({ code, drivers, forfeitId, minLap, maxIter = 1500 }) {
@@ -177,7 +177,7 @@ async function driveToOver({ code, drivers, forfeitId, minLap, maxIter = 1500 })
           if (cur.justJailed && cur.jail > 0) {
             await api({ action: "act", code, playerId: cur.id, command: cur.cash >= 150 ? { type: "jailPay" } : { type: "jailStay" } });
           } else if (cur.jail > 0) {
-            // Sitting out Walkies; wait for the server to pass the turn.
+            // Sitting out Jail; wait for the server to pass the turn.
           } else if (targetIdx % 2 === 1) {
             // Real dice roll on alternate turns: godMove teleports don't
             // count as spaces moved, so the Globetrotter stat needs real

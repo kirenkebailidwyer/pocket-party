@@ -37,7 +37,7 @@ function finishResult(t){ tick(t,clock+3100,[]); clock+=3100; }
   const u=game(); u.settings.twoDice=true; rollTo(u,28,[2,3]); throughSpin(u); finishResult(u);
   check("non-double exact remaining dest1",u.seats[0].pos===1&&u.phase==="buy");
   apply(u,"a",{type:"pass"},now(),()=>0); check("non-double turn passes",u.turn===1&&!u.held); }
-// Walkies red cancels remaining, no resume move
+// Jail red cancels remaining, no resume move
 { const t=game(); rollTo(t,29,[4]); throughSpin(t,0.5); const movesBefore=t.moves.length; finishResult(t);
   check("walkies cancels remaining",t.seats[0].pos===16&&t.seats[0].jail===3&&t.moves.length===movesBefore&&t.turn===0&&t.seats[0].justJailed); }
 // Timeout cannot skip landing/flash

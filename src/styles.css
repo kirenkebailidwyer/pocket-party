@@ -1169,10 +1169,12 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
  * Table.tsx); long single words step down a size so no name ever touches
  * the tile edges. */
 .cell .wl { display: block; white-space: nowrap; line-height: 1.02; }
-.cell .fit7 { font-size: .9em; }
-.cell .fit8 { font-size: .76em; letter-spacing: -.015em; }
+.cell .fit7 { font-size: .93em; }
+.cell .fit8 { font-size: .86em; letter-spacing: -.015em; }
+.cell .fit9 { font-size: .78em; letter-spacing: -.02em; }
+.cell .fit10 { font-size: .70em; letter-spacing: -.02em; }
 .cell svg { width: 18px; height: 18px; flex: none; }
-.cell img.space-dog { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.cell svg.space-jail { width: 24px; height: 24px; flex: none; }
 /* Screenshot tile style (Kiren 2026-12-22, restored from the
  * pre-Postcard board): city tiles have a pale tint of the set colour
  * across the top with the price in dark text, and the set colour
@@ -1281,6 +1283,13 @@ button.chip.is-on { outline: 3px solid #fff; outline-offset: 1px; }
   line-height: 1.05;
   text-align: center;
 }
+/* Long UK names (Manchester, Birmingham, Newcastle…) step down so they
+   never touch the tile edges. Specificity must beat the 7px title rules
+   above; em is relative to the cell font. */
+.cell.is-city .title.fit7, .cell .spotname.fit7, .cell .shopname.fit7 { font-size: .93em; }
+.cell.is-city .title.fit8, .cell .spotname.fit8, .cell .shopname.fit8 { font-size: .86em; }
+.cell.is-city .title.fit9, .cell .spotname.fit9, .cell .shopname.fit9 { font-size: .78em; }
+.cell.is-city .title.fit10, .cell .spotname.fit10, .cell .shopname.fit10 { font-size: .70em; }
 .tokens { position: absolute; top: 0; right: 0; bottom: 0; left: 0; inset: 0; z-index: 3; pointer-events: none; }
 .token {
   position: absolute;
@@ -2596,11 +2605,15 @@ body[data-tv="1"][data-mode="board"] .stage { width: 100%; padding: 0; }
    browser). Board and tile sizes unchanged; mobile untouched. */
 .tv-board-slot .cell{font-size:1.7vh;font-size:min(1.06vw,1.7vh);border-width:.49vh;border-width:min(.3vw,.49vh);border-radius:1.7vh;border-radius:min(1.06vw,1.7vh);padding:.24vh;padding:min(.15vw,.24vh)}
 .tv-board-slot .cell.is-city .title,.tv-board-slot .cell .spotname,.tv-board-slot .cell .shopname,.tv-board-slot .cell.is-city .price,.tv-board-slot .cell.is-spot .price{font-size:1.7vh;font-size:min(1.06vw,1.7vh)}
+.tv-board-slot .cell.is-city .title.fit7,.tv-board-slot .cell .spotname.fit7,.tv-board-slot .cell .shopname.fit7{font-size:1.581vh;font-size:min(.986vw,1.581vh)}
+.tv-board-slot .cell.is-city .title.fit8,.tv-board-slot .cell .spotname.fit8,.tv-board-slot .cell .shopname.fit8{font-size:1.462vh;font-size:min(.912vw,1.462vh)}
+.tv-board-slot .cell.is-city .title.fit9,.tv-board-slot .cell .spotname.fit9,.tv-board-slot .cell .shopname.fit9{font-size:1.326vh;font-size:min(.827vw,1.326vh)}
+.tv-board-slot .cell.is-city .title.fit10,.tv-board-slot .cell .spotname.fit10,.tv-board-slot .cell .shopname.fit10{font-size:1.19vh;font-size:min(.742vw,1.19vh)}
 .tv-board-slot .cell.is-city .price,.tv-board-slot .cell.is-spot .price{padding:.24vh 0;padding:min(.15vw,.24vh) 0}
 .tv-board-slot .cell .price.is-owned{padding:0}
 .tv-board-slot .cell .rent-rect{padding:0 .73vh;padding:0 min(.45vw,.73vh)}
 .tv-board-slot .cell svg{width:4.38vh;height:4.38vh;width:min(2.73vw,4.38vh);height:min(2.73vw,4.38vh)}
-.tv-board-slot .cell img.space-dog{width:5.84vh;height:5.84vh;width:min(3.64vw,5.84vh);height:min(3.64vw,5.84vh)}
+.tv-board-slot .cell svg.space-jail{width:5.84vh;height:5.84vh;width:min(3.64vw,5.84vh);height:min(3.64vw,5.84vh)}
 .tv-board-slot .cell .spotname,.tv-board-slot .cell .shopname{padding:.24vh 0 .49vh;padding:min(.15vw,.24vh) 0 min(.3vw,.49vh)}
 /* Cash or Spin wheel labels: symbol in a sticker disc, label split over
    two short lines so every wedge reads clean with no overlap. */

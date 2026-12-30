@@ -232,7 +232,7 @@ export function Home({
           <p>Land on an unsold city or shop and you can buy it. Other players pay you rent when they land there. Own a whole colour to build.</p>
           <p>Party Chest starts a mini game. Everyone plays, and the winner takes the prize on the reels.</p>
           <p>Fortune draws a card: cash, a shop, a trip, or a twist.</p>
-          <p>Walkies: take Arlo for a walk, or pay a dog walker and roll on. Auctions are a trade. They wait if the other player is on walkies.</p>
+          <p>Jail: stay in jail, or pay £150 to get out and roll on. Auctions are a trade. They wait if the other player is in jail.</p>
           <p>First to the net-worth goal wins. Last player standing wins if everyone else is out.</p>
           <button type="button" className="menu-btn" onClick={back}>Back</button>
         </section>

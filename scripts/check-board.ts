@@ -38,20 +38,20 @@ assert.equal(SPACES.filter((space) => space.kind === "tax").length, 2);
 assert.equal(SPACES[0].name, "Start");
 assert.equal(SPACES[1].name, "Brixton");
 assert.equal(SPACES[2].name, "Party Chest");
-assert.equal(SPACES[3].name, "Delhi");
+assert.equal(SPACES[3].name, "Hackney");
 assert.equal(SPACES[8].name, "Fortune");
-assert.equal(SPACES[9].name, "Punjab");
+assert.equal(SPACES[9].name, "Newcastle");
 assert.equal(SPACES[10].name, "Tax");
-assert.equal(SPACES[11].name, "Berlin");
-assert.equal(SPACES[16].name, "Walkies");
-assert.equal(SPACES[17].name, "Istanbul");
+assert.equal(SPACES[11].name, "York");
+assert.equal(SPACES[16].name, "Jail");
+assert.equal(SPACES[17].name, "Birmingham");
 assert.equal(SPACES[18].name, "Party Chest");
-assert.equal(SPACES[19].name, "Wapping");
+assert.equal(SPACES[19].name, "Stoke");
 assert.equal(SPACES[24].name, "Auction");
-assert.equal(SPACES[25].name, "Paris");
+assert.equal(SPACES[25].name, "Glasgow");
 assert.equal(SPACES[26].name, "Tax");
-assert.equal(SPACES[27].name, "Hong Kong");
-assert.equal(SPACES[31].name, "Radlett");
+assert.equal(SPACES[27].name, "Edinburgh");
+assert.equal(SPACES[31].name, "Chelsea");
 const slots = SPACES.map((_, index) => spotCell(index));
 assert.equal(new Set(slots.map((slot) => `${slot.column},${slot.row}`)).size, 32);
 assert.deepEqual(spotCell(0), { column: 1, row: 9 });
@@ -143,16 +143,16 @@ assert.equal(jail.seats[0]?.pos, spaceIndex("jail"));
 assert.equal(jail.seats[0]?.jail, 3);
 assert.equal(jail.seats[0]?.justJailed, true);
 assert.equal(jail.turn, 0);
-assert.equal(jail.log.some((line) => /went on walkies|take Arlo|dog walker/.test(line)), false);
+assert.equal(jail.log.some((line) => /walkies|Arlo|dog walker/i.test(line)), false);
 apply(jail, "a", { type: "jailStay" }, now, stay);
-assert.match(jail.log[0] ?? "", /takes Arlo/);
+assert.match(jail.log[0] ?? "", /stays in jail/);
 assert.equal(jail.turn, 1);
 jail.phase = "turn";
 jail.locked = false;
 jail.seats[1]!.pos = 0;
 apply(jail, "b", { type: "roll" }, now, () => 0);
 apply(jail, "b", { type: "pass" }, now, stay);
-assert.match(jail.log.join(" "), /is on walkies \(3 turns left\)/);
+assert.match(jail.log.join(" "), /is in jail \(3 turns left\)/);
 assert.equal(jail.seats[0]?.jail, 2);
 assert.notEqual(jail.turn, 0);
 
@@ -452,7 +452,7 @@ jailedAuction.lots[3]!.owner = "b";
 jailedAuction.seats[1]!.jail = 3;
 jailedAuction.seats[0]!.pos = 23;
 apply(jailedAuction, "a", { type: "roll" }, now, () => 0);
-// The only rival is on Walkies, so no trade is possible — but the auction
+// The only rival is on Jail, so no trade is possible — but the auction
 // still opens and the lander explicitly passes, instead of the server
 // passing for them on landing.
 assert.equal(jailedAuction.phase, "auction");

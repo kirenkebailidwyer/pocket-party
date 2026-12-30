@@ -96,7 +96,7 @@ async function driveToOver({ code, drivers, forfeitId, minLap, maxIter = 1500 })
           if (cur.justJailed && cur.jail > 0) {
             await api({ action: "act", code, playerId: cur.id, command: cur.cash >= 150 ? { type: "jailPay" } : { type: "jailStay" } });
           } else if (cur.jail > 0) {
-            // Sitting out Walkies; wait for the server to pass the turn.
+            // Sitting out Jail; wait for the server to pass the turn.
           } else if (targetIdx % 2 === 1) {
             targetIdx++;
             await api({ action: "act", code, playerId: cur.id, command: { type: "roll" } }).catch(() => {});

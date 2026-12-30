@@ -34,7 +34,7 @@ function makeTable(tv = false) {
   t.seats[1].bot = true;
   t.seats[0].cash = 1000;
   t.seats[1].cash = 1000;
-  // Rita owns Brixton (1); Kiren owns Delhi (3) and Bangkok (4).
+  // Rita owns Brixton (1); Kiren owns Hackney (3) and Leeds (4).
   t.lots[1].owner = "rita";
   t.lots[3].owner = "host1";
   t.lots[4].owner = "host1";
@@ -48,7 +48,7 @@ function makeTable(tv = false) {
 {
   const { t, now } = makeTable();
   const rita = t.seats[1];
-  rita.pos = 7; // Madrid; a 1 lands on Fortune (8).
+  rita.pos = 7; // Manchester; a 1 lands on Fortune (8).
   let clock = now + 2000;
   // Rigged rng: CARD_KINDS[floor(0.55 * 8)] is "swap" (Forced auction).
   apply(t, "rita", { type: "roll" }, clock, () => 0.55, () => 1);
@@ -77,14 +77,14 @@ function makeTable(tv = false) {
   t.seats[0].bot = true;
   t.seats[1].bot = true;
   for (const seat of t.seats) seat.cash = 1000;
-  // Rita owns Brixton (1); Arlo owns Delhi (3).
+  // Rita owns Brixton (1); Arlo owns Hackney (3).
   t.lots[1].owner = "rita";
   t.lots[3].owner = "arlo";
   t.phase = "turn";
   t.turn = 0;
   t.turnStartedAt = now;
   const rita = t.seats[0];
-  rita.pos = 23; // Dubai; a 1 lands on Auction (24).
+  rita.pos = 23; // Essex; a 1 lands on Auction (24).
   let clock = now + 2000;
   apply(t, "rita", { type: "roll" }, clock, rng, () => 1);
   check("TV auction opens forced with partner deciding", t.phase === "auction" && t.auction?.forced === true && t.auction?.acceptBy === "partner", `phase=${t.phase} forced=${t.auction?.forced} acceptBy=${t.auction?.acceptBy}`);

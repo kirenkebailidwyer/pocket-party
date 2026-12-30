@@ -25,7 +25,7 @@ export const SPIN_SECTIONS = [
   { id: "cash350", label: "+£350", kind: "white" },
   { id: "payeach", label: "PAY £50 EACH", kind: "red" },
   { id: "doublerent", label: "×2 RENT", kind: "white" },
-  { id: "walkies", label: "WALKIES", kind: "red" },
+  { id: "walkies", label: "JAIL", kind: "red" },
   { id: "gold", label: "GOLD", kind: "gold" },
   { id: "doublepaid", label: "×2 PAID", kind: "red" },
   { id: "freebuild", label: "FREE BUILD", kind: "white" },
@@ -36,7 +36,7 @@ export const GOLD_PRIZES = [
   { id: "super", label: "SUPER EXTENSION", detail: "+£250 rent on a property" },
   { id: "stealShield", label: "STEAL SHIELD", detail: "Immune from steal · 5 turns" },
   { id: "cash1000", label: "+£1,000", detail: "Cash from the bank" },
-  { id: "walkiesCard", label: "WALKIES CARD", detail: "Next Walkies costs £0" },
+  { id: "walkiesCard", label: "GET OUT OF JAIL", detail: "Next jail costs £0" },
 ] as const;
 export function spinSectionForRoll(r: number): number {
   // White 45% (15 each), red 40% (13.33 each), gold 15%.
@@ -71,35 +71,35 @@ export const SPACES: Space[] = [
   mark("start", "Start"),
   city("Brixton", "green", 100, [10, 50, 110, 180], 50),
   mark("chest", "Party Chest"),
-  city("Delhi", "green", 100, [10, 50, 110, 180], 50),
-  city("Bangkok", "sky", 130, [15, 85, 225, 345], 70),
+  city("Hackney", "green", 100, [10, 50, 110, 180], 50),
+  city("Leeds", "sky", 130, [15, 85, 225, 345], 70),
   pub("Aldi", 100),
-  city("Grenoble", "sky", 150, [15, 105, 275, 395], 80),
-  city("Madrid", "sky", 150, [15, 105, 275, 395], 80),
+  city("Liverpool", "sky", 150, [15, 105, 275, 395], 80),
+  city("Manchester", "sky", 150, [15, 105, 275, 395], 80),
   mark("fortune", "Fortune"),
-  city("Punjab", "pink", 170, [20, 100, 160, 400], 90),
+  city("Newcastle", "pink", 170, [20, 100, 160, 400], 90),
   mark("tax", "Tax"),
-  city("Berlin", "pink", 180, [20, 110, 220, 440], 100),
-  city("Moscow", "orange", 200, [30, 170, 280, 660], 120),
+  city("York", "pink", 180, [20, 110, 220, 440], 100),
+  city("Newport", "orange", 200, [30, 170, 280, 660], 120),
   pub("Tesco", 150),
-  city("Toronto", "orange", 200, [30, 180, 290, 660], 120),
+  city("Swansea", "orange", 200, [30, 180, 290, 660], 120),
   city("Cardiff", "orange", 200, [30, 180, 290, 660], 120),
-  mark("jail", "Walkies"),
-  city("Istanbul", "teal", 250, [35, 200, 320, 590], 140),
+  mark("jail", "Jail"),
+  city("Birmingham", "teal", 250, [35, 200, 320, 590], 140),
   mark("chest", "Party Chest"),
-  city("Wapping", "teal", 250, [35, 200, 320, 590], 140),
-  city("Sydney", "brown", 300, [40, 270, 420, 840], 170),
+  city("Stoke", "teal", 250, [35, 200, 320, 590], 140),
+  city("Watford", "brown", 300, [40, 270, 420, 840], 170),
   pub("Waitrose", 200),
-  city("Beijing", "brown", 300, [40, 270, 420, 840], 170),
-  city("Dubai", "brown", 300, [40, 270, 420, 840], 170),
+  city("Surrey", "brown", 300, [40, 270, 420, 840], 170),
+  city("Essex", "brown", 300, [40, 270, 420, 840], 170),
   mark("auction", "Auction"),
-  city("Paris", "purple", 350, [45, 235, 445, 745], 200),
+  city("Glasgow", "purple", 350, [45, 235, 445, 745], 200),
   mark("tax", "Tax"),
-  city("Hong Kong", "purple", 350, [50, 235, 445, 745], 200),
-  city("London", "red", 420, [70, 420, 720, 1120], 200),
+  city("Edinburgh", "purple", 350, [50, 235, 445, 745], 200),
+  city("Fulham", "red", 420, [70, 420, 720, 1120], 200),
   pub("M&S", 250),
-  city("Tokyo", "red", 420, [70, 420, 720, 1120], 200),
-  city("Radlett", "red", 450, [80, 470, 870, 1220], 200),
+  city("Richmond", "red", 420, [70, 420, 720, 1120], 200),
+  city("Chelsea", "red", 450, [80, 470, 870, 1220], 200),
 ];
 
 export const GROUP_INK: Record<Group, string> = {
@@ -140,6 +140,19 @@ export const GROUP_PALE: Record<Group, string> = {
   brown: "#e1c6b1",
   purple: "#d3bcef",
   red: "#f3b1b1",
+};
+
+/** Region each colour set builds (Kiren 2026-12-30): completing a set
+ *  announces "[player] has built [region]!". */
+export const GROUP_REGION: Record<Group, string> = {
+  green: "London",
+  sky: "The North West",
+  pink: "The North East",
+  orange: "Wales",
+  teal: "The Midlands",
+  brown: "Greater London",
+  purple: "Scotland",
+  red: "West London",
 };
 
 /** Each shop's OWN colour — the exact fills of the little shop icons in
@@ -194,7 +207,7 @@ export type Seat = {
   cash: number;
   pos: number;
   jail: number;
-  /** Consecutive doubles rolled on this player's own turn (two-dice mode only). Three in a row sends them to Walkies. */
+  /** Consecutive doubles rolled on this player's own turn (two-dice mode only). Three in a row sends them to Jail. */
   doubles: number;
   freeCard: boolean;
   missed: number;
@@ -1006,7 +1019,7 @@ function forfeit(table: Table, playerId: string, now: number): void {
 
 function sellOrBuild(table: Table, seat: Seat, command: Command, now: number): void {
   if (table.phase !== "turn") throw new BoardError("You can't trade right now.");
-  if (seat.jail > 0) throw new BoardError("Settle walkies before you buy a property.");
+  if (seat.jail > 0) throw new BoardError("Settle jail before you buy a property.");
   if (command.type === "build") build(table, seat, command.space, now);
   else sell(table, seat, command, now);
 }
@@ -1014,16 +1027,16 @@ function sellOrBuild(table: Table, seat: Seat, command: Command, now: number): v
 function jailOrRoll(table: Table, seat: Seat, command: Command, now: number, rng: Rng, roll: () => number): void {
   if (table.phase !== "turn") throw new BoardError("You can't roll right now.");
   if (command.type === "jailStay") {
-    if (seat.jail <= 0 || !seat.justJailed) throw new BoardError("You're not choosing walkies.");
+    if (seat.jail <= 0 || !seat.justJailed) throw new BoardError("You're not choosing jail.");
     seat.justJailed = false;
     seat.jail = 3;
     seat.missed = 0;
-    pushLog(table, `${seat.name} takes Arlo for a walk.`, now);
+    pushLog(table, `${seat.name} stays in jail.`, now);
     nextPlayer(table, now);
     return;
   }
   if (command.type === "jailPay" || command.type === "jailCard") {
-    if (seat.jail <= 0 || !seat.justJailed) throw new BoardError("You can only pay on the turn you arrive at walkies.");
+    if (seat.jail <= 0 || !seat.justJailed) throw new BoardError("You can only pay on the turn you arrive in jail.");
     if (command.type === "jailCard") {
       if (!seat.freeCard && !(seat.walkiesCards ?? 0)) throw new BoardError("You don't have a free pass.");
       if (seat.walkiesCards) seat.walkiesCards -= 1; else seat.freeCard = false;
@@ -1039,17 +1052,17 @@ function jailOrRoll(table: Table, seat: Seat, command: Command, now: number, rng
       doRoll(table, seat, now, rng, roll);
       return;
     }
-    // Paying for a dog walker does not roll straight away. The announcement
-    // ("pays for a dog walker.") is the latest log line, so the bubble shows
+    // Paying to get out does not roll straight away. The announcement
+    // ("pays £150 to get out of jail.") is the latest log line, so the bubble shows
     // it, and the player then presses Roll themselves once it has played.
     // The roll button is gated on the announcement in Table.tsx.
     table.locked = false;
     table.held = false;
     table.turnStartedAt = now;
-    pushLog(table, `${seat.name} pays for a dog walker.`, now);
+    pushLog(table, `${seat.name} pays ${money(JAIL_FINE)} to get out of jail.`, now);
     return;
   }
-  if (seat.jail > 0) throw new BoardError("Pay for a dog walker or take Arlo for a walk.");
+  if (seat.jail > 0) throw new BoardError("Pay to get out of jail or stay in jail.");
   if (command.type === "roll" && table.held && now - table.turnStartedAt < 1500) return;
   doRoll(table, seat, now, rng, roll, command.type === "roll" ? command.flick : undefined);
 }
@@ -1088,12 +1101,12 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
     if (a === b) {
       seat.doubles = (seat.doubles ?? 0) + 1;
       if (seat.doubles >= 3) {
-        // Third double in a row: straight to Walkies. No move, no passing
-        // Go, no Start salary. Same jail state as landing on Walkies, so
+        // Third double in a row: straight to Jail. No move, no passing
+        // Go, no Start salary. Same jail state as landing on Jail, so
         // the usual way out (pay, free pass, or sit it out) applies, and
         // the turn ends here.
         // Record the teleport as a move (die 0) so the board view waits
-        // for the counter to reach Walkies instead of jumping there
+        // for the counter to reach Jail instead of jumping there
         // instantly while the dice are still showing.
         const prev = seat.pos;
         const jailIndex = SPACES.findIndex((space) => space.kind === "jail");
@@ -1106,7 +1119,7 @@ function doRoll(table: Table, seat: Seat, now: number, rng: Rng, roll: () => num
         table.locked = false;
         table.turnStartedAt = now;
         table.moves = [...(table.moves ?? []), { n: (table.moveSeq = (table.moveSeq ?? 0) + 1), seatId: seat.id, die: 0, from: prev, to: jailIndex, dice: [a, b] as [number, number] }].slice(-16);
-        pushLog(table, `${seat.name} rolled three doubles in a row — off to Walkies!`, now, prev);
+        pushLog(table, `${seat.name} rolled three doubles in a row — off to Jail!`, now, prev);
         return;
       }
       table.held = true;
@@ -1212,7 +1225,7 @@ function applySpinSection(table: Table, seat: Seat, now: number, rng: Rng): void
     if (prize.id === "rentShield") { seat.rentShield = (seat.rentShield ?? 0) + 5; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — rent shield for 5 turns!`); }
     else if (prize.id === "stealShield") { seat.stealShield = (seat.stealShield ?? 0) + 5; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — steal shield for 5 turns!`); }
     else if (prize.id === "cash500" || prize.id === "cash1000") { const amt = prize.id === "cash500" ? 500 : 1000; seat.cash += amt; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD ${money(amt)}!`); checkGoal(table, seat, now); }
-    else if (prize.id === "walkiesCard") { seat.walkiesCards = (seat.walkiesCards ?? 0) + 1; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — a Walkies card!`); }
+    else if (prize.id === "walkiesCard") { seat.walkiesCards = (seat.walkiesCards ?? 0) + 1; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — a Get Out of Jail card!`); }
     else if (prize.id === "super") {
       if (spinChoices(table, seat, "super").length) spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — super extension! Choose a property.`, "super");
       else { seat.cash += 250; spinResult(table, seat, now, true, `Spin or Cash: ${name} wins GOLD — super extension pays ${money(250)} instead.`); }
@@ -1237,7 +1250,7 @@ function applySpinSection(table: Table, seat: Seat, now: number, rng: Rng): void
   }
   else if (section.id === "doublepaid") { seat.doublePaid = true; spinResult(table, seat, now, false, `Spin or Cash: ${name}'s next rent is doubled.`); }
   else if (section.id === "walkies") {
-    spinResult(table, seat, now, false, `Spin or Cash: ${name} goes straight to Walkies.`);
+    spinResult(table, seat, now, false, `Spin or Cash: ${name} goes straight to Jail.`);
     const jailIndex = SPACES.findIndex((space) => space.kind === "jail");
     const from = seat.pos;
     seat.pos = jailIndex;
@@ -1301,7 +1314,7 @@ function runSpin(table: Table, seat: Seat, command: Command, now: number, rng: R
 // God mode (dev only): move the player whose turn it is to any space, with
 // no dice. The token teleports — no step-by-step hop, no Start salary — and
 // the landing resolves exactly as if the player had rolled there (buy,
-// rent, Auction, Party Chest, fortune, tax, Walkies). Only in phase "turn",
+// rent, Auction, Party Chest, fortune, tax, Jail). Only in phase "turn",
 // so it never interrupts a buy, card, auction or chest. The sender can be
 // any living player at the table; the token moved is always the current
 // player's, so on the bot's turn it moves the bot. Bots never send it.
@@ -1332,6 +1345,7 @@ function decideBuy(table: Table, seat: Seat, take: boolean, now: number): void {
     lot.owner = seat.id;
     lot.buildings = 0;
     pushLog(table, `${seat.name} bought ${space.name} for ${money(space.price)}.`, now);
+    announceSetIfComplete(table, seat, seat.pos, now);
     checkGoal(table, seat, now);
   }
   if (table.winnerId) return;
@@ -1428,7 +1442,7 @@ function runAuction(table: Table, seat: Seat, command: Command, now: number): vo
     if (auction.step !== "who" || seat.id !== auction.landerId) throw new BoardError("You aren't choosing a partner.");
     const partner = byId(table, command.playerId);
     if (!partner || partner.out || partner.id === seat.id) throw new BoardError("Choose another player.");
-    if (partner.jail > 0) throw new BoardError("They're on walkies.");
+    if (partner.jail > 0) throw new BoardError("They're in jail.");
     // Only a partner with a tradeable property can be chosen: one who owns
     // nothing but complete sets has nothing the auction may take.
     if (tradeableCount(table, partner.id) === 0) {
@@ -1507,6 +1521,8 @@ function trade(table: Table, leftId: string, leftSpace: number, rightId: string,
   left.cash += TRADE_BONUS;
   right.cash += TRADE_BONUS;
   pushLog(table, `${left.name} and ${right.name} trade and each collect ${money(TRADE_BONUS)}.`, now);
+  announceSetIfComplete(table, left, rightSpace, now);
+  announceSetIfComplete(table, right, leftSpace, now);
   checkGoal(table, left, now);
   checkGoal(table, right, now);
 }
@@ -1519,7 +1535,7 @@ function resolve(table: Table, seat: Seat, now: number, rng: Rng): void {
   if (space.kind === "jail") {
     if ((seat.walkiesCards ?? 0) > 0) {
       seat.walkiesCards = (seat.walkiesCards ?? 0) - 1;
-      pushLog(table, `${seat.name} uses a Walkies card — no cost.`, now);
+      pushLog(table, `${seat.name} uses a Get Out of Jail card — no cost.`, now);
       return;
     }
     seat.jail = 3;
@@ -1632,9 +1648,9 @@ function payTax(table: Table, seat: Seat, now: number): void {
 
 const CARD_KINDS = ["cash", "shop", "heist", "repo", "swap", "annex", "summer", "travel"] as const;
 // Fortune travel only flies to the bottom edge — the run-up to Go
-// (Paris through Radlett). No greens/blues (left edge) and nothing from
+// (Glasgow through Chelsea). No greens/blues (left edge) and nothing from
 // the top or right edges.
-const TRAVEL_NAMES = ["Paris", "Hong Kong", "London", "M&S", "Tokyo", "Radlett"];
+const TRAVEL_NAMES = ["Glasgow", "Edinburgh", "Fulham", "M&S", "Richmond", "Chelsea"];
 // How long the token sits on Fortune while the "travels to" announcement
 // shows, before the fly starts. The announcement bubble lasts 2.5s, so
 // 1.5s leaves it visible while the token flies and lands.
@@ -1848,12 +1864,14 @@ function runCard(table: Table, seat: Seat, command: Command, now: number): void 
     lot.owner = seat.id;
     lot.buildings = 0;
     pushLog(table, `${seat.name} bought ${space.name} for ${money(space.price)}.`, now);
+    announceSetIfComplete(table, seat, index, now);
     checkGoal(table, seat, now);
   } else if (play.kind === "heist") {
     const victim = byId(table, lot.owner ?? "");
     if (!lot.owner || lot.owner === seat.id || !victim) throw new BoardError("Choose an opponent's property.");
     lot.owner = seat.id;
     pushLog(table, `${seat.name} steals ${space.name} from ${victim.name}.`, now);
+    announceSetIfComplete(table, seat, index, now);
   } else if (play.kind === "annex") {
     if (lot.owner !== seat.id || lot.summer) throw new BoardError("Choose one of your properties.");
     lot.annex = (lot.annex ?? 0) + 1;
@@ -2098,7 +2116,7 @@ function skipJail(table: Table, now: number, depth = 0): void {
   seat.walkiesTurns = (seat.walkiesTurns ?? 0) + 1;
   if (seat.jail === 0) seat.doubles = 0;
   seat.missed = 0;
-  pushLog(table, `${seat.name} is on walkies (${left} turn${left === 1 ? "" : "s"} left)`, now);
+  pushLog(table, `${seat.name} is in jail (${left} turn${left === 1 ? "" : "s"} left)`, now);
   nextPlayer(table, now);
 }
 
@@ -2504,7 +2522,7 @@ function announcementHoldMs(line: string): number {
   if (/^.+ rolled [\d +]+\.$/.test(line) || /rolls again\.$/.test(line) || /rolled a double/.test(line)) return 0;
   if (
     line.includes("built a house on ") || line.includes("received £") || line.includes("received $") ||
-    line.includes("bought ") || line.includes("dog walker") || line.includes("walkies") || line.includes("Arlo") ||
+    line.includes("bought ") || line.includes("jail") || line.includes("has built ") ||
     line.includes("Unlucky!") || (line.includes(" paid ") && (line.includes(" rent") || line.includes(" tax"))) ||
     line.includes("trade and each collect") || line.includes("passes") || line.includes("nothing to trade") ||
     line.includes("nothing to auction") || line.includes("Nobody has a property") || line.includes("Nobody else has a property") ||
@@ -2570,6 +2588,18 @@ function groupOwned(table: Table, seatId: string, index: number): number {
   return SPACES.filter((other, otherIndex) => other.kind === "city" && other.group === space.group && table.lots[otherIndex]?.owner === seatId).length;
 }
 
+/** Set-complete announcement (Kiren 2026-12-30): when a player captures
+ *  the last property of a colour — by buying, trading or stealing — the
+ *  announcement reads "[player] has built [region]!" with the player name
+ *  in their colour (colorNames in Table.tsx). Pushed after the buy/trade
+ *  line so it is the announcement shown; the earlier line stays in the feed. */
+function announceSetIfComplete(table: Table, seat: Seat, index: number, now: number): void {
+  const space = SPACES[index];
+  if (!space || space.kind !== "city") return;
+  if (!ownsSet(table, seat.id, index)) return;
+  pushLog(table, `${seat.name} has built ${GROUP_REGION[space.group]}!`, now, index);
+}
+
 export function ownsSet(table: Table, seatId: string, index: number): boolean {
   const space = SPACES[index];
   if (space.kind !== "city") return false;
@@ -2597,7 +2627,7 @@ function pushLog(table: Table, text: string, now: number, space?: number | null)
   // and so on all happen on their own square, and their pos is already
   // the landed square by the time these lines are written. Call sites
   // where that default is wrong pass the space explicitly (three doubles
-  // to Walkies: the square rolled from, not Walkies itself; resign: the
+  // to Jail: the square rolled from, not Jail itself; resign: the
   // resigning player's square, not the next player's).
   table.logSpace = space !== undefined ? space : (table.seats[table.turn]?.pos ?? null);
 }

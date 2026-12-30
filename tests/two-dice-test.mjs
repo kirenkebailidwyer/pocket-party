@@ -72,14 +72,14 @@ function rollAt(t, playerId, ...values) {
   check("non-double after two doubles: no jail, counter reset", host.doubles === 0 && host.jail === 0 && host.pos === 11 && t.turn === 1, `doubles=${host.doubles} jail=${host.jail} pos=${host.pos} turn=${t.turn}`);
 }
 
-// --- 4. Three doubles in a row: straight to Walkies, no move, no salary ---
+// --- 4. Three doubles in a row: straight to Jail, no move, no salary ---
 {
   const t = makeTable(true);
   rollAt(t, "host1", 2, 2);
   rollAt(t, "host1", 1, 1);
   rollAt(t, "host1", 2, 2);
   const host = t.seats[0];
-  check("three doubles: sent to Walkies", host.pos === 16 && host.jail === 3 && host.justJailed === true, `pos=${host.pos} jail=${host.jail} justJailed=${host.justJailed}`);
+  check("three doubles: sent to Jail", host.pos === 16 && host.jail === 3 && host.justJailed === true, `pos=${host.pos} jail=${host.jail} justJailed=${host.justJailed}`);
   check("three doubles: no move, no Start salary, counter reset", host.cash === 5000 && host.doubles === 0 && t.held === false, `cash=${host.cash} doubles=${host.doubles} held=${t.held}`);
   check("three doubles: turn stays with the jailed player", t.turn === 0, `turn=${t.turn}`);
   check("three doubles: announced in the log", (t.log ?? []).some((line) => line.includes("three doubles")), (t.log ?? []).slice(-2).join(" | "));
@@ -97,14 +97,14 @@ function rollAt(t, playerId, ...values) {
   check("one die: non-6 passes the turn", host.pos === 9 && t.held === false && t.turn === 1, `pos=${host.pos} held=${t.held} turn=${t.turn}`);
 }
 
-// --- 6. Landing on Walkies resets the doubles counter ---
+// --- 6. Landing on Jail resets the doubles counter ---
 {
   const t = makeTable(true);
   rollAt(t, "host1", 6, 6);
   const host = t.seats[0];
   check("double to position 12 counted", host.doubles === 1 && host.pos === 12, `doubles=${host.doubles} pos=${host.pos}`);
   rollAt(t, "host1", 2, 2);
-  check("landing on Walkies resets the doubles counter", host.pos === 16 && host.jail === 3 && host.doubles === 0, `pos=${host.pos} jail=${host.jail} doubles=${host.doubles}`);
+  check("landing on Jail resets the doubles counter", host.pos === 16 && host.jail === 3 && host.doubles === 0, `pos=${host.pos} jail=${host.jail} doubles=${host.doubles}`);
 }
 
 console.log(`\nserver: ${passed} passed, ${failed} failed`);

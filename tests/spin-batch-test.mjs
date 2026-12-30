@@ -48,7 +48,7 @@ function spinTo(t, sectionRoll, gold = 1) {
   check("go pause phase/stage", t.phase === "spin" && t.spin.stage === "collect" && t.seats[0].pos === 0);
   check("no collect before pause ends", t.seats[0].cash === 1000);
   tick(t, clock + 3700, []); clock += 3700;
-  check("collect £200 then remaining 2 to Delhi buy", t.seats[0].cash === 1200 && t.seats[0].pos === 2 || t.seats[0].pos === 3, `${t.seats[0].cash} pos${t.seats[0].pos} phase${t.phase}`);
+  check("collect £200 then remaining 2 to Hackney buy", t.seats[0].cash === 1200 && t.seats[0].pos === 2 || t.seats[0].pos === 3, `${t.seats[0].cash} pos${t.seats[0].pos} phase${t.phase}`);
 }
 // Round 10 offer once + cash
 {
@@ -178,7 +178,7 @@ function auctionGame(players = 2) {
     if (space.kind === "public" && spaceBand(space) !== SHOP_COLORS[space.name].c) ok = false;
   });
   check("all card colours = board colours", ok);
-  check("Radlett red not navy", spaceBand(SPACES[31]) === GROUP_INK.red);
+  check("Chelsea red not navy", spaceBand(SPACES[31]) === GROUP_INK.red);
   const ctrl = readFileSync(new URL("../src/screens/Controller.tsx", import.meta.url), "utf8");
   check("no navy deed overrides left", !ctrl.includes("#20386e"));
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");

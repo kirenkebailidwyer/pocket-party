@@ -32,7 +32,7 @@ function stageTable(mut) {
   t.phase = "turn"; t.turn = 0; t.lap = 9; t.rev = (t.rev ?? 0) + 1000;
   t.seats[0].pos = 0; t.seats[0].cash = 1450; t.seats[1].cash = 1200;
   t.seats[0].rentShield = 3; t.seats[0].walkiesCards = 1;
-  // Kiren: Brixton, Radlett (red), Tesco. Sofia: Bangkok, Paris, Hong Kong (purple set), M&S
+  // Kiren: Brixton, Chelsea (red), Tesco. Sofia: Leeds, Glasgow, Edinburgh (purple set), M&S
   [1, 31, 13].forEach((i) => { t.lots[i].owner = p1; });
   [4, 25, 27, 29].forEach((i) => { t.lots[i].owner = p2; });
   t.lots[31].super = 1;
@@ -95,7 +95,7 @@ check("wheel + STOP button", await tv.locator(".spin-wheel").count() === 1 && aw
 mutate = spinStage("result", { result: 4, happy: true, message: "Spin or Cash: Kiren wins GOLD £1,000!" });
 await sleep(1400); await shot(tv, "happy-result-tv");
 check("happy sticker", (await tv.locator('[data-testid="spin-result"] img').getAttribute("src"))?.includes("01.webp"));
-mutate = spinStage("result", { result: 3, happy: false, message: "Spin or Cash: Kiren goes straight to Walkies." });
+mutate = spinStage("result", { result: 3, happy: false, message: "Spin or Cash: Kiren goes straight to Jail." });
 await sleep(1400); await shot(tv, "sad-result-tv");
 check("sad sticker", (await tv.locator('[data-testid="spin-result"] img').getAttribute("src"))?.includes("03.webp"));
 // Pick stage phone list
@@ -144,7 +144,7 @@ const scroll = await phone.evaluate(() => ({ sh: document.documentElement.scroll
 check("controller no scroll 660", scroll.sh <= scroll.ih + 1, JSON.stringify(scroll));
 await phone.setViewportSize({ width: 390, height: 844 });
 
-// Card colours: controller stacks (Radlett red) — turn phase shows stacks
+// Card colours: controller stacks (Chelsea red) — turn phase shows stacks
 mutate = (t) => { t.phase = "turn"; };
 await sleep(3500); await shot(phone, "card-colours-phone");
 const radlettBand = await phone.evaluate(() => {

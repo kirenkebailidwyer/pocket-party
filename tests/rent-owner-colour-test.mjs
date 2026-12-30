@@ -17,7 +17,7 @@ const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${(n
 const SETTINGS = { goal: 5000, rounds: 30, rentInJail: true, floor: -500, sellToSurvive: false, partyChest: true, chestInstead: "fortune", chat: true, god: false, spinCash: true };
 
 // city + shop per colour index
-const CITY = [1, 4, 9, 12, 17, 25]; // Brixton Bangkok Punjab Moscow Istanbul Paris
+const CITY = [1, 4, 9, 12, 17, 25]; // Brixton Leeds Newcastle Newport Birmingham Glasgow
 const SHOP = [5, 13, 21, 29, 5, 13]; // Aldi Tesco Waitrose M&S (reuse for purple/orange check via city)
 function stage(base) {
   const room = JSON.parse(JSON.stringify(base));
@@ -28,7 +28,7 @@ function stage(base) {
   t.seats = COUNTER_COLORS.map((c, i) => ({ ...JSON.parse(JSON.stringify(proto)), id: `seat-${c.id}`, name: c.label, hue: c.hue, pos: 0, cash: 1000, out: false }));
   CITY.forEach((space, i) => { t.lots[space].owner = `seat-${COUNTER_COLORS[i].id}`; });
   [5, 13, 21, 29].forEach((space, i) => { t.lots[space].owner = `seat-${COUNTER_COLORS[i].id}`; });
-  // green set complete for seat-green? Brixton is red-owned here; give Delhi to red too -> rent doubles
+  // green set complete for seat-green? Brixton is red-owned here; give Hackney to red too -> rent doubles
   t.lots[3].owner = "seat-red";
   t.log = ["Red goes first."]; t.logAt = Date.now() - 60000; t.logSpace = 0;
   room.__table = t;
@@ -85,10 +85,10 @@ for (let i = 0; i < 4; i++) {
   const t = await tile(phone, SHOP[i]);
   check(`phone shop rent ${c.label} owner colour + ink`, t.rect?.bg === hexRgb(c.hue) && t.rect?.color === hexRgb(counterInk(c.hue)) && t.rect?.text === `£${rentAmount(staged.table, SHOP[i])}`, JSON.stringify(t));
 }
-// rent update: Delhi (3) red-owned with Brixton -> set rent shown
+// rent update: Hackney (3) red-owned with Brixton -> set rent shown
 const delhi = await tile(phone, 3);
-check("rent updates with set (Delhi doubled, red rect)", delhi.rect?.bg === hexRgb("#e53935") && delhi.rect?.text === `£${rentAmount(staged.table, 3)}` && rentAmount(staged.table, 3) > 10, JSON.stringify(delhi));
-// unowned unchanged: Grenoble (6) no rect
+check("rent updates with set (Hackney doubled, red rect)", delhi.rect?.bg === hexRgb("#e53935") && delhi.rect?.text === `£${rentAmount(staged.table, 3)}` && rentAmount(staged.table, 3) > 10, JSON.stringify(delhi));
+// unowned unchanged: Liverpool (6) no rect
 const gren = await tile(phone, 6);
 check("unowned city no rent rectangle", gren.rect === null && gren.price?.text === "£150", JSON.stringify(gren));
 for (const height of [844, 684, 660]) {
@@ -102,7 +102,7 @@ await phone.close();
 
 const tvRoom = await makeRoom(true);
 const { page: tv } = await open({ width: 1280, height: 720 }, tvRoom, true);
-const tvCity = await tile(tv, CITY[3]); // Moscow, blue owner
+const tvCity = await tile(tv, CITY[3]); // Newport, blue owner
 check("TV city rent blue owner colour, white ink", tvCity.rect?.bg === hexRgb("#1a73e8") && tvCity.rect?.color === "rgb(255, 255, 255)", JSON.stringify(tvCity));
 check("TV board square 662", Math.abs(tvCity.board[0] - 662) <= 3 && Math.abs(tvCity.board[1] - 662) <= 3, JSON.stringify(tvCity.board));
 const tvShop = await tile(tv, SHOP[1]); // Tesco, yellow owner

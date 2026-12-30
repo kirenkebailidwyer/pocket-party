@@ -2,13 +2,13 @@
 // Run: PORT=3000 npm start, then node tests/bot-hold-ui-test.mjs
 // Proves at iPhone width (390px):
 //  1.1 a picture announcement names the player in their own colour
-//      ("Kiren bought Delhi" — Kiren in red, bold)
-//  1.2 the yellow seat stays readable ("Rita bought Bangkok" — Rita in
+//      ("Kiren bought Hackney" — Kiren in red, bold)
+//  1.2 the yellow seat stays readable ("Rita bought Leeds" — Rita in
 //      darkened gold #b8860b, not the near-invisible #f5c400)
 //  1.3 two named players each get their own colour ("Kiren and Rita
 //      trade and each collect £50." — red + darkened gold)
 //  2.6 in a live room, a dome announcement is visibly shown for its full
-//      duration before the bot moves on ("Rita moves to Bangkok." holds
+//      duration before the bot moves on ("Rita moves to Leeds." holds
 //      her buy for the full 2500ms; the dome bubble is screenshotted
 //      while showing). The chest line gets the same hold server-side
 //      (bot Ready gap >= 2000ms) — it never renders as a bubble because
@@ -104,12 +104,12 @@ check("room 1 created (host + 1 bot)", Boolean(room1.code), JSON.stringify(room1
 await api({ action: "act", code: room1.code, playerId: room1.playerId, command: { type: "settings", ...(await pollRoom(room1.code, room1.playerId)).table.settings, god: true } });
 await api({ action: "act", code: room1.code, playerId: room1.playerId, command: { type: "start" } });
 
-// 1.1 Host buys Delhi: "Kiren bought Delhi for £100."
+// 1.1 Host buys Hackney: "Kiren bought Hackney for £100."
 await api({ action: "act", code: room1.code, playerId: room1.playerId, command: { type: "godMove", space: 3 } });
 let room = await pollRoom(room1.code, room1.playerId);
-check("godMove to Delhi opens the buy prompt", room.table.phase === "buy", `phase=${room.table.phase}`);
+check("godMove to Hackney opens the buy prompt", room.table.phase === "buy", `phase=${room.table.phase}`);
 await api({ action: "act", code: room1.code, playerId: room1.playerId, command: { type: "buy" } });
-let bubble = await waitBubbleText(/bought Delhi/);
+let bubble = await waitBubbleText(/bought Hackney/);
 check("picture announcement shows the buy", Boolean(bubble), bubble ?? "no bubble");
 let names = await announceNames();
 const kiren = names.find((n) => n.text === "Kiren");
@@ -118,8 +118,8 @@ check("host name is bold", kiren?.weight === "700", JSON.stringify(kiren));
 await sleep(500);
 await page.screenshot({ path: `${OUT}/bot-hold-picture-kiren-buys.png` });
 
-// 1.2 Rita's turn: godMove her to Bangkok; the bot buys it itself — but
-// only after the dome line ("Rita moves to Bangkok.") has had its full
+// 1.2 Rita's turn: godMove her to Leeds; the bot buys it itself — but
+// only after the dome line ("Rita moves to Leeds.") has had its full
 // 2500ms. Tight 100ms poll: when does the moves-to line first appear, and
 // when does the buy line first appear? The gap must cover the hold
 // (pre-fix the bot bought after ~1100ms, overwriting the dome line).
@@ -129,29 +129,29 @@ await waitFor(async () => {
 }, 15000);
 await api({ action: "act", code: room1.code, playerId: room1.playerId, command: { type: "godMove", space: 4 } });
 room = await pollRoom(room1.code, room1.playerId);
-check("godMove puts Rita on Bangkok in the buy phase", room.table.phase === "buy" && room.table.seats[1]?.pos === 4, `phase=${room.table.phase} pos=${room.table.seats[1]?.pos}`);
+check("godMove puts Rita on Leeds in the buy phase", room.table.phase === "buy" && room.table.seats[1]?.pos === 4, `phase=${room.table.phase} pos=${room.table.seats[1]?.pos}`);
 let tMove = null;
 let tBuy = null;
 let domeShot = false;
 const buyLoopEnd = Date.now() + 20000;
 while (Date.now() < buyLoopEnd && tBuy === null) {
   room = await pollRoom(room1.code, room1.playerId);
-  if (tMove === null && room.table.log[0] === "Rita moves to Bangkok.") tMove = Date.now();
-  if (room.table.log[0] === "Rita bought Bangkok for £130.") tBuy = Date.now();
+  if (tMove === null && room.table.log[0] === "Rita moves to Leeds.") tMove = Date.now();
+  if (room.table.log[0] === "Rita bought Leeds for £130.") tBuy = Date.now();
   if (!domeShot) {
     const dome = (await page.locator('[data-testid="space-bubble"]').allTextContents()).join(" | ");
-    if (/moves to Bangkok/.test(dome)) {
+    if (/moves to Leeds/.test(dome)) {
       await page.screenshot({ path: `${OUT}/bot-hold-dome-moves-to.png` });
       domeShot = true;
     }
   }
   await sleep(100);
 }
-check("bot buys Bangkok and the picture announcement shows it", tBuy !== null, `log=${room.table.log[0]}`);
+check("bot buys Leeds and the picture announcement shows it", tBuy !== null, `log=${room.table.log[0]}`);
 const buyGap = tMove !== null && tBuy !== null ? tBuy - tMove : -1;
 check("bot waited out the dome hold before buying (gap >= 2000ms)", buyGap >= 2000, `gap=${buyGap}ms`);
 check("dome bubble was seen on screen while showing", domeShot);
-bubble = await waitBubbleText(/Rita bought Bangkok/, 20000);
+bubble = await waitBubbleText(/Rita bought Leeds/, 20000);
 check("picture announcement shows the buy", Boolean(bubble), bubble ?? "no bubble");
 names = await announceNames();
 const rita = names.find((n) => n.text === "Rita");

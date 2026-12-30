@@ -95,7 +95,7 @@ function tvAuctionTable() {
   addSeat(t, "p2", "Sofia", now);
   apply(t, "screen1", { type: "settings", ...SETTINGS }, now, rng);
   apply(t, "screen1", { type: "start" }, now, rng);
-  // Brixton (1) for Kiren, Delhi (3) for Sofia. Kiren stands on Dubai (23),
+  // Brixton (1) for Kiren, Hackney (3) for Sofia. Kiren stands on Essex (23),
   // one step from the Auction space (24).
   t.lots[1].owner = "p1";
   t.lots[3].owner = "p2";

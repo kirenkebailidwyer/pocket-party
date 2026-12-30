@@ -14,7 +14,7 @@ export function ShopGlyph() {
 export function SpaceIcon({ kind, name }: { kind: string; name: string }) {
   if (kind === "start") return <Flag />;
   if (kind === "fortune") return <Question />;
-  if (kind === "jail") return <Arlo />;
+  if (kind === "jail") return <JailBars />;
   if (kind === "auction") return <Gavel />;
   if (kind === "chest") return <Chest />;
   if (kind === "tax") return <Tax />;
@@ -43,8 +43,18 @@ function Question() {
   );
 }
 
-function Arlo() {
-  return <img className="space-dog" src="/arlo.webp" alt="" aria-hidden="true" />;
+/** Jail cell, sticker style (Kiren 2026-12-30, replaces the old dog):
+ *  cream cell, thick dark frame, steel bars and a gold lock. */
+function JailBars() {
+  return (
+    <svg className="space-jail" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="4" y="4" width="24" height="24" rx="4" fill="#dfe6ee" stroke="#1c1424" strokeWidth="2.5" />
+      <path d="M10 4v24M16 4v24M22 4v24" stroke="#5b6472" strokeWidth="3" />
+      <path d="M4 10h24M4 22h24" stroke="#1c1424" strokeWidth="2" />
+      <rect x="13" y="13" width="6" height="6" rx="1.5" fill="#ffc247" stroke="#1c1424" strokeWidth="1.8" />
+      <circle cx="16" cy="16" r="1.3" fill="#1c1424" />
+    </svg>
+  );
 }
 
 function ShopMark({ fill }: { fill: string }) {

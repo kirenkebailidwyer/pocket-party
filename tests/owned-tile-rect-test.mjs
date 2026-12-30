@@ -115,10 +115,10 @@ const boardBox = async (page) => {
   return b ? { w: Math.round(b.width), h: Math.round(b.height) } : null;
 };
 
-// ---- 2 players: buy Delhi, then Brixton (same green set: rent rises),
+// ---- 2 players: buy Hackney, then Brixton (same green set: rent rises),
 // ---- then Aldi (shop: must be unchanged).
 const game = await makeGodGame(1);
-await buySpace(game, 3); // Delhi, green £100, base rent £10
+await buySpace(game, 3); // Hackney, green £100, base rent £10
 let live = (await api({ action: "poll", code: game.code, playerId: game.id })).room;
 const rentOne = rentAmount(live.table, 3);
 let page = await openBoard(game, 844);
@@ -149,7 +149,7 @@ if (unowned >= 0) {
 }
 await page.close();
 
-// Rent updates: completing the green set doubles Delhi's base rent.
+// Rent updates: completing the green set doubles Hackney's base rent.
 await buySpace(game, 1); // Brixton, green
 live = (await api({ action: "poll", code: game.code, playerId: game.id })).room;
 const rentSet = rentAmount(live.table, 3);

@@ -10,8 +10,8 @@ import { sfx } from "../feedback";
 // dark outline, translucent so the board scene shows through, with a
 // clear gap between the box and the property tiles all round.
 const WHEEL_ORDER = [4, 5, 6, 1, 2, 3, 0]; // gold top, then alternating red/white
-const SYMBOLS = ["£350", "£50→", "×2", "🐾", "★", "×2↓", "⌂+"];
-const SHORT: string[][] = [["CASH"], ["PAY", "EACH"], ["RENT", "×2"], ["WALKIES"], ["GOLD"], ["RENT", "PAID"], ["FREE", "BUILD"]];
+const SYMBOLS = ["£350", "£50→", "×2", "🔒", "★", "×2↓", "⌂+"];
+const SHORT: string[][] = [["CASH"], ["PAY", "EACH"], ["RENT", "×2"], ["JAIL"], ["GOLD"], ["RENT", "PAID"], ["FREE", "BUILD"]];
 // Gold section shows the selected prize, not just "GOLD".
 const GOLD_FACE: Record<string, { symbol: string; label: string[] }> = {
   rentShield: { symbol: "🛡", label: ["RENT", "SHIELD 5"] },
@@ -19,7 +19,7 @@ const GOLD_FACE: Record<string, { symbol: string; label: string[] }> = {
   super: { symbol: "★+250", label: ["SUPER", "EXT."] },
   stealShield: { symbol: "🛡", label: ["STEAL", "SHIELD 5"] },
   cash1000: { symbol: "+£1,000", label: ["GOLD", "CASH"] },
-  walkiesCard: { symbol: "🐾", label: ["WALKIES", "CARD"] },
+  walkiesCard: { symbol: "🗝", label: ["GET OUT", "OF JAIL"] },
 };
 const BULBS = 21; // three per section, all the way round the rim
 const ARROW_MS = 1400; // one arrow revolution; bulbs chase in sync
@@ -270,7 +270,7 @@ export function effectChips(table: Table, seatId: string): string[] {
   if ((seat.stealShield ?? 0) > 0) chips.push(`🛡 steal ${seat.stealShield}`);
   if ((seat.doubleRent ?? 0) > 0) chips.push(`×2 rent ${seat.doubleRent}`);
   if (seat.doublePaid) chips.push("×2 paid");
-  if ((seat.walkiesCards ?? 0) > 0) chips.push(`🐾 card ×${seat.walkiesCards}`);
+  if ((seat.walkiesCards ?? 0) > 0) chips.push(`🗝 jail card ×${seat.walkiesCards}`);
   SPACES.forEach((space, i) => {
     if (table.lots[i]?.owner === seatId && (table.lots[i]?.super ?? 0) > 0) chips.push(`★ ${space.name}`);
   });

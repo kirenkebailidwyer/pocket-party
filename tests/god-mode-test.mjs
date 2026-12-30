@@ -1,6 +1,6 @@
 // God mode test (dev only).
 // Part A (UI): title tap -> confirm box -> name + bots -> straight into a
-// game with god mode on, no Roll button, tap Delhi to move there and trigger
+// game with god mode on, no Roll button, tap Hackney to move there and trigger
 // the buy prompt.
 // Part B (API): drive a god-mode game until both players own a property,
 // then godMove the current player to Auction (space 24) and check the
@@ -48,7 +48,7 @@ check("room code + player id readable", Boolean(ids.code && ids.playerId), JSON.
 const roomA = (await api({ action: "poll", code: ids.code, playerId: ids.playerId })).room;
 check("god mode is on for this table", roomA.table.settings.god === true, JSON.stringify(roomA.table.settings));
 check("no Roll button in god mode", (await page.locator('[data-testid="roll"]').count()) === 0);
-// Tap Delhi (space 3) to move the current player's token there. Wait until
+// Tap Hackney (space 3) to move the current player's token there. Wait until
 // it is Kiren's turn first — the turn order is shuffled.
 let roomNow = roomA;
 for (let i = 0; i < 60; i++) {
@@ -59,15 +59,15 @@ for (let i = 0; i < 60; i++) {
 const meNow = roomNow.table.seats.find((s) => s.id === ids.playerId);
 const isMyTurnNow = roomNow.table.phase === "turn" && roomNow.table.seats[roomNow.table.turn]?.id === ids.playerId;
 if (isMyTurnNow && meNow.pos !== 3 && meNow.jail === 0) {
-  await page.locator(".cell", { hasText: "Delhi" }).first().click();
+  await page.locator(".cell", { hasText: "Hackney" }).first().click();
   await page.waitForFunction(() => document.querySelector('[data-testid="buy"]') || document.querySelector('[data-testid="pass"]'), { timeout: 8000 }).catch(() => null);
   const after = (await api({ action: "poll", code: ids.code, playerId: ids.playerId })).room;
   const moved = after.table.seats.find((s) => s.id === ids.playerId);
-  check("tap moves the current player's token to Delhi", moved.pos === 3, `pos=${moved.pos}`);
-  check("landing resolves (buy prompt for Delhi)", after.table.phase === "buy" || (await page.locator('[data-testid="buy"]').count()) > 0, `phase=${after.table.phase}`);
+  check("tap moves the current player's token to Hackney", moved.pos === 3, `pos=${moved.pos}`);
+  check("landing resolves (buy prompt for Hackney)", after.table.phase === "buy" || (await page.locator('[data-testid="buy"]').count()) > 0, `phase=${after.table.phase}`);
 } else {
-  check("tap moves the current player's token to Delhi", false, `phase=${roomNow.table.phase} myTurn=${isMyTurnNow} pos=${meNow.pos} jail=${meNow.jail}`);
-  check("landing resolves (buy prompt for Delhi)", false, "skipped");
+  check("tap moves the current player's token to Hackney", false, `phase=${roomNow.table.phase} myTurn=${isMyTurnNow} pos=${meNow.pos} jail=${meNow.jail}`);
+  check("landing resolves (buy prompt for Hackney)", false, "skipped");
 }
 await page.screenshot({ path: `${OUT}/god-mode.png` });
 await browser.close();

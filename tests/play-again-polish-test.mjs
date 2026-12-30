@@ -53,7 +53,7 @@ const { code, playerId } = ids;
 // last player standing, so the game ends on the real game-over screen.
 // God mode is switched on in the lobby so the new game's first
 // announcement can be driven deterministically after Play Again
-// (godMove to Delhi, then buy) — it persists across the restart.
+// (godMove to Hackney, then buy) — it persists across the restart.
 const ritaId = crypto.randomUUID();
 await api({ action: "join", code, name: "Rita", playerId: ritaId });
 let room = (await api({ action: "poll", code, playerId })).room;
@@ -151,11 +151,11 @@ await page.screenshot({ path: `${OUT}/play-again-die-1.png` });
 // "goes first" is deliberately suppressed in both bubbles (SpaceBubble
 // filters it, BankBubble only shows picture announcements), so the new
 // game's first bubble-able announcement is driven instead: godMove to
-// Delhi and buy it. The new announcement must be the buy line, with no
+// Hackney and buy it. The new announcement must be the buy line, with no
 // old-game text.
 await api({ action: "act", code, playerId, command: { type: "godMove", space: 3 } });
 room = (await api({ action: "poll", code, playerId })).room;
-check("godMove to Delhi opens the buy prompt", room.table.phase === "buy", `phase=${room.table.phase}`);
+check("godMove to Hackney opens the buy prompt", room.table.phase === "buy", `phase=${room.table.phase}`);
 await api({ action: "act", code, playerId, command: { type: "buy" } });
 bubbleText = "";
 for (let i = 0; i < 40; i++) {
@@ -163,7 +163,7 @@ for (let i = 0; i < 40; i++) {
   if (/bought/.test(bubbleText)) break;
   await sleep(300);
 }
-check("new game's first announcement appears as a bubble", /bought Delhi/.test(bubbleText), bubbleText);
+check("new game's first announcement appears as a bubble", /bought Hackney/.test(bubbleText), bubbleText);
 check("no bubble shows old-game (winner/end) text", !/wins|Game over|resigns|last player standing/i.test(bubbleText), bubbleText);
 await page.screenshot({ path: `${OUT}/play-again-bubble.png` });
 

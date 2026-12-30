@@ -1,5 +1,5 @@
 // Controller feed words-together regression (2026-12-15).
-// The TV-mode phone controller feed rendered "Kirenbought Grenoble"
+// The TV-mode phone controller feed rendered "Kirenbought Liverpool"
 // and "Kirengoes first": the log lines themselves are correctly
 // spaced, but the feed splits each line into a bold name + the rest,
 // and the rest's leading space collapses to ~2px at that element

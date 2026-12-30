@@ -146,10 +146,16 @@ function playUnlockBlip(): void {
 }
 
 /**
- * Background music (cafe jazz). On by default; toggled from the HUD. Loops.
- * Played through the same AudioContext as the sound effects (decoded to an
- * AudioBuffer) — a separate HTMLAudioElement fights the AudioContext on iOS
- * Safari and can silence both the music and the effects.
+ * Background music: fifteen chapters played in sequence
+ * (/music/chapter-01.mp3 … chapter-15.mp3), then back to chapter 1.
+ * On by default; toggled from the HUD. The next chapter is preloaded
+ * while the current one plays and the two segue with a short crossfade.
+ * Played through the same AudioContext as the sound effects (decoded to
+ * AudioBuffers) — a separate HTMLAudioElement fights the AudioContext
+ * on iOS Safari and can silence both the music and the effects. The
+ * HTMLAudio pair below is only the fallback for browsers where WebAudio
+ * decode/resume fails (old TV browsers), with the same chapter order,
+ * preload and crossfade done by volume ramps.
  */
 let musicOn = false;
 
@@ -159,11 +165,41 @@ try {
   musicOn = true;
 }
 
-let musicBuffer: AudioBuffer | null = null;
-let musicLoading: Promise<AudioBuffer | null> | null = null;
-let musicSource: AudioBufferSourceNode | null = null;
-let musicElement: HTMLAudioElement | null = null;
+const CHAPTER_COUNT = 15;
+/** Background level: deliberately under the sound effects. */
+const MUSIC_GAIN = 0.22;
+const CROSSFADE_S = 2.5;
+
+function chapterUrl(chapter: number): string {
+  return `/music/chapter-${chapter < 10 ? "0" : ""}${chapter}.mp3`;
+}
+
+function chapterAfter(chapter: number): number {
+  return (chapter % CHAPTER_COUNT) + 1;
+}
+
+/** Chapter currently playing (or next to start). Kept across toggle
+ *  off/on so the music resumes its place in the sequence. */
+let musicChapter = 1;
 let musicStarting = false;
+/** Bumped on every stop, so a load that finishes late can never restart
+ *  music the player has just toggled off. */
+let musicGeneration = 0;
+let musicTimer = 0;
+
+type ChapterLoad = { buffer: AudioBuffer } | { missing: true } | { decodeFailed: true };
+const chapterBuffers = new Map<number, AudioBuffer>();
+const chapterLoading = new Map<number, Promise<ChapterLoad>>();
+/** Chapters known to be missing, with when we found out. Remembered for
+ *  a minute so every TV remote press does not refetch fifteen missing
+ *  files; after that a gesture retries, in case they have arrived. */
+const chapterMissingAt = new Map<number, number>();
+const MISSING_RETRY_MS = 60000;
+
+function chapterKnownMissing(chapter: number): boolean {
+  const at = chapterMissingAt.get(chapter);
+  return at !== undefined && Date.now() - at < MISSING_RETRY_MS;
+}
 
 /**
  * decodeAudioData in older browsers (TV Chromium / old WebKit) only
@@ -187,27 +223,62 @@ function decodeAudio(context: AudioContext, data: ArrayBuffer): Promise<AudioBuf
   });
 }
 
-function loadMusic(): Promise<AudioBuffer | null> {
-  if (musicBuffer) return Promise.resolve(musicBuffer);
-  if (musicLoading) return musicLoading;
-  let loading: Promise<AudioBuffer | null> = Promise.resolve(null);
-  loading = (async (): Promise<AudioBuffer | null> => {
+function loadChapter(chapter: number): Promise<ChapterLoad> {
+  const cached = chapterBuffers.get(chapter);
+  if (cached) return Promise.resolve({ buffer: cached });
+  if (chapterKnownMissing(chapter)) return Promise.resolve({ missing: true });
+  const pending = chapterLoading.get(chapter);
+  if (pending) return pending;
+  let loading: Promise<ChapterLoad> = Promise.resolve({ missing: true });
+  loading = (async (): Promise<ChapterLoad> => {
     try {
-      const res = await fetch("/cafe-jazz.mp3");
-      if (!res.ok || !ctx) return null;
+      const res = await fetch(chapterUrl(chapter));
+      if (!res.ok) { chapterMissingAt.set(chapter, Date.now()); return { missing: true }; }
+      // A missing chapter can come back as the SPA's HTML fallback with
+      // a 200: that is a missing file, not a decode failure.
+      const type = res.headers.get("content-type") ?? "";
+      if (type && !/audio|octet-stream/.test(type)) { chapterMissingAt.set(chapter, Date.now()); return { missing: true }; }
+      chapterMissingAt.delete(chapter);
+      if (!ctx) return { decodeFailed: true };
       const arr = await res.arrayBuffer();
-      const buf = await decodeAudio(ctx, arr);
-      musicBuffer = buf;
-      return buf;
+      try {
+        const buf = await decodeAudio(ctx, arr);
+        chapterBuffers.set(chapter, buf);
+        return { buffer: buf };
+      } catch {
+        return { decodeFailed: true };
+      }
     } catch {
-      return null;
+      return { missing: true };
     } finally {
       // Never cache a failure: the next gesture must be able to retry.
-      if (musicLoading === loading) musicLoading = null;
+      if (chapterLoading.get(chapter) === loading) chapterLoading.delete(chapter);
     }
   })();
-  musicLoading = loading;
+  chapterLoading.set(chapter, loading);
   return loading;
+}
+
+/** First playable chapter at or after `from`, skipping any chapter file
+ *  that is not there. A decode failure stops the search at once: that
+ *  browser needs the HTMLAudio fallback, not fourteen more fetches. */
+async function loadNextAvailable(from: number): Promise<{ chapter: number; buffer: AudioBuffer } | { decodeFailed: true } | null> {
+  let chapter = from;
+  for (let attempt = 0; attempt < CHAPTER_COUNT; attempt++) {
+    const loaded = await loadChapter(chapter);
+    if ("buffer" in loaded) return { chapter, buffer: loaded.buffer };
+    if ("decodeFailed" in loaded) return { decodeFailed: true };
+    chapter = chapterAfter(chapter);
+  }
+  return null;
+}
+
+/** Keep only the playing chapter and the preloaded next one decoded. */
+function pruneChapterBuffers(): void {
+  const keep = new Set([musicChapter, chapterAfter(musicChapter)]);
+  chapterBuffers.forEach((_buf, chapter) => {
+    if (!keep.has(chapter)) chapterBuffers.delete(chapter);
+  });
 }
 
 export function isMusicOn(): boolean {
@@ -230,36 +301,282 @@ export function setMusicOn(next: boolean): void {
   notifyMusic();
 }
 
-/** HTMLAudio fallback for browsers where WebAudio decode/resume fails. */
-function startMusicElement(): void {
-  if (!musicOn || musicPlaying || musicStarting) return;
-  musicStarting = true;
+type MusicVoice = {
+  chapter: number;
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  endsAt: number;
+};
+let musicVoice: MusicVoice | null = null;
+
+function rampGain(gain: GainNode, from: number, to: number, startAt: number, seconds: number): void {
   try {
-    if (!musicElement) {
-      musicElement = new Audio("/cafe-jazz.mp3");
-      musicElement.loop = true;
-      musicElement.volume = 0.4;
-      musicElement.preload = "auto";
-      musicElement.addEventListener("playing", () => { musicStarting = false; setMusicPlaying(true); });
-      musicElement.addEventListener("pause", () => { if (musicElement && musicElement.paused) setMusicPlaying(false); });
-      musicElement.addEventListener("error", () => { musicStarting = false; setMusicPlaying(false); });
+    gain.gain.setValueAtTime(Math.max(0.0001, from), startAt);
+    if (typeof gain.gain.linearRampToValueAtTime === "function") {
+      gain.gain.linearRampToValueAtTime(Math.max(0.0001, to), startAt + Math.max(0.05, seconds));
+    } else {
+      gain.gain.value = to;
     }
-    const played = musicElement.play() as Promise<void> | undefined;
-    if (played && typeof played.then === "function") {
-      void played.then(() => {
+  } catch {
+    try { gain.gain.value = to; } catch { /* ignore */ }
+  }
+}
+
+function playChapterVoice(chapter: number, buffer: AudioBuffer, fadeInS: number, generation: number): MusicVoice | null {
+  if (!ctx || ctx.state !== "running") return null;
+  try {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = ctx.createGain();
+    const startAt = ctx.currentTime;
+    if (fadeInS > 0) rampGain(gain, 0, MUSIC_GAIN, startAt, fadeInS);
+    else gain.gain.value = MUSIC_GAIN;
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    const voice: MusicVoice = { chapter, source, gain, endsAt: startAt + buffer.duration };
+    source.onended = () => {
+      // Natural end with no segue already running (timer throttled in a
+      // background tab, say): move straight on to the next chapter so
+      // the sequence never just stops. A stopped/faded voice is no
+      // longer musicVoice, so its onended is ignored here.
+      if (musicVoice !== voice || generation !== musicGeneration || !musicOn) return;
+      musicVoice = null;
+      void advanceChapter(chapterAfter(chapter), generation, 0.4);
+    };
+    source.start(startAt);
+    musicVoice = voice;
+    musicChapter = chapter;
+    setMusicPlaying(true);
+    scheduleSegue(voice, buffer, generation);
+    return voice;
+  } catch {
+    return null;
+  }
+}
+
+function scheduleSegue(voice: MusicVoice, buffer: AudioBuffer, generation: number): void {
+  // Preload (fetch + decode) the next chapter straight away, so the
+  // segue never waits on the network.
+  void loadChapter(chapterAfter(voice.chapter));
+  pruneChapterBuffers();
+  if (!ctx) return;
+  const fade = Math.min(CROSSFADE_S, buffer.duration * 0.35);
+  const segueAt = voice.endsAt - fade;
+  const delayMs = Math.max(0, (segueAt - ctx.currentTime) * 1000);
+  window.clearTimeout(musicTimer);
+  musicTimer = window.setTimeout(() => {
+    void segueToNext(voice, fade, generation);
+  }, delayMs);
+}
+
+async function segueToNext(voice: MusicVoice, fadeS: number, generation: number): Promise<void> {
+  if (musicVoice !== voice || generation !== musicGeneration || !musicOn || !ctx) return;
+  const next = await loadNextAvailable(chapterAfter(voice.chapter));
+  if (musicVoice !== voice || generation !== musicGeneration || !musicOn || !ctx) return;
+  if (!next) {
+    // No chapter files at all: let this one finish, then the prompt /
+    // next gesture can retry. onended will try once more and give up.
+    return;
+  }
+  if ("decodeFailed" in next) {
+    // WebAudio gave up mid-sequence: hand over to the element fallback
+    // when this chapter ends (onended -> advanceChapter -> fallback).
+    return;
+  }
+  const remaining = voice.endsAt - ctx.currentTime;
+  const fade = Math.max(0.15, Math.min(fadeS, remaining));
+  const nextVoice = playChapterVoice(next.chapter, next.buffer, remaining > 0.2 ? fade : 0.4, generation);
+  if (!nextVoice) return;
+  // Fade the old chapter out under the new one, then stop it.
+  rampGain(voice.gain, MUSIC_GAIN, 0, ctx.currentTime, fade);
+  try { voice.source.stop(ctx.currentTime + fade + 0.1); } catch { /* ignore */ }
+}
+
+async function advanceChapter(from: number, generation: number, fadeInS: number): Promise<void> {
+  if (generation !== musicGeneration || !musicOn) return;
+  const next = await loadNextAvailable(from);
+  if (generation !== musicGeneration || !musicOn) return;
+  if (!next) {
+    // Every chapter file is missing: nothing for the fallback to play
+    // either. Stay silent (prompt up); a later gesture retries.
+    musicChapter = from;
+    setMusicPlaying(false);
+    notifyMusic();
+    return;
+  }
+  if ("decodeFailed" in next) {
+    musicChapter = from;
+    startMusicElement();
+    return;
+  }
+  if (!playChapterVoice(next.chapter, next.buffer, fadeInS, generation)) {
+    musicChapter = next.chapter;
+    startMusicElement();
+  }
+}
+
+/**
+ * HTMLAudio fallback for browsers where WebAudio decode/resume fails.
+ * Two elements alternate: one plays, the other preloads the next
+ * chapter, and the segue is a volume crossfade. Plain timers and
+ * volume sets only, so old TV browsers cope.
+ */
+const musicElements: HTMLAudioElement[] = [];
+let activeElement = 0;
+let elementChapter = 1;
+let elementTimer = 0;
+let elementFading = false;
+
+function musicElementAt(index: number): HTMLAudioElement {
+  let el = musicElements[index];
+  if (!el) {
+    el = new Audio();
+    el.preload = "auto";
+    el.loop = false;
+    el.volume = MUSIC_GAIN;
+    const slot = index;
+    el.addEventListener("playing", () => {
+      if (slot === activeElement && musicOn) {
         musicStarting = false;
-        if (musicElement && !musicElement.paused) setMusicPlaying(true);
-      }).catch(() => {
+        setMusicPlaying(true);
+      }
+    });
+    el.addEventListener("ended", () => {
+      if (slot !== activeElement || elementFading || !musicOn) return;
+      startElementChapter(chapterAfter(elementChapter), 0);
+    });
+    el.addEventListener("error", () => {
+      if (slot !== activeElement || elementFading || !musicOn) return;
+      // Missing chapter file: remember it and skip to the next one.
+      chapterMissingAt.set(elementChapter, Date.now());
+      const attempts = Number(el.dataset.attempts ?? "0") + 1;
+      if (attempts >= CHAPTER_COUNT) {
+        musicStarting = false;
+        setMusicPlaying(false);
+        notifyMusic();
+        return;
+      }
+      startElementChapter(chapterAfter(elementChapter), attempts);
+    });
+    musicElements[index] = el;
+  }
+  return el;
+}
+
+function preloadNextElement(): void {
+  try {
+    const next = musicElementAt(1 - activeElement);
+    const url = chapterUrl(chapterAfter(elementChapter));
+    if (!next.src.endsWith(url)) {
+      next.src = url;
+      next.preload = "auto";
+      if (typeof next.load === "function") next.load();
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function armElementSegue(generation: number): void {
+  window.clearInterval(elementTimer);
+  elementTimer = window.setInterval(() => {
+    if (generation !== musicGeneration || !musicOn || elementFading) return;
+    const el = musicElements[activeElement];
+    if (!el || el.paused || !isFinite(el.duration) || el.duration <= 0) return;
+    const fade = Math.min(CROSSFADE_S, el.duration * 0.35);
+    if (el.duration - el.currentTime <= fade) beginElementSegue(fade, generation);
+  }, 200);
+}
+
+function beginElementSegue(fadeS: number, generation: number): void {
+  const current = musicElements[activeElement];
+  const nextChapter = chapterAfter(elementChapter);
+  const next = musicElementAt(1 - activeElement);
+  elementFading = true;
+  try {
+    if (!next.src.endsWith(chapterUrl(nextChapter))) next.src = chapterUrl(nextChapter);
+    next.volume = 0;
+    const played = next.play() as Promise<void> | undefined;
+    const begin = () => {
+      if (generation !== musicGeneration || !musicOn) { elementFading = false; return; }
+      const startedAt = Date.now();
+      window.clearInterval(elementTimer);
+      elementTimer = window.setInterval(() => {
+        if (generation !== musicGeneration || !musicOn) return;
+        const p = Math.min(1, (Date.now() - startedAt) / (fadeS * 1000));
+        try {
+          next.volume = MUSIC_GAIN * p;
+          if (current) current.volume = MUSIC_GAIN * (1 - p);
+        } catch { /* ignore */ }
+        if (p >= 1) {
+          window.clearInterval(elementTimer);
+          try { current?.pause(); } catch { /* ignore */ }
+          activeElement = 1 - activeElement;
+          elementChapter = nextChapter;
+          musicChapter = nextChapter;
+          elementFading = false;
+          setMusicPlaying(true);
+          preloadNextElement();
+          armElementSegue(generation);
+        }
+      }, 100);
+    };
+    if (played && typeof played.then === "function") {
+      void played.then(begin).catch(() => { elementFading = false; });
+    } else {
+      window.setTimeout(begin, 80);
+    }
+  } catch {
+    elementFading = false;
+  }
+}
+
+function startElementChapter(chapter: number, attempts: number): void {
+  if (!musicOn) return;
+  if (chapterKnownMissing(chapter)) {
+    // Known missing within the last minute: skip without a request,
+    // and give up cleanly once every chapter is known missing.
+    if (attempts + 1 >= CHAPTER_COUNT) {
+      musicStarting = false;
+      setMusicPlaying(false);
+      notifyMusic();
+      return;
+    }
+    startElementChapter(chapterAfter(chapter), attempts + 1);
+    return;
+  }
+  const generation = musicGeneration;
+  elementChapter = chapter;
+  musicChapter = chapter;
+  elementFading = false;
+  const el = musicElementAt(activeElement);
+  try {
+    el.dataset.attempts = String(attempts);
+    if (!el.src.endsWith(chapterUrl(chapter))) el.src = chapterUrl(chapter);
+    el.loop = false;
+    el.volume = MUSIC_GAIN;
+    el.preload = "auto";
+    const played = el.play() as Promise<void> | undefined;
+    const started = () => {
+      if (generation !== musicGeneration || !musicOn) return;
+      musicStarting = false;
+      if (!el.paused) {
+        setMusicPlaying(true);
+        preloadNextElement();
+        armElementSegue(generation);
+      }
+    };
+    if (played && typeof played.then === "function") {
+      void played.then(started).catch(() => {
+        // Autoplay still blocked: the TV prompt stays up and the next
+        // remote OK / click retries via unlockAudio. A missing file
+        // surfaces through the error listener instead.
         musicStarting = false;
         setMusicPlaying(false);
         notifyMusic();
       });
     } else {
-      window.setTimeout(() => {
-        musicStarting = false;
-        if (musicElement && !musicElement.paused) setMusicPlaying(true);
-        else notifyMusic();
-      }, 80);
+      window.setTimeout(started, 80);
     }
   } catch {
     musicStarting = false;
@@ -268,8 +585,15 @@ function startMusicElement(): void {
   }
 }
 
+/** HTMLAudio fallback entry: browsers where WebAudio decode/resume fails. */
+function startMusicElement(): void {
+  if (!musicOn || musicPlaying || musicStarting) return;
+  musicStarting = true;
+  startElementChapter(musicChapter, 0);
+}
+
 export function startMusic(): void {
-  if (!musicOn || musicPlaying || musicStarting || musicSource) return;
+  if (!musicOn || musicPlaying || musicStarting || musicVoice) return;
   if (!ctx || ctx.state !== "running") {
     // No running WebAudio context (autoplay blocked / old TV browser):
     // try the element; if that is blocked too the TV prompt stays up
@@ -278,49 +602,45 @@ export function startMusic(): void {
     return;
   }
   musicStarting = true;
-  void loadMusic().then((buf) => {
+  const generation = musicGeneration;
+  void (async () => {
+    const next = await loadNextAvailable(musicChapter);
     musicStarting = false;
-    if (!musicOn || musicPlaying || musicSource) return;
-    if (!buf || !ctx || ctx.state !== "running") {
+    if (generation !== musicGeneration || !musicOn || musicPlaying || musicVoice) return;
+    if (!next) {
+      // No chapter files yet: stay silent, prompt up, retry on a
+      // later gesture (missing chapters are remembered for a minute).
+      setMusicPlaying(false);
+      notifyMusic();
+      return;
+    }
+    if ("decodeFailed" in next) {
       startMusicElement();
       return;
     }
-    try {
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      const gain = ctx.createGain();
-      gain.gain.value = 0.4;
-      src.connect(gain);
-      gain.connect(ctx.destination);
-      src.onended = () => {
-        if (musicSource === src) {
-          musicSource = null;
-          setMusicPlaying(false);
-        }
-      };
-      src.start();
-      musicSource = src;
-      setMusicPlaying(true);
-    } catch {
+    if (!playChapterVoice(next.chapter, next.buffer, 0.8, generation)) {
+      musicChapter = next.chapter;
       startMusicElement();
     }
-  });
+  })();
 }
 
 export function stopMusic(): void {
+  musicGeneration += 1;
   musicStarting = false;
+  window.clearTimeout(musicTimer);
+  window.clearInterval(elementTimer);
+  elementFading = false;
+  const voice = musicVoice;
+  musicVoice = null;
   try {
-    musicSource?.stop();
+    voice?.source.stop();
   } catch {
     /* ignore */
   }
-  musicSource = null;
-  try {
-    musicElement?.pause();
-  } catch {
-    /* ignore */
-  }
+  musicElements.forEach((el) => {
+    try { el.pause(); } catch { /* ignore */ }
+  });
   setMusicPlaying(false);
   notifyMusic();
 }

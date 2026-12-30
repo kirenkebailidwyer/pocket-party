@@ -2116,7 +2116,11 @@ function skipJail(table: Table, now: number, depth = 0): void {
   seat.walkiesTurns = (seat.walkiesTurns ?? 0) + 1;
   if (seat.jail === 0) seat.doubles = 0;
   seat.missed = 0;
-  pushLog(table, `${seat.name} is in jail (${left} turn${left === 1 ? "" : "s"} left)`, now);
+  // Serving the last turn frees them: say so (the happy broke-out
+  // announcer keys off this line), instead of "1 turn left" when the
+  // count has just reached zero.
+  if (seat.jail === 0) pushLog(table, `${seat.name} is out of jail — time served.`, now);
+  else pushLog(table, `${seat.name} is in jail (${left} turn${left === 1 ? "" : "s"} left)`, now);
   nextPlayer(table, now);
 }
 

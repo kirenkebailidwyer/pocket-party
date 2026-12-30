@@ -99,7 +99,7 @@ const rentSet = rentAmount(live.table, 3);
 page = await openBoard(game, 844);
 all = await allTiles(page);
 check("owned city rent in owner-colour rectangle", all[3].rect?.bg === ownerRgb(live, 3) && all[3].rect?.text === `£${rentSet}`, JSON.stringify(all[3]));
-check("owner rectangle full thickness of top bar, narrower than tile", Math.abs(all[3].rect.h - all[3].price.h) <= 0.6 && all[3].rect.w < all[3].w, JSON.stringify(all[3]));
+check("owner rent band full thickness and full width of top bar, flush sides", Math.abs(all[3].rect.h - all[3].price.h) <= 0.6 && Math.abs(all[3].rect.w - all[3].price.w) <= 0.6 && Math.abs(all[3].price.w - (all[3].w - 4)) <= 0.6, JSON.stringify(all[3]));
 check("owned city body still set colour, bar still pale", all[3].bg === hexRgb(GROUP_INK.green) && all[3].price.bg === hexRgb(GROUP_PALE.green), JSON.stringify(all[3]));
 check("owner rent updates when set completed", rentSet > rentOne && all[3].rect?.text === `£${rentSet}`, `${rentOne}->${rentSet}`);
 await page.close();

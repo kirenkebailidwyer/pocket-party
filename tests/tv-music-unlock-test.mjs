@@ -10,8 +10,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const api = async (body) => (await fetch(`${BASE}/api/rooms`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
 const browser = await chromium.launch();
 
+const stubChapter = Buffer.from(await (await fetch(`${BASE}/money.mp3`)).arrayBuffer());
 async function tvPage(decodeFails) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  // Block the service worker: its fetch handler would bypass page.route
+  // and the stub chapters would never be served.
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" });
+  const page = await context.newPage();
+  // Chapter files are supplied separately; stub them so this unlock test
+  // does not depend on public/music/ existing yet.
+  await page.route(/\/music\/chapter-\d+\.mp3/, async (route) => {
+    await route.fulfill({ contentType: "audio/mpeg", body: stubChapter });
+  });
   page.on("pageerror", (e) => console.log("PAGEERROR", e.message));
   await page.addInitScript((fails) => {
     window.__decodeFails = fails;
@@ -22,7 +31,7 @@ async function tvPage(decodeFails) {
       stop() { window.__musicStops++; if (this.onended) this.onended(); }
     }
     class FakeGain {
-      constructor() { this.gain = { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} }; }
+      constructor() { this.gain = { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }; }
       connect() {}
     }
     class FakeOsc {
@@ -37,7 +46,9 @@ async function tvPage(decodeFails) {
       createOscillator() { return new FakeOsc(); }
       decodeAudioData(_data, ok, bad) {
         // Callback-only, returns undefined, like old Chromium/WebKit.
-        setTimeout(() => { if (window.__decodeFails) bad(new Error("decode")); else ok({ duration: 1 }); }, 10);
+        // Chapter-length buffer: no segue fires during this unlock test
+        // (sequencing itself is covered by music-chapters-test.mjs).
+        setTimeout(() => { if (window.__decodeFails) bad(new Error("decode")); else ok({ duration: 180 }); }, 10);
         return undefined;
       }
     }

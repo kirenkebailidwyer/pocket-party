@@ -172,6 +172,7 @@ export function TableScreen({
   const chestGamesKey = (room?.table.settings.chestGames ?? ACTIVE_IDS).join(",");
   useEffect(() => {
     preloadChestShots(chestGamesKey ? chestGamesKey.split(",") as GameId[] : ACTIVE_IDS);
+    preloadJailAnnouncer();
   }, [chestGamesKey]);
   // Pinch to zoom on the board, temporary only. Two fingers on the board:
   // spread them (fingers start close, then widen) to zoom in and look
@@ -1789,6 +1790,7 @@ export function BankBubble({ table }: { table: Table }) {
     else if (latest.includes("bought")) sfx("buy");
     else if (latest.includes("paid") && latest.includes("rent")) sfx("rent");
     else if (latest.includes("received £") || latest.includes("received $")) sfx("start");
+    else if (/to get out of jail|uses a Get Out of Jail card|is out of jail/.test(latest)) sfx("start");
     else if (latest.includes("jail") || latest.includes("Jail")) sfx("jail");
     else if (latest.includes("found") || latest.includes("paid")) sfx("fortune");
     else if (latest.includes("trade")) sfx("coin");
@@ -1855,6 +1857,21 @@ const SOLD_BOX = {
   large: { x: 22.25, y: 63.95, w: 26.75, h: 15.35 },
 } as const;
 
+const preloadedJailArt = new Set<string>();
+/** Warm the cache with the two jail announcer pictures (sad behind bars /
+ *  happy bending the bars) during the lobby, so the announcement never
+ *  pops in late on a phone or the TV. */
+function preloadJailAnnouncer(): void {
+  if (typeof window === "undefined" || typeof Image === "undefined") return;
+  for (const src of ["/announcer/04.webp", "/announcer/05.webp"]) {
+    if (preloadedJailArt.has(src)) continue;
+    preloadedJailArt.add(src);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+  }
+}
+
 function announcerFor(line: string, table: Table): { src: string; sold?: { color: string; box: { x: number; y: number; w: number; h: number } } } | null {
   const file = (name: string) => `/announcer/${name}.webp`;
   if (line.startsWith("Spin or Cash:")) return null; // spin overlay shows the sticker
@@ -1875,7 +1892,11 @@ function announcerFor(line: string, table: Table): { src: string; sold?: { color
     if (portrait) return { src: file(portrait) };
     return { src: file("02") };
   }
-  if (line.includes("to get out of jail")) return { src: file("05") };
+  // Jail pictures (Kiren 2026-12-30): 04 = sad behind bars for going to /
+  // staying in jail; 05 = happy bending the bars for getting OUT — paying,
+  // using a Get Out of Jail card, or serving the time. The get-out lines
+  // must be checked first: they all mention jail too.
+  if (/to get out of jail|uses a Get Out of Jail card|is out of jail/.test(line)) return { src: file("05") };
   if (line.includes("jail") || line.includes("Jail")) return { src: file("04") };
   if (line.includes("Unlucky!") && line.includes("paid ")) return { src: file("03") };
   if (line.includes(" paid ") && (line.includes(" rent") || line.includes(" tax"))) return { src: file("03") };

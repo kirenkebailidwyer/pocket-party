@@ -131,7 +131,7 @@ check("owned city top bar is pale green tint", delhi?.price?.bg === hexRgb(GROUP
 check("owned city bar is NOT the owner's colour", delhi?.price?.bg !== ownerHue(), `band=${delhi?.price?.bg} owner=${ownerHue()}`);
 check("owner-colour rectangle sits around the rent", delhi?.rect?.bg === ownerHue() && delhi?.rect?.text === `£${rentOne}`, JSON.stringify(delhi?.rect));
 check("rectangle is the full thickness of the bar", !!delhi?.rect && !!delhi?.price && Math.abs(delhi.rect.h - (delhi.price.h - delhi.price.borderBottom)) <= 0.6, `rectH=${delhi?.rect?.h} bandH=${delhi?.price?.h} border=${delhi?.price?.borderBottom}`);
-check("rectangle is only around the number (narrower than the tile)", !!delhi?.rect && delhi.rect.w < delhi.tileW, `rectW=${delhi?.rect?.w} tileW=${delhi?.tileW}`);
+check("rent band runs full width, flush to both sides (no pale notches)", !!delhi?.rect && !!delhi?.price && Math.abs(delhi.rect.w - delhi.price.w) <= 0.6 && Math.abs(delhi.price.w - (delhi.tileW - 4)) <= 0.6, `rectW=${delhi?.rect?.w} bandW=${delhi?.price?.w} tileW=${delhi?.tileW}`);
 check("no old rent pill on the owned city", delhi?.badge === null, JSON.stringify(delhi?.badge));
 await page.screenshot({ path: `${SHOT}-2p-390x844.png` });
 await page.locator('[data-testid="board"]').screenshot({ path: `${SHOT}-board.png` });
